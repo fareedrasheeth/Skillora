@@ -1,12 +1,12 @@
 # Skillora
 
-**AI-Powered Skilled-Service Discovery, Hiring and Workforce Management Platform**
+**Skilled-Service Discovery, Hiring and Workforce Management**
 
-Skillora is a planned web platform that connects customers with verified skilled professionals and registered service companies. It brings service discovery, AI assistance, quotations, booking, job tracking, company recruitment and workforce management into one place.
+Skillora is a planned web and Android platform that connects customers with verified skilled professionals and service companies. It supports service discovery, quotations, direct and company bookings, crew scheduling, and recruitment for both employment and freelance contracts. Structured recommendations help professionals find vacancies, identify recorded skill gaps and discover training resources.
 
 Developed by **Team CodeX** for the **IS2901 Software Development Project** at the **Faculty of Information Technology, University of Moratuwa**, 2026, with **Cloud Solution International** as the project client.
 
-> **Repository status:** This repository contains project documentation, an AI module implementation plan, UML and database designs, and UI mockups. Application source code, dependency manifests, automated tests and deployment configuration have not been added yet. Features and technologies described below represent planned work.
+> **Repository status:** The repository contains requirements, architecture drafts, UML diagrams and UI mockups. Application directories are placeholders. Use the [implementation and local setup draft](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) to review the proposed build and verification sequence.
 
 ## Contents
 
@@ -25,215 +25,180 @@ Developed by **Team CodeX** for the **IS2901 Software Development Project** at t
 
 ## Overview
 
-Finding a reliable service professional often depends on personal contacts, advertisements or social media groups. Customers have limited information about qualifications, prices, availability and previous work. Professionals need a trusted way to demonstrate their skills and find consistent work, while companies need tools to recruit and coordinate workers.
+Customers often depend on personal contacts, advertisements or social media groups to find service professionals, with limited information about qualifications, availability and previous work. Professionals need a trusted way to demonstrate skills and find work, while companies need tools to recruit and coordinate workers.
 
-Skillora aims to address these needs through verified profiles, transparent service workflows and AI-assisted matching. Intended service categories include plumbing, electrical work, masonry, painting, carpentry, interior design, cleaning, moving, device repairs, maintenance and babysitting.
+Skillora aims to address these needs through verified profiles, transparent service workflows and company recruitment tools. Service categories include plumbing, electrical work, masonry, painting, carpentry, interior design, cleaning, moving, device repairs, maintenance and babysitting, alongside the extended categories recorded in the project designs.
 
-Customers can describe a problem in plain English or confirm a locally transcribed voice request. The planned guided AI assistant identifies the service category and urgency, asks follow-up questions, suggests materials and equipment, and recommends up to ten eligible professionals. Optional photo analysis provides tentative category and visible-context hints for customer confirmation. Supported tasks receive an indicative budget range; complex or uncertain work requires inspection. Customers retain control over the request, provider selection and booking.
+Customers manually select a service category and area, view verified professionals, compare quotations and book services. Professionals receive relevant company vacancies, identify skills missing from their recorded profiles and discover suitable training resources.
 
 ## Users and portals
 
-The design defines four main user roles across three portals.
+The web and Android apps use the same Skillora accounts and backend.
 
-| Role | Portal | Main responsibilities |
+| Role | App | Main responsibilities |
 | --- | --- | --- |
-| Customer | User Portal | Discover professionals, create requests, compare quotations, book services, track work and manage reviews, warranty requests and rewards. |
-| Professional | Professional/Business Portal | Maintain a verified profile and portfolio, submit quotations, manage availability, complete jobs and apply for company opportunities. |
-| Company | Professional/Business Portal | Submit business verification, publish opportunities, review applications, manage employees and teams, assign work and monitor performance. |
-| Administrator | Admin Portal | Review verification submissions, manage users and service categories, handle disputes and warranty cases, and monitor trust, risk and platform activity. |
+| Customer | Android | Find providers, request services, compare quotes, book, approve completed work and manage reviews and support requests. |
+| Independent or freelance professional | Android | Maintain a profile and availability, quote for work, complete jobs, apply for openings and carry out contract assignments. |
+| Company employee | Android | Accept an employer invitation with their own professional account, view assigned jobs and update progress. An affiliation badge identifies their company on the professional profile. |
+| Company manager | Web | Manage the company, quotes, employees, crews, vacancies, contracts and work schedules. |
+| Platform administrator | Web | Review verification submissions and cases, manage users and catalogues, and view audit records. |
 
-The AI service is a supporting system actor. The extended marketplace diagrams also introduce suppliers and equipment rental providers.
+An affiliated professional can take both direct customer bookings and company assignments. Both routes use the same professional identity and availability calendar.
 
 ## Planned features
 
-The [Software Requirements Specification](Docs/SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf) defines 48 functional requirements across the following areas.
+### Recommendations
 
-| Area | Planned capabilities | SRS requirements |
+The four retained features use structured rules and recorded data in Spring Boot and PostgreSQL. The [updated SRS](Docs/Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) defines their current scope.
+
+| Original feature number | Retained feature | Planned behaviour |
 | --- | --- | --- |
-| Accounts and access | Registration, email verification, login, password reset, profiles and role-based access control. | FR-01–FR-06 |
-| AI assistance and recommendations | Service classification, urgency detection, budget estimates, material/equipment suggestions, Top-10 professional ranking, vacancy matching, fallback behaviour and AI output recording. | FR-07–FR-13 |
-| Requests, quotations and booking | Search and filters, requests with photos and location, emergency requests, itemized quotation comparison, scheduling, double-booking prevention, rescheduling, cancellations, recurring maintenance and multi-professional projects. | FR-14–FR-21 |
-| Professional profiles and verification | Skills, qualifications, portfolios, certificates, administrator verification, availability calendars, completed jobs, ratings and earnings. | FR-22–FR-26 |
-| Tracking and communication | Live job status, before-and-after work evidence, customer/professional chat, and in-app and email notifications. | FR-27–FR-30 |
-| After-service support | Reviews and ratings for completed jobs, warranty and rework requests with evidence, and dispute tracking through resolution. | FR-31–FR-34 |
-| Company opportunities and workforce | Company verification, vacancy publishing, recommended opportunities, applications, shortlisting, employee/team management, assignments, calendars and analytics. | FR-35–FR-39 |
-| Loyalty programme | Points for eligible activities, a customer wallet, discount/voucher redemption and administrator-configured earning and redemption rules. | FR-40–FR-42 |
-| Administration and trust | User and permission management, service categories, professional trust scores, fraud/risk alerts, platform analytics and audit logs. | FR-43–FR-48 |
+| 6 | Simplified professional recommendations | Filter active, verified professionals by the selected service category and area, optionally filter availability, then sort by rating and review count. Return up to ten results. |
+| 7 | Vacancy matching | Match professionals with verified-company vacancies using skills and job requirements, with explanations for both professionals and companies. |
+| 10 | Skill-gap insights | Compare recorded profile skills with a selected vacancy and show matched/missing required and preferred skills. |
+| 11 | Training recommendations | Retrieve relevant resources from a curated catalogue for the identified skill gaps, prioritising free English resources. |
 
-### Additional scope represented in the designs
+### Platform workflows
 
-The interim report, UML diagrams and UI designs explore capabilities beyond the numbered SRS requirements:
-
-- Freelance project bidding with AI-assisted bid comparison and customer selection.
-- Professional career development, skill-gap insights, training recommendations and digital CVs.
-- Material supplier discovery, price comparison, supply quotations and equipment rentals.
-- B2B tender publishing, eligibility checks, proposal comparison and contract awards.
-- Workforce attendance, leave and project milestone tracking.
-- English, Sinhala and Tamil interfaces, optional voice input, and supported offline drafts that synchronise after reconnection.
-- Payment processing and payment-status recording within the work-completion flow.
-
-The [AI module implementation plan](Docs/AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) includes bid/tender comparison, career and training insights, trust/risk signals, English voice transcription and photo-based category hints within the six-month AI delivery scope. English is the initial AI language; Sinhala and Tamil remain later extensions. Other marketplace and platform extensions still require alignment with the SRS and their module owners. Offline draft support does not imply that booking or other live operations work without connectivity.
+| Area | Planned capabilities |
+| --- | --- |
+| Accounts and access | Registration, email verification, login, password reset, profiles and role-based access control. |
+| Requests, quotations and booking | Manual service requests, itemised quotes, direct and company bookings, named crews, rescheduling, cancellation, recurring maintenance and projects. |
+| Professional profiles | Skills, certificates, portfolios, administrator verification, availability, completed jobs, ratings and earnings. |
+| Tracking and communication | Job status, before-and-after evidence, customer approval, chat and notifications. |
+| After-service support | Reviews, warranty/rework requests and dispute handling. |
+| Companies and workforce | Verification, employee invitations, company affiliation, teams and crews, employment and freelance vacancies, applications, contracts and workforce schedules. |
+| Payment tracking | Record payments settled outside Skillora. Track each company-to-freelancer contract payment and the professional-to-platform commission as separate obligations. |
+| Loyalty and administration | Eligible rewards, account/permission controls, service categories, administrative reviews and audit records. |
 
 ## Service workflow
 
-1. **Create a request.** The customer supplies a typed description or confirms an English voice transcript, with optional photographs, location, preferred date/time and expected budget.
-2. **Review AI guidance.** The assistant suggests a category and urgency, asks for missing details and retrieves relevant task guidance. The customer confirms any photo hints and the structured request. A supported task receives an itemized indicative estimate; otherwise the assistant explains that inspection is required.
-3. **Find a professional.** The platform ranks suitable professionals using skills, location, availability, experience, ratings, completion history, trust score and price compatibility.
-4. **Compare quotations.** Professionals submit itemized quotations. The customer compares the scope, cost, duration and applicable warranty terms before selecting an offer.
-5. **Confirm a booking.** The system checks provider eligibility and availability, reserves the slot, creates the booking and notifies the parties.
-6. **Track and review work.** The professional updates progress and uploads work evidence. The customer reviews the completed work and accepts it or reports an issue.
-7. **Manage follow-up.** Eligible completed services support reviews and loyalty rewards. Warranty, rework and dispute workflows retain the related evidence and case history.
+1. **Request a service.** The customer selects the category and area, supplies the job details and contacts a professional directly or requests the service through a company.
+2. **Compare and accept quotes.** Professionals and companies submit itemised offers. The customer compares the scope, cost, duration and terms.
+3. **Confirm the booking.** Confirmation requires an accepted quote, an agreed time and named professionals. A company can nominate multiple professionals and one lead. Spring Boot reserves all crew members' time together and rejects a conflicting booking without saving partial reservations.
+4. **Track and approve the work.** The assigned professional or crew lead submits evidence. The customer approves completion or requests a correction on either booking route.
+5. **Manage follow-up.** Eligible customers can leave reviews or use warranty, rework and dispute workflows. Applicable rewards follow the recorded completion.
 
 ### Important business rules
 
-- Only verified companies may publish vacancies and employment opportunities. Customers can create service requests, but cannot publish company job opportunities.
-- AI budget estimates are indicative ranges. Professionals provide the quotations that customers review and accept.
-- Estimates combine reference material prices, configured labour rates and task-specific person-hour ranges, plus applicable rentals and explicitly included charges. Reusable tool purchase prices are excluded unless purchase is part of the job. Missing essential assumptions or stale reference data prevent a full estimate.
-- AI recommendations and bid analysis support decisions. Customers make the final provider or bid selection.
-- Voice transcripts and photo hints require customer confirmation. Photo analysis does not diagnose hidden damage, measure dimensions or determine repair costs.
-- A submitted quotation or emergency request does not confirm an appointment. Booking requires the relevant acceptance and availability checks.
-- The system must prevent double booking and apply the configured rescheduling and cancellation rules.
-- Reviews relate to completed jobs, and loyalty rewards follow administrator-configured eligibility rules.
-- Trust and fraud indicators support human investigation. The designs require administrators to record decisions rather than letting AI impose automatic penalties or resolve disputes independently.
-- If the AI service is unavailable, request creation must remain possible through a rule-based fallback or manual category selection.
+- Verified companies can publish employment or contract openings. A freelance agreement can cover one specific job or several assignments, as agreed by the company and freelancer.
+- The company pays the agreed contract amount to the freelancer, and the freelancer pays Skillora its usual commission. Both payments happen externally and their statuses are recorded independently in Skillora.
+- Professional search uses the selected category and area. If the customer requests a time, only professionals with confirmed availability appear. Booking confirmation checks availability again.
+- Companies make hiring decisions. Vacancy matches explain how recorded skills relate to the requirements, and training suggestions link to stored catalogue entries.
 
 ## Architecture and technology
 
-The planned architecture separates a responsive web frontend, a backend responsible for business workflows and data access, and one independent Python AI service. The frontend communicates with the backend through REST APIs. The backend calls the AI service through versioned internal APIs and controls authentication, permissions, PostgreSQL access, uploaded files and business decisions. Real-time messaging supports chat, notifications and job-status updates.
-
-The application stack below follows the **detailed technology chapter of the interim report, Sections 3.1–3.2**, supplemented by the current **AI module implementation plan**:
+The Next.js web app and React Native Android app call one Spring Boot backend. Spring Boot owns authentication, authorisation, business workflows and data access. The [system architecture draft](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md) records the agreed design and the remaining choices for team review.
 
 | Component | Planned technology | Purpose |
 | --- | --- | --- |
-| Frontend | React.js / Next.js | Responsive interfaces and routing for the three portals. |
-| Backend | Java / Spring Boot | REST APIs, validation and service, booking, recruitment and administration workflows. |
-| Persistence | PostgreSQL with Spring Data JPA / Hibernate | Relational data, transactions and analytics queries. |
-| AI service | Python 3.12, FastAPI and Pydantic | Versioned internal APIs, validated inputs and structured AI results. |
-| Text understanding | scikit-learn, Sentence Transformers and PyTorch | Compare keyword, TF-IDF/logistic-regression and frozen MiniLM/logistic-regression approaches using validation data. |
-| Assistant and estimation | Conversation state machine, task templates and pricing rules | Guided clarification, material suggestions and reproducible estimates from reference prices and labour ranges. |
-| Matching and decision support | Shared semantic matching and explainable scoring | Professional/vacancy ranking, bid comparisons, skill gaps, training suggestions and reviewable risk signals. |
-| Voice transcription | faster-whisper, `base.en`, initially CPU/int8 | Local English speech recognition with customer transcript confirmation. |
-| Photo hints | CLIP ViT-B/32 | Local image/text comparison for tentative service-category and visible-context suggestions. |
-| AI testing and evaluation | pytest and reproducible evaluation datasets | Regression tests, model comparisons, ranking evaluation, media benchmarks and performance checks. |
-| Real-time communication | Spring WebSocket with STOMP | Chat, notifications and live status updates. |
-| Authentication and authorisation | Spring Security, JWT and RBAC | Secure access for customers, professionals, companies and administrators. |
-| Analytics | Chart.js | Professional, company and administrator dashboards. |
-| Location | Mapping / geolocation API | Service areas, distance calculation and nearby discovery. |
-| Supporting services | File storage and an email provider | Photos, certificates, portfolios, verification emails and notifications. |
-
-**Documentation alignment:** The proposal specifies Node.js / Express.js and Socket.IO. The SRS names Java / Spring Boot in Sections 2.5–2.6 but retains Node.js / Express.js in Section 3.3 and Socket.IO elsewhere. The interim report's abstract also retains the earlier stack, while its detailed technology chapter specifies Spring Boot and Spring WebSocket. The application entries above follow that detailed chapter as a planning reference; the AI entries follow the newer implementation plan. Conflicting sections in the original documents still need to be reconciled.
-
-### AI module approach
-
-- **No required paid services:** Run locally on existing hardware, with CPU support. Paid inference APIs, cloud hosting and rented GPUs are outside the baseline. An online demo is optional.
-- **Hybrid implementation:** Combine trained text models and pretrained embeddings with explicit pricing, eligibility and decision-support rules. A general-purpose language model is not required.
-- **Full category coverage, bounded estimates:** Support the plan's sixteen-category taxonomy for classification and matching. Begin with six priced task templates and grow to approximately twelve; other tasks receive guidance and recommendations with an inspection requirement where appropriate.
-- **Shared components:** Reuse matching and scoring for professionals, vacancies and bids. Keep administrators responsible for investigations and governance decisions.
-- **Traceable data:** Build labelled request examples, sourced price references and separate evaluation sets. Store model, catalogue and scoring versions with results.
-- **Reviewed future learning:** Record estimated, quoted, accepted and actual outcomes for later offline retraining. Models do not update automatically from live activity.
-
-The plan selects Python 3.12 and the initial AI libraries and model candidates. Dependency versions and model revisions will be locked during implementation. Datasets, remaining runtime versions, service providers and environment configuration have not been added yet.
+| Web app | Next.js and TypeScript | Company management and platform administration. |
+| Android app | React Native, Expo and TypeScript | Customer, independent professional, employee and freelance workflows. |
+| Shared backend | Java and Spring Boot | Application modules, business rules and access control. |
+| Data store | PostgreSQL | Shared records and transactional booking reservations. |
+| Client contract | REST and JSON under `/api/v1`, described in OpenAPI | Shared endpoint and DTO definitions for both apps. |
+| Authentication | Spring Security | Email/password sign-in, secure browser session cookies and short-lived Android access tokens. The backend checks roles, membership and record access. |
+| Recommendations | Structured rules in Spring Boot and PostgreSQL | Provider discovery, vacancy matching, skill gaps and curated training resources. |
+| Deployment | Self-contained local installation | The web app, API and database run on a local machine. The Android app connects to the API over the local network. |
 
 ## Quality requirements
 
-The SRS sets the following implementation goals:
-
-- Responsive browser access on phones, tablets and desktops.
-- Typical user actions responding within **2–3 seconds under normal load**. The AI plan adopts a target of **warm text analysis plus ranking within five seconds** on the development laptop, refining the SRS's provisional AI timing. Speech and image latency will be measured separately.
-- Salted password hashes, HTTPS, authenticated APIs and role checks on protected pages and operations.
-- Restricted access to certificates and personal verification documents, with secure configuration of credentials.
-- Consistent transactions, regular database backups, recoverable failures and continued request creation when AI is unavailable.
-- Audit records for important administrative actions and monitoring of suspicious activity.
-- A modular design that can accommodate additional categories, features and AI models.
-
-The AI plan additionally targets classification macro-F1 of at least 0.85, ranking NDCG@10 of at least 0.80 on reviewed fixtures, at most 20% word error rate on clean local English recordings, and at least 85% precision for displayed photo hints on supported visual contexts. Evaluation must also report category-level performance, abstention/coverage, noisy-input results and fallbacks. Estimates require reproducible arithmetic and independent price validation where available.
-
-These are evaluation targets and requirements to validate during development, rather than measured results from an implemented application. The [AI plan](Docs/AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) defines the datasets, acceptance evidence and failure scenarios.
+- Evaluate the original 2–3 second response target for ordinary actions and document the local test conditions.
+- Verify that direct, employee and contractor bookings share the same calendar and that concurrent requests cannot reserve overlapping time.
+- Test record-level authorisation on both apps, including revoked employee access, cross-company data and customer-only completion approval.
+- Check deterministic recommendations, expected skill gaps, useful empty states and training links drawn from the catalogue.
+- Verify HTTPS, password hashing, protected uploads, audit history and repeatable database and file backup/restore.
 
 ## UI designs
 
-The repository includes **65 screen mockups** covering Explore/registration, Customer, Professional, Company and Admin experiences, plus shared messaging and notifications. Six additional images label the design sections. The customer, professional and company screens use mobile layouts, while the administration screens use a desktop layout.
+The repository includes **65 screen mockups** and six section-label images covering Explore/registration, Customer, Professional, Company, Admin, messaging and notifications.
 
 <p>
-  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/H0%20%C2%B7%20Welcome%20to%20Skillora.png" alt="Skillora welcome screen mockup" width="220" />
-  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/C3%20%C2%B7%20The%20right%20people%20for%20your%20AC.png" alt="Customer professional recommendation screen mockup" width="220" />
-  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/P0%20%C2%B7%20Ready%20for%20a%20good%20day%20of%20work_.png" alt="Professional dashboard mockup" width="220" />
+  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/H0%20%C2%B7%20Welcome%20to%20Skillora.png" alt="Original Skillora welcome screen mockup" width="220" />
+  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/C3%20%C2%B7%20The%20right%20people%20for%20your%20AC.png" alt="Original professional recommendation mockup requiring alignment with simplified search" width="220" />
+  <img src="Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/P0%20%C2%B7%20Ready%20for%20a%20good%20day%20of%20work_.png" alt="Original professional dashboard mockup" width="220" />
 </p>
 
-View the complete [UI design collection](Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora). The screens illustrate intended behaviour and sample data.
+The [UI design collection](Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) illustrates the original design and sample data. Screens containing the removed assistant, estimates, AI-fit percentages or media analysis need alignment with the revised scope; they are not current feature commitments.
 
 ## Documentation
 
+### Full-project drafts
+
 | Resource | Contents |
 | --- | --- |
-| [AI module implementation plan](Docs/AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) | Current six-month AI scope, no-paid-service architecture, selected tools, data and pricing approach, internal APIs, milestones and evaluation targets. |
-| [Project proposal](Docs/Project%20proposal%20report%20-%20Team%20CodeX_Project%20Skillora.pdf) | Project background, objectives, proposed solution, original stack, twelve-month timeline and work distribution. |
-| [Software Requirements Specification](Docs/SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf) | User stories, interfaces, 48 functional requirements, constraints and quality requirements. |
-| [Interim report](Docs/Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf) | Analysis, technology choices, system design, development approach and UI appendix. |
-| [Work distribution](Docs/Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.pptx) | Frontend and backend responsibilities for the five team members. |
-| [Use case diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Use%20case%20diagrams) | Five views covering customer services, professional careers, company operations, governance and marketplace extensions. |
-| [Activity diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Activity%20diagrams) | Fifteen workflows covering registration through service delivery, rework, workforce operations and extensions. |
-| [Sequence diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Sequence%20diagram) | Sixteen interaction models for authentication, AI, verification, booking, payments, support and other workflows. |
-| [Class diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Class%20diagrams) | Five structural views covering accounts, requests/AI, service transactions, workforce and platform extensions. |
-| [Entity-relationship diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/ER%20diagram) | Five logical data-model views covering accounts, verification, AI data, transactions, careers and extensions. |
-| [UI designs](Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) | Screen mockups and section labels for the planned interfaces. |
+| [System architecture](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md) | Agreed design, proposed module boundaries and outstanding decisions. |
+| [API conventions and DTOs](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) | Proposed REST conventions, endpoints, DTOs and error responses. |
+| [Implementation and local setup](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) | Proposed delivery sequence, local runbook, sample data and acceptance checks. |
+| [Database models and entities](Docs/architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) | Proposed relationships, shared booking reservations and record constraints. |
+| [Updated SRS](Docs/Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) | Current requirements and changes from the original SRS. |
+| [New workload distribution](Docs/New%20Workload%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) | Proposed ownership and handoffs for team approval. |
 
-Start with the proposal for project context, the SRS for requirements, and the interim report and diagrams for the original design. Use the AI implementation plan for the current AI delivery decisions and the work-distribution slides for module ownership. The current completion target is six months from 21 October 2026; the proposal's original twelve-month schedule is historical. Some source sections contain draft placeholders or conflicting choices, so they should be reconciled as implementation decisions are made.
+### Earlier plans and design references
+
+| Resource | Contents |
+| --- | --- |
+| [2 December work distribution (PDF)](Docs/Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.pdf) / [editable version](Docs/Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) | Earlier allocation and shared interfaces. |
+| [AI module implementation plan](Docs/AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) | Earlier four-feature plan. Its separate AI service and model experiment were superseded by structured matching. |
+| [Project proposal](Docs/Project%20proposal%20report%20-%20Team%20CodeX_Project%20Skillora.pdf) | Original background, objectives, proposed solution, twelve-month timeline and work distribution. |
+| [Software Requirements Specification](Docs/SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf) | Original user stories, interfaces, 48 functional requirements, constraints and quality requirements. |
+| [Interim report](Docs/Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf) | Analysis, technology choices, system design and original UI appendix. |
+| [Original work distribution](Docs/Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.pptx) | Earlier ownership, superseded by the revised work-distribution document. |
+| [Use case diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Use%20case%20diagrams) | Five original views of customer services, careers, company operations, governance and extensions. |
+| [Activity diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Activity%20diagrams) | Fifteen original workflows. |
+| [Sequence diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Sequence%20diagram) | Sixteen original interaction models. |
+| [Class diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/Class%20diagrams) | Five structural design views. |
+| [Entity-relationship diagrams](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora/ER%20diagram) | Five logical data-model views. |
+| [UI designs](Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) | Original screen mockups and section labels. |
 
 ## Repository structure
 
 ```text
 Skillora/
 ├── README.md
-└── Docs/
-    ├── AI Module Implementation Plan - Team CodeX_Project Skillora.md
-    ├── Project proposal report - Team CodeX_Project Skillora.pdf
-    ├── SRS document - Team CodeX_Project Skillora.pdf
-    ├── Interim Report - Team CodeX_Project Skillora.pdf
-    ├── Work Distribution - Team CodeX_Project Skillora.pptx
-    ├── UI Design - Team CodeX_Project Skillora/
-    │   └── Section label/
-    └── UML Diagrams - Team CodeX_Project Skillora/
-        ├── Use case diagrams/
-        ├── Activity diagrams/
-        ├── Sequence diagram/
-        ├── Class diagrams/
-        └── ER diagram/
+├── apps/
+│   ├── admin/
+│   └── mobile/
+├── database/
+├── Docs/
+│   ├── architecture/
+│   ├── Updated SRS document - Team CodeX_Project Skillora.md
+│   ├── New Workload Distribution - Team CodeX_Project Skillora.md
+│   ├── UI Design - Team CodeX_Project Skillora/
+│   └── UML Diagrams - Team CodeX_Project Skillora/
+└── services/
+    └── api/
 ```
+
+Application, service and database directories are empty workspace placeholders; Git does not preserve empty directories by itself. Documentation links use the Git-tracked `Docs/` spelling; a Windows working copy may display that folder as `docs/`.
 
 ## Getting started
 
-At this stage, open the documents and design assets linked above to understand the project. A Markdown viewer, PDF reader, presentation viewer and image viewer are sufficient for reviewing the repository. Read the AI implementation plan before starting the AI module.
-
-There is no runnable application or automated test suite yet. The planned AI service location is `services/ai/`; that directory has not been created. The local demo will use downloaded model assets and stored reference data, with no required paid inference or hosting. Installation commands, dependency locks, database migrations, configuration examples, development commands and deployment instructions will be added alongside the implementation.
+Start with the [updated SRS](Docs/Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) and [system architecture draft](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md). Review the [proposed setup and delivery sequence](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) before scaffolding. Runnable setup commands and test instructions will accompany the application code.
 
 ## Project roadmap
 
-The current project completion target is **21 April 2027**, six months from the planning date of **21 October 2026**, with interim evaluations and code reviews during development. This replaces the proposal's original twelve-month scheduling assumption.
+The overall project target remains **21 April 2027**. The implementation draft proposes the following build order.
 
-The AI module uses the following milestones, budgeted at approximately **10 hours per week**, **260 hours in total**, including approximately **40 hours of contingency**. The other module owners need to coordinate their integration work with these checkpoints.
-
-| Period | AI milestone | Main deliverables |
+| Stage | Goal | Main deliverables |
 | --- | --- | --- |
-| Weeks 1–4 | Typed assistant baseline | Taxonomy, API contracts, initial dataset, classifier baseline and six pricing templates. |
-| Weeks 5–8 | Category coverage and matching | Full-category text coverage, professional ranking, vacancy matching and first backend integration. |
-| Weeks 9–12 | Voice and photo assistance | Confirmable English transcripts, photo hints, media benchmarks and fallbacks. |
-| Weeks 13–16 | Extended decision support | Bid/tender comparison, career/training insights and trust/risk signals. |
-| Weeks 17–20 | Evaluation and integration | Expanded datasets, pricing review, model comparisons and cross-portal integration. |
-| Weeks 21–22 | Release candidate | Feature freeze, performance checks, regression tests and documentation. |
-| Weeks 23–26 | Contingency and delivery | Evaluation preparation, fixes and final reproducible demonstration. |
+| 1 | Shared foundations | Local setup, authentication, OpenAPI examples and shared demo data. |
+| 2 | Discovery and booking | Profiles, discovery, requests, quotes and conflict-safe direct and crew bookings. |
+| 3 | Recruitment and contracts | Applications, matching, company affiliation, freelance assignments and external payment records. |
+| 4 | Completion and support | Customer-approved completion, communication, reviews, cases and loyalty. |
+| 5 | Local acceptance | Test Android and web against the same backend, restore a backup and rehearse the local demo. |
 
 ## Team and responsibilities
 
-Each module owner is responsible for the related frontend, backend workflows and data, as described in the work-distribution slides.
+The [new workload distribution](Docs/New%20Workload%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) proposes the following responsibilities for team approval. Each member owns the screens, API behaviour, data changes, tests and documentation for their assigned workflows.
 
-| Team member | Index number | Module |
+| Team member | Workload | Proposed responsibility |
 | --- | --- | --- |
-| M F A Rasheeth | 245084M | Customer Service |
-| M R H F Sundhoos | 245109X | Professional Management |
-| M M M Humaidh | 245039G | AI & Smart Recommendation |
-| A R A Ahmath | 245003R | Company & Workforce Management |
-| M S F Zaara | 245121C | Admin, Trust & Service Governance |
+| Humaidh | Heavier | Identity, local setup, communications, structured vacancy matching and external payment tracking. |
+| Rasheeth | Heavier | Requests, quotes, shared availability, booking, recurring work and customer-approved completion. |
+| Ashfak | Heavier | Company workforce, crews, projects, freelance contracts and after-service workflows. |
+| Zaara | Lighter | Administration, verification, catalogues, skill gaps and training recommendations. |
+| Sundhoos | Lighter | Profiles, discovery, vacancies, applications and reviews. |
 
 **Supervisors:** Ms. Shalini Upeksha and Ms. W A G Nilnuwani.
 

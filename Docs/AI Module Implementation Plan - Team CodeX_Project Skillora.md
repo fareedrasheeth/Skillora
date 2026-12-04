@@ -2,239 +2,176 @@
 
 **Team CodeX | Project Skillora**
 
-**Planning date:** 21 October 2026
+**Original planning date:** 21 October 2026
 
-**Delivery target:** 21 April 2027
+**Scope revision:** 1 December 2026
 
-**Module owner:** M M M Humaidh (245039G)
+**Project delivery target:** 21 April 2027
 
-## 1. Delivery goal and feasibility
+**Ownership revision:** 2 December 2026
 
-Build an **explainable hybrid AI module** that runs locally, covers all documented service categories, and supports the core and extended AI features in the designs.
+**Feature owners:** Sundhoos - professional recommendations (6); Humaidh - vacancy matching (7); Zaara - skill-gap insights (10) and training recommendations (11).
 
-The agreed delivery includes:
+The [revised work distribution](Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.pdf) defines the complete team allocation and replaces the earlier module ownership without changing this four-feature scope.
 
-- A guided English assistant that understands requests and asks follow-up questions.
-- Service classification, urgency assessment, material suggestions and indicative estimates.
-- Professional recommendations and vacancy matching.
-- Bid comparison, skill-gap insights, training recommendations and trust/risk signals.
-- Local English voice transcription.
-- Photo-based category and visible-context suggestions.
+## 1. Revised scope
 
-**This is viable as a learning project if the algorithms remain modest and their limits remain visible.** Accurate diagnosis from photographs, reliable prices for arbitrary projects, and learned fraud detection require evidence the project does not currently have.
+Reduce the module to four features: simplified professional recommendations, vacancy matching, skill-gap insights and training recommendations. The reduction addresses development time and integration effort. This revision supersedes the broader AI plan of 21 October 2026.
 
-Plan around **10 hours per week**, approximately **260 hours over six months**, ending around **21 April 2027**. Reserve approximately 40 hours for integration problems, coursework interruptions and fixes.
-
-### Operating defaults
-
-| Constraint | Decision |
-| --- | --- |
-| Spending | No paid APIs, subscriptions, rented GPUs or required cloud hosting. |
-| Hardware | Existing laptop: approximately 16 GB RAM, i5-13450HX, RTX 3050 6 GB. CPU execution must remain supported. |
-| Deployment | Local execution is the assessed baseline. Online demonstration is optional. |
-| Languages | English. Sinhala and Tamil remain later extensions. |
-| Conversation | Guided interaction with structured questions and explanations. |
-| Estimates | Return a supported range, request clarification, or state that inspection is required. |
-| Historical learning | Collect suitable outcomes now; retrain offline later rather than changing models automatically. |
-
-Existing electricity, internet access and hardware are assumed available.
-
-## 2. Architecture and feature implementation
-
-### Shared architecture
-
-Create **one Python service**, under `services/ai/`, using FastAPI, Pydantic, scikit-learn, Sentence Transformers, PyTorch and pytest. Use Python 3.12 and lock dependency versions when implementation begins.
-
-Keep separate internal components for request understanding, conversation, pricing, ranking, media processing and evaluation. Avoid separate microservices for each feature.
-
-The application backend remains responsible for authentication, permissions, database access, bookings and administrative decisions. It sends the AI service only the authorised data needed for each operation. The AI service returns suggestions and explanations.
-
-Use a single service process initially. Load models once, cache catalogue embeddings, and limit media inference concurrency. Multiple server workers can duplicate model memory, so increase them only after measurement. [FastAPI deployment guidance](https://fastapi.tiangolo.com/deployment/concepts/)
-
-### Feature decisions
-
-| Capability | Implementation | Explicit boundary |
+| Original feature number | Retained feature | Delivery approach |
 | --- | --- | --- |
-| **Request classification** | Compare a keyword baseline, TF-IDF plus logistic regression, and frozen MiniLM embeddings plus logistic regression. Select using validation results and runtime measurements. | Ambiguous or unfamiliar requests trigger clarification or manual selection. |
-| **Guided assistant** | A conversation state machine tracks confirmed category, job type, location, quantities, urgency and missing information. Questions come from the task catalogue. | No general-purpose language model is required. |
-| **Urgency** | Explicit hazard rules and user answers take precedence over a lightweight text classifier. Return reasons for the suggested priority. | This is service prioritisation, with no promise of emergency diagnosis or response. |
-| **Materials and equipment** | Retrieve suggestions from confirmed task templates. Distinguish consumables, replacement parts, reusable tools and rentals. | No automatic bill of materials from an unconfirmed problem description. |
-| **Cost estimation** | Calculate reference prices and labour ranges using reviewed task assumptions. | Complex or unsupported work returns "inspection required." |
-| **Professional ranking** | Apply eligibility filters, then an explainable weighted score using skills, distance, availability, experience, quality and price compatibility. | Return up to ten eligible providers; never manufacture missing candidates. |
-| **Vacancy matching** | Reuse skill normalisation, semantic similarity and the ranking framework with vacancy-specific requirements. | Scores explain fit; they do not make hiring decisions. |
-| **Bid and tender comparison** | Compare structured scope, relevant skills, duration, budget fit, provider history and warranty terms. Highlight missing information and unusual differences. | No automatic winner or unsupported claim that a quotation is fraudulent. |
-| **Career insights** | Compare recorded skills with requirements in the platform's verified opportunities. Recommend missing skills and matching entries from a curated training catalogue. | Describe demand as platform demand, rather than the whole labour market. |
-| **Trust/risk support** | Produce reviewable signals for repeated cancellations, duplicate review wording, missing quotation details and unusual comparable prices. | Administrators own investigations, trust-score policy and decisions. |
-| **Voice** | Use `faster-whisper` with `base.en`, initially CPU/int8. The user confirms or edits the transcript before analysis. | English recordings of at most 30 seconds initially. |
-| **Photos** | Use CLIP ViT-B/32 to compare a photo against curated descriptions of visible service contexts. Present a small set of tentative hints. | No hidden-damage diagnosis, dimension measurement or price calculation from images. |
+| 6 | Professional recommendations | Filter verified professionals by the customer's selected service category and area, optionally filter availability, and sort by rating and review count. |
+| 7 | Vacancy matching | Match professional profiles with verified-company vacancies using recorded skills and job requirements, with explanations. |
+| 10 | Skill-gap insights | Compare a professional's recorded skills with those required by a selected vacancy and show missing skills. |
+| 11 | Training recommendations | Retrieve relevant resources from a curated catalogue for the identified skill gaps. |
 
-TF-IDF classifiers provide a useful inexpensive baseline. MiniLM provides sentence embeddings suitable for semantic similarity; Skillora still needs its own domain evaluation. [Scikit-learn classification example](https://scikit-learn.org/stable/auto_examples/text/plot_document_classification_20newsgroups.html), [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+Professional recommendations use ordinary database filtering and sorting. Vacancy matching is the main model-based component. Skill-gap analysis and training recommendations reuse structured skills and explicit mappings; they do not need separate trained models.
 
-Local speech recognition and image/text comparison avoid per-request API charges. Their usefulness on local accents and service photographs must be demonstrated rather than assumed. [Faster-whisper documentation](https://github.com/SYSTRAN/faster-whisper), [CLIP repository and model guidance](https://github.com/openai/CLIP)
+### Removed from the delivery scope
 
-### Catalogue coverage
+The following features are removed, rather than scheduled for a later phase of this implementation:
 
-Use an explicit initial taxonomy covering plumbing, electrical work, masonry, painting, carpentry, interior design, cleaning, moving, mobile repair, computer repair, maintenance, babysitting, security, home cooking, catering and event organisation.
+- 1: Automatic service classification from customer descriptions.
+- 2: Guided AI assistant or chatbot.
+- 3: Automatic urgency assessment.
+- 4: Material and equipment suggestions.
+- 5: Budget and labour-duration estimation.
+- 8: AI-assisted freelance bid comparison.
+- 9: AI-assisted B2B tender comparison.
+- 12: AI-generated trust and risk signals.
+- 13: Voice transcription.
+- 14: Photo interpretation and category hints.
 
-Treat AC servicing as a maintenance specialisation. Treat construction and renovation requests as potentially involving several categories.
+Customers select service categories themselves and submit requests through ordinary forms. Existing plans for bookings, quotations, reviews, profile verification, photo evidence and human administration remain separate platform responsibilities. Removing AI analysis does not remove ordinary uploads or manual decisions.
 
-Classification and matching cover the full taxonomy. **Priced task coverage is narrower:** start with six bounded templates and grow to approximately twelve validated templates. Other requests still receive category guidance, relevant questions and professional recommendations.
+Historical-price learning, autonomous retraining and Sinhala/Tamil AI support are outside this implementation. No supplier-price dataset, request-classification dataset, speech corpus or image dataset is required.
 
-### Ranking defaults
+### Constraints and planning assumptions
 
-Use versioned scoring configurations rather than opaque "AI percentages."
+- No required paid APIs, subscriptions, cloud hosting or rented GPUs.
+- Local execution on existing hardware, with CPU support; an online demo is optional.
+- English vacancy descriptions and resource metadata initially.
+- Continue supporting the platform's service categories through manually selected category and skill identifiers; do not train a category classifier.
+- Preserve the project deadline of 21 April 2027. The AI schedule below is relative to starting the revised work, not a restart of the original six-month project.
+- Plan approximately twelve focused weeks at 8-12 hours per week: roughly 96-144 hours including integration and review. This is a planning estimate, not a guaranteed percentage saving.
 
-For professional recommendations, start with:
+## 2. Architecture and retained features
 
-- Skills and service relevance: 40%.
-- Location: 15%.
-- Availability: 15%.
-- Quality: 15%.
-- Price compatibility: 10%.
-- Experience: 5%.
+### Shared architecture and ownership
 
-Quality combines ratings, completion history and the administrator-provided trust score within one capped contribution. This prevents overlapping reliability indicators from dominating the ranking.
+Implement professional filtering in the Java/Spring Boot application backend using PostgreSQL and Spring Data JPA. It must work independently of the Python service.
 
-Exclude ineligible, suspended or unverified providers before scoring. Use neutral treatment for missing optional information and new-provider history. Recheck booking eligibility in the application backend.
+Use one Python 3.12 service in `services/ai/`, with FastAPI and Pydantic, for vacancy matching and the career/resource operations. Use Sentence Transformers with the frozen `sentence-transformers/all-MiniLM-L6-v2` model for the semantic matching experiment, PyTorch for inference, and pytest for verification. No model fine-tuning or separate classifier training is required for the baseline. Pin dependency versions and the model revision during implementation.
 
-Vacancy and bid scoring reuse the same framework with separately versioned weights. Tune configurations against reviewed scenarios, then freeze them for final evaluation. A match score must not be described as a probability of success.
+The backend owns authentication, roles, company verification, professional records, vacancies, resource administration and persistent storage. It supplies authorised data to the Python service through internal APIs. Do not expose the Python service directly to public clients or duplicate the application database inside it.
 
-## 3. Data, estimates and integration contracts
+Load the embedding model once and cache embeddings for unchanged profile and vacancy text. A vector database and additional worker services are unnecessary for the prototype dataset. MiniLM is an existing sentence embedding model; its suitability for this domain must be evaluated on the project's matching scenarios. [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
 
-### Build a small, traceable dataset
+### 6. Simplified professional recommendations
 
-The main investment is **domain data and evaluation**, rather than model training.
+1. Require the customer to select a service category and an area from the platform's catalogue.
+2. Include only active, verified professionals who offer the selected category and list that area among their service areas.
+3. Apply an availability filter only when the customer requests a date/time. A professional whose availability cannot be confirmed must not be labelled available.
+4. Sort rated professionals by average rating descending, then review count descending. Place unrated professionals after rated professionals and label them as unrated. Use professional ID as the final stable tie-breaker.
+5. Return up to ten results, including skills, rating, review count and service areas. Return an empty state when there are no matches; never pad the list or silently expand the area.
 
-| Asset | Initial delivery target |
+Use ratings from the platform's eligible completed-service reviews. Booking confirmation must recheck availability in the normal booking workflow.
+
+Do not calculate a weighted recommendation score, infer customer requirements from text, estimate prices, use a predictive trust score or train a recommendation model. Explain results as matching the selected category and area, rather than displaying an AI-fit percentage.
+
+### 7. Vacancy matching
+
+- Use professional skills, qualifications, experience and profile text alongside vacancy title, required/preferred skills, qualifications and description.
+- Consider only published, open vacancies from active, verified companies. Apply explicit non-negotiable eligibility requirements before ranking; missing evidence must not be treated as a verified qualification.
+- Establish canonical required-skill coverage as the baseline. Compare it with semantic matching using the frozen MiniLM embeddings on the same reviewed scenarios. Adopt the semantic approach only if it improves validation relevance within the local latency target; otherwise keep the baseline and document the experiment.
+- Show matched skills, unmet requirements and any missing information with each recommendation. Match scores are advisory similarity or relevance scores, not probabilities of being hired.
+- Support both professionals browsing relevant vacancies and companies reviewing suitable professional profiles using the same pairwise matching logic. Users make application and hiring decisions.
+- If the embedding model is missing or unavailable, use the structured skill-overlap baseline and identify the fallback in the response.
+
+### 10. Skill-gap insights
+
+Compare canonical skills recorded on the professional profile with those required by a selected vacancy. Return matched and missing skills, distinguishing required from preferred skills. Use explicit skill identifiers and reviewed aliases rather than trying to diagnose competence from prose.
+
+Describe a missing skill as absent from the recorded profile, not proof that the person lacks the ability. Keep certificate verification separate from skill matching. If the vacancy does not specify skills, return insufficient information instead of fabricating requirements.
+
+### 11. Training recommendations
+
+Map the missing skill identifiers to active entries in a curated resource catalogue. Each entry records title, provider, URL, covered skills, language, level, cost label and last-reviewed date.
+
+Prioritise free English resources relevant to the missing required skills, then preferred skills. Return the matched skill names and the reason for each recommendation. A paid resource may only appear with a visible cost label; there is no required paid training or paid content API.
+
+Resource titles, providers and URLs must come from stored catalogue records. Do not generate course links, scrape resources during a request or suggest that completing a resource automatically grants a verified qualification. When there is no suitable resource, show that state explicitly.
+
+## 3. Data, interfaces and integration
+
+### Small shared datasets
+
+| Asset | Initial target and purpose |
 | --- | --- |
-| Request examples | Approximately 80 examples per category, plus 160 ambiguous or unrelated examples: around 1,440 total. |
-| Task knowledge | Common request descriptions, clarification questions, required skills, material suggestions and inspection conditions. |
-| Pricing templates | Six initially, growing to approximately twelve. |
-| Ranking fixtures | Around 150 fictional provider profiles, 50 vacancies and reviewed matching scenarios. |
-| Speech evaluation | Approximately 60 consented recordings from at least five speakers, including local accents and background noise. |
-| Photo evaluation | Approximately 160 owned or appropriately licensed photographs, including irrelevant and ambiguous images. |
-| Training catalogue | Curated courses or resources mapped to canonical skills, with source links and review dates. |
+| Skills catalogue | Canonical skills and reviewed aliases covering the available service categories, shared with profile and vacancy forms. |
+| Professional fixtures | Approximately 100 fictional profiles with category, service area, rating, review count, availability, skills and qualifications. |
+| Vacancy fixtures | Approximately 50 fictional vacancies, including closed posts, unverified publishers and incomplete requirements. |
+| Training resources | Approximately 30-50 reviewed catalogue entries, prioritising free English resources. |
+| Matching evaluation | Approximately 30 reviewed matching scenarios with relevance-labelled candidates, separated into validation and final-test sets. |
+| Rule-based cases | Expected outputs for filters, sorting, skill differences, resource retrieval and missing-data behaviour. |
 
-Start with roughly 300 request examples for the first baseline and expand throughout development.
+Fictional fixtures support development and controlled evaluation; results on them do not establish effectiveness in a live marketplace. Keep validation and final-test scenarios separate, including closely related profile/vacancy variants. This plan does not require historical customer activity or large manually labelled request datasets.
 
-Record whether examples are manually written, contributed, paraphrased or synthetic. Keep paraphrases of the same underlying scenario in the same dataset partition. Fit text preprocessing only on training data. Use validation data for model selection and retain an untouched final test set. [Scikit-learn guidance on data leakage](https://scikit-learn.org/stable/common_pitfalls.html)
+### Proposed interfaces
 
-Synthetic providers and jobs are appropriate for integration and controlled experiments. Results on those fixtures demonstrate behaviour, not effectiveness in a real marketplace.
+These are new interface names to agree with the relevant module owners before implementation; there are no existing application APIs to migrate.
 
-### Make cost estimation defensible
-
-Use this calculation:
-
-**Estimate range = materials + labour + applicable rentals + explicitly included additional charges**
-
-Where:
-
-- Materials use confirmed quantities multiplied by normalised unit-price ranges.
-- Labour uses a configured hourly rate multiplied by a task-specific person-hour range.
-- Multiple workers increase person-hours.
-- Reusable tool purchase prices are excluded unless purchase is explicitly part of the job.
-- Transport, call-out charges, delivery and taxes are included only when known; otherwise list them as exclusions.
-
-**Do not ask a model to invent labour hours.** Let it identify a likely task; use catalogue rules and follow-up answers to select the duration range.
-
-Each priced template must contain:
-
-- Supported task and exclusions.
-- Required answers and quantity assumptions.
-- Minimum/maximum person-hours and the basis for them.
-- Materials, units and quantity rules.
-- Source prices, hourly rate, currency and review status.
-- Conditions that require inspection.
-
-For supplier prices:
-
-1. Collect a small set of online listings manually first.
-2. Record URL, supplier, product variant, pack size, unit, currency and observation date.
-3. Compare compatible products rather than mixing different sizes or specifications.
-4. Review active reference prices monthly.
-5. Suppress a full estimate when essential prices or duration assumptions are missing or stale.
-
-Automated collection is a later convenience, limited to sources whose access conditions permit it. Runtime estimates must use stored reference data rather than depending on a live website scrape.
-
-Request professional review of duration assumptions and sample estimates early. If that review cannot be obtained, label the relevant assumptions as team-defined and report the estimates as prototype reference calculations.
-
-### Backend and UI contracts
-
-Expose versioned internal operations for:
-
-| Operation | Main result |
+| Operation | Owner and result |
 | --- | --- |
-| `POST /v1/requests/analyse` | Category candidates, urgency suggestion, missing information and next question. |
-| `POST /v1/estimates` | Itemized range, assumptions, exclusions, sources, or inspection requirement. |
-| `POST /v1/recommendations/professionals` | Eligible ranked providers with factor explanations. |
-| `POST /v1/recommendations/opportunities` | Ranked opportunities and unmet requirements. |
-| `POST /v1/bids/analyse` | Comparison factors, information gaps and advisory ranking. |
-| `POST /v1/career/insights` | Skill gaps, supporting opportunity counts and training suggestions. |
-| `POST /v1/trust/signals` | Reviewable signals with supporting evidence. |
-| Media operations | Confirmable transcript or tentative photo hints. |
-| Health/readiness operations | Service and model availability. |
+| `GET /api/v1/professionals/recommendations` | Application backend. Accept category, area and optional availability filters; return up to ten professionals in the defined order. |
+| `POST /v1/recommendations/opportunities` | Internal Python service. Match a professional with authorised vacancy candidates and return relevance explanations. |
+| `POST /v1/recommendations/candidates` | Internal Python service. Match a vacancy with authorised professional candidates using the same pairwise logic. |
+| `POST /v1/career/insights` | Internal Python service. Compare a professional with a selected vacancy and return matched/missing skill identifiers. |
+| `POST /v1/training/recommendations` | Internal Python service. Retrieve resources for the supplied skill gaps from authorised catalogue records. |
+| `GET /health` and `GET /ready` | Internal Python service. Report service readiness and whether semantic matching or its structured fallback is available. |
 
-Responses carry a request identifier, result status and the relevant model, catalogue and scoring versions. Distinguish classification confidence from ranking scores and image similarity.
+The application backend proxies and authorises all career and matching operations. Responses include request identifiers, explanations, data/catalogue versions and matching method/model version where applicable. Empty results, invalid catalogue identifiers and unavailable optional data must have explicit outcomes.
 
-The backend stores conversation state and confirmed requests. A customer confirmation always takes precedence over an inferred category. Conflicting text, photo or transcript information prompts clarification.
+No assistant, estimation, bid-analysis, trust-signal, speech or image-analysis endpoints are part of this revision.
 
-The AI module's UI deliverables are the assistant, transcript/photo confirmation, estimate breakdown and recommendation explanations. Company, professional and admin teammates integrate the corresponding results into their own workflows using shared fixtures and contracts.
+### Frontend and teammate boundaries
 
-### Future learning
+- Sundhoos owns profiles, ratings, professional discovery, vacancies and applications, including retained feature 6. He supplies those records for matching and career support.
+- Rasheeth owns the authoritative availability and booking interfaces consumed by discovery and workforce/project workflows.
+- Humaidh owns retained feature 7, matching explanations/evaluation/fallback, shared access control and the Python service runtime. Other feature owners implement and test their own operations within the agreed service/API structure.
+- Zaara owns shared categories/skills/resource catalogues, professional/company verification, retained features 10 and 11, and their UI/API/data flows. Qualification decisions remain separate from matching.
+- Ashfak owns workforce/project records, after-service case workflows and loyalty, including transitions performed through administrator screens.
 
-Store the distinction between estimated, quoted, accepted and actual cost, together with task scope, materials, duration and later scope changes.
+Use shared fixtures while other modules are under development. Ordinary service forms, profile viewing and professional search must remain usable if semantic matching is unavailable.
 
-Retraining remains a reviewed offline process: export appropriate records, clean and label them, compare a candidate model with the existing baseline, and deploy only after evaluation. Historical records alone do not automatically make a better model.
+## 4. Revised delivery sequence
 
-## 4. Delivery sequence and workload control
-
-Use six independently testable work packages. Each ends with a demonstration, evaluation results and a code review.
-
-| Weeks | Deliverable | Review evidence |
+| Weeks from revised implementation start | Deliverable | Completion evidence |
 | --- | --- | --- |
-| **1-4** | Taxonomy, API contracts, initial dataset, typed assistant, classifier baseline and six pricing templates. | One complete request-to-estimate flow, manual fallback and initial confusion matrix. |
-| **5-8** | Full-category text coverage, professional ranking and vacancy matching. | Eligible Top-10 results, explanations, no-match behaviour and first backend integration. |
-| **9-12** | Voice transcription and photo hints integrated into the assistant. | Confirm/edit flows, local media benchmarks and graceful failure demonstrations. |
-| **13-16** | Bid/tender comparison, career/training insights and trust/risk signals. | At least one complete reviewed scenario for every extended feature. |
-| **17-20** | Expanded datasets, pricing review, model comparison and full application integration. | Reproducible evaluation report and end-to-end demonstrations across portals. |
-| **21-22** | Feature freeze, performance work, regression tests and documentation. | Release candidate runnable from a clean environment. |
-| **23-26** | Contingency, evaluation preparation and fixes. | Final reproducible demonstration and honest limitations report. |
+| 1-2 | Skills catalogue, shared fixtures and API contracts | Profiles, vacancies and resources use consistent identifiers; module owners can exercise example requests and responses. |
+| 3-4 | Simplified professional recommendations | Category/area filters, optional availability, rating/review-count ordering, unrated profiles and no-match behaviour work through the customer UI. |
+| 5-7 | Vacancy matching | Skill-overlap baseline, frozen-model comparison, explanations, fallback and both professional/company views. |
+| 8-9 | Skill gaps and training recommendations | Exact skill differences and relevant stored resources work together for a selected vacancy. |
+| 10-12 | Integration, evaluation and handover | Regression checks, reviewed final-test results, local runtime measurements, code review, documentation and contingency fixes. |
 
-**Control scope through depth.** Preserve the agreed feature coverage while limiting priced templates, photographic contexts and optional interface polish. Avoid spending the contingency on extra models.
+The schedule replaces the former 26-week AI work breakdown. Align its demonstrations with actual interim evaluations and preserve additional time before the overall project deadline for team integration. Do not use freed time to restore the removed features without a new scope decision.
 
-Do not introduce a vector database, autonomous agents, a general chatbot, custom foundation-model training or live automatic retraining during these six months.
+## 5. Acceptance and completion criteria
 
-## 5. Acceptance, risks and completion criteria
-
-Treat numerical ML thresholds as **targets to test**, not promised results.
-
-| Area | Acceptance evidence |
+| Area | Required evidence |
 | --- | --- |
-| Classification | Target macro-F1 >=0.85 on supported categories; report each category's performance and confusion matrix. |
-| Confidence handling | Measure precision and coverage of accepted predictions; uncertain cases request clarification. Do not interpret raw model scores as calibrated confidence without checking them. |
-| Urgency | All agreed explicit hazard scenarios trigger the intended escalation; include negated, historical and hypothetical hazard wording. |
-| Estimates | Every displayed total is reproducible from its recorded inputs. Missing essential assumptions prevent a complete estimate. |
-| Price validity | Compare against independent quotations where available. Without those, claim arithmetic/reference validation rather than real-world pricing accuracy. |
-| Ranking | Zero eligibility violations in tests. Target NDCG@10 >=0.80 on independently reviewed fixtures and compare with simpler baselines. |
-| Voice | Target <=20% word error rate on clean local English recordings; report noisy-audio results separately. Confirmation is always available. |
-| Photos | Target >=85% precision for displayed hints on supported visual contexts; report how often the system abstains. |
-| Extended features | Fixture-based evidence for bid comparisons, skill differences, training retrieval and reviewable risk signals. |
-| Performance | Target warm text analysis plus ranking within five seconds on the laptop. Report media latency separately. |
-| Reproducibility | A fresh setup can load pinned model versions and run the evaluation and demo using downloaded local assets. |
+| Professional search | Exact category/area eligibility, active verification checks, optional availability filtering and deterministic rating/review-count ordering. No dependency on Python inference. |
+| Vacancy matching | Zero publisher/eligibility violations in the test cases. Compare baseline and semantic relevance; target NDCG@10 >=0.80 on reviewed final-test fixtures, with dataset limitations reported. |
+| Skill gaps | Exact expected matched/missing sets for canonical IDs and supported aliases; required and preferred skills remain distinct. |
+| Training | Every suggested resource covers at least one requested missing skill and comes from an active stored record. No invented links or unsupported qualification claims. |
+| Performance | Target ordinary professional search within the platform's 2-3 second response goal and warm vacancy matching within five seconds on the development laptop. Measure rather than assume both targets. |
+| Resilience | Model failure falls back to structured vacancy matching. Empty profiles, vacancies and resource catalogues have useful empty states. |
+| Reproducibility | A fresh local setup can run fixtures, automated checks and the evaluation using pinned dependencies and downloaded model assets. |
 
-Include explicit regression scenarios for:
+Test category/area mismatches, suspended/unverified professionals, equal ratings with different review counts, unrated profiles, unavailable or unknown time slots, fewer than ten results and no matches. For matching and career features, test closed/unverified vacancies, missing qualifications, skill aliases, empty requirements, no gaps, missing resources and model failure.
 
-- Unknown, vague and multi-service requests.
-- Fewer than ten eligible professionals, no matches and new providers.
-- Incorrect product units, stale prices, multiple workers and excluded charges.
-- Irrelevant photographs, conflicting photo/text hints, silence and noisy recordings.
-- Missing models, service timeouts and backend unavailability.
-- Insufficient opportunity data for demand claims or comparable bids for price-outlier claims.
+Use pytest for Python rules and matching checks, plus backend checks for professional filtering and ordering. Retain human-reviewed relevance evaluation for vacancy matching; deterministic sort correctness does not need an ML accuracy score.
 
-Keep media processing optional within each request. Failures return the user to typed input without losing their work. Validate uploads, process file bytes rather than arbitrary URLs, and remove temporary media after processing.
+Log method/version, latency, fallback use and failures without copying sensitive profile text into routine logs. Store any later matching feedback through the backend; automatic retraining is not required.
 
-Log versions, latency, fallback use, user corrections and failures. Keep personal media and sensitive request content out of routine service logs.
-
-**Final handover:** working AI service and UI integration, dataset provenance, model comparisons, scoring configurations, reference-price catalogue, automated tests, evaluation report, local run instructions and a documented demonstration script.
-
-The final result should demonstrate **complete feature breadth with measured, bounded behaviour**. Its strongest learning outcome will be showing where ML helps, where explicit knowledge is more dependable, and how the system responds when evidence is insufficient.
+**Final handover:** four working feature flows, shared catalogue and fixtures, backend/Python API contracts, matching comparison report, automated checks, local run instructions and a demonstration script. The original proposal, SRS, UML diagrams and UI mockups remain historical references and require separate formal updates where they describe removed AI features.
