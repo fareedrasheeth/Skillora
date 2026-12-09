@@ -1,75 +1,44 @@
 # Skillora System Architecture
 
-**Team CodeX | Project Skillora**
+**Team CodeX · Proposed architecture amendment for team and supervisor review**
 
-**5 December 2026 | Draft for team review**
-
-This document records the decisions agreed for the full project and proposes how to organise the code around them. The [updated SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) defines the required behaviour.
-
-## Agreed architecture
+The [Interim Report, Chapter 3](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=17) specifies responsive React / Next.js portals, one Java / Spring Boot backend, PostgreSQL, JWT with RBAC, WebSockets and Chart.js. This design adds the officer workspace to those portals. The React Native / Expo Android split, browser session cookies and local-only deployment in earlier drafts require separate discussion. The [amendment log](../Interim-Report-Amendments.md) records the source differences.
 
 ```mermaid
 flowchart LR
-    A[Next.js web app] -->|HTTPS REST API| C[Spring Boot]
-    B[React Native Android app] -->|HTTPS REST API| C
-    C --> D[(PostgreSQL)]
+    Web["Five responsive portals"] -->|"JWT and REST"| API["Shared Spring Boot API"]
+    Web <-->|"Authorized subscriptions"| RT["Shared WebSocket transport"]
+    API --> DB[("PostgreSQL")]
+    API --> RT
+    API --> Files["Protected file storage"]
 ```
 
 | Component | Responsibility |
 | --- | --- |
-| Web app | Next.js and TypeScript for company managers and platform administrators. |
-| Mobile app | React Native, Expo and TypeScript for Android. Customers, professionals and company employees use it. Freelancers use their professional account to receive contract assignments. |
-| Application backend | One Spring Boot application owns authentication, authorisation, state transitions, schedule reservations, recommendations and data access. |
-| Database | One PostgreSQL database is the source of truth for accounts, workflow records and shared professional availability. |
-| Client contract | Both apps use JSON over REST under `/api/v1`. OpenAPI describes the public API. |
-| Deployment | A self-contained local installation of the web app, API and database serves the Android app on a reachable development network. |
+| React / Next.js | Use shared layout, forms and status components for the officer workspace and user support views. Display only actions the user can request. |
+| Spring Boot | Resolve the signed-in account and permissions. Modules validate record ownership and transitions and expose shared services for cross-module calls. |
+| PostgreSQL | Store authoritative workflow state, immutable history, shared identity/skill references and catalogue records. |
+| Real-time and notifications | Reuse shared communication and delivery infrastructure. Chapter 3 specifies Spring WebSocket with STOMP. The abstract says Socket.IO. Use Chapter 3 as the provisional design reference and confirm the transport with the team. |
+| Analytics | Use Chart.js as recorded in the baseline. Support aggregates are scoped separately from platform analytics. |
+| Protected files | Reuse file metadata and downloads with explicit purpose and business-record access checks. |
 
-Both apps sign in to the same person account. Web uses a secure session cookie and Android sends a short-lived access token. Each protected action checks the relevant role, record ownership and active company relationship on the backend. Employee powers come from an accepted company invitation. A professional's active company affiliations appear on the profile as a company badge. Verification approval is recorded independently.
+## Module boundaries
 
-## Proposed module boundaries
-
-| Module | Owns | Supplies to other modules |
-| --- | --- | --- |
-| Identity and access | Accounts, authentication, email verification, recovery and platform roles | Current account identity and session state |
-| Profiles and discovery | Customer addresses, professional portfolios, company profiles, reviews and provider discovery | Professional identity and eligible profile summaries |
-| Administration and catalogues | Verification, categories, skills, training resources, account controls and audit views | Eligibility and canonical catalogue identifiers |
-| Service delivery | Service requests, quotations, booking, availability, reservations and completion | Booking eligibility, verified completion and availability checks |
-| Workforce and projects | Company invitations and memberships, teams, crews, project milestones and freelancer contracts | Authorised company context and eligible crew members |
-| Recruitment and career | Employment and contract vacancies, applications, matching, skill gaps and training suggestions | Accepted applications and recorded skill matches |
-| Commercial records | External payment declarations, commission status and confirmation history | Contract and booking payment summaries |
-| After-service | Warranty, rework, disputes and loyalty | Case status and reward history |
-| Communications | Chat, notifications and shared file access | Message history, delivery status and purpose-scoped file references |
-
-Keep the modules in one Spring Boot codebase. Each module writes its own records and exposes application services for operations that span modules. For example, Workforce identifies eligible crew members, while Service Delivery reserves their time. Both operations must agree on the same professional IDs. Keep business rules in Spring Boot so the apps present the same permissions and outcomes.
-
-## Cross-module workflows
-
-### Service delivery and scheduling
-
-1. The customer selects a service category and sends a request directly to a professional or to a company. Eligible providers can respond with itemised quotations.
-2. Before confirmation, the booking needs an accepted quote, an agreed time and named professionals. A direct booking names the professional. A company booking can name a crew, with one professional designated as lead.
-3. The backend verifies eligibility and reserves every named professional in one transaction. A conflict aborts confirmation for the entire booking. Direct, employee and contractor work all use the same professional identity and reservation records.
-4. The assigned professional or crew lead submits completion evidence. The customer approves completion on both routes or requests a correction. The manager can monitor company work.
-
-### Hiring, contracts and money
-
-- A verified company publishes an employment or contract opening and reviews applications. An accepted applicant can receive an employee invitation or agree to a freelance contract, depending on the opening.
-- A freelance agreement may cover one named job or multiple assignments under the agreed terms. It grants job-specific access, and assigned work uses the same availability calendar.
-- Money moves outside Skillora. The company pays the freelancer, who then pays the platform commission. The backend tracks the two obligations and their payment histories independently.
-
-### Recommendations
-
-The Spring Boot application runs all four retained features on the same PostgreSQL data. Provider discovery uses category, service area, optional availability, rating and review count. Vacancy matching and skill gaps use recorded requirements and the canonical skills catalogue. Training suggestions link to curated resources for missing skills. Matching results are advisory and include reasons.
-
-## Decisions to review before implementation
-
-| Topic | Proposal or question |
+| Module | Interface |
 | --- | --- |
-| Protected uploads | Use private local storage with PostgreSQL metadata for the local deployment. Agree upload limits, retention and backup procedure. |
-| Communications | Agree how to deliver chat, in-app and email events locally. A local mailbox can support verification and reset during the demo. |
-| Client sessions | Agree web/API routing, local HTTPS trust, token renewal and revocation, and cookie/CSRF configuration together. |
-| Booking policy | Agree limits for cancellation, rescheduling, recurring visits and customer approval timeframes before committing their detailed state transitions. |
-| Payment evidence | Confirm the commission rate source, who confirms settlement, when the records become payable and how corrections are approved. |
-| Contract policy | Confirm allowed amendments, ending a multi-job agreement and the effect on already-confirmed assignments. |
+| Customer Service Management · Rasheeth | Support entry and ticket views, customer intake for warranty and service issues, customer discovery and feature 6. |
+| Professional Management · Sundhoos | Support entry and ticket views, professional profile and skills, calendar and career-screen integration. |
+| Company and Workforce Management · Ashfak | Support entry and ticket views for an authorised company representative, vacancy requirements and candidate-screen integration. |
+| Customer Support and Intelligent Recommendation Management · Humaidh | Own support ticket actions, knowledge content and support analytics. Integrate shared identity, messages, files and notifications. Supply features 7/10/11 and maintain the training catalogue. |
+| Admin, Trust and Service Governance · Zaara | Own administrative decisions and audit, permissions, verification, fraud, trust, warranty, rework and disputes. Provide a referral intake interface and a safe status projection. |
 
-Continue with the [API conventions and DTOs](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [database models and entities](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) and [implementation and local setup](Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md).
+## Support data flow and access
+
+- Queue visibility and detailed ticket participation are separate grants. A ticket creator or assigned officer can open details. An authorised queue manager or Administrator can use audited oversight where granted. For a company ticket, revalidate the creator’s company authorisation whenever they access it.
+- The application saves ticket/message changes, history and durable delivery events in one transaction. Real-time subscribers receive their authorised event only after commit. Reconnect loads persisted history and unread state. Reassignment, loss of role or membership revokes access at the server, including open subscriptions.
+- Support uses a separate conversation type and ticket access policy on shared messaging, attachments and notifications. Notifications link to the authorised record and omit private message or case evidence from push and email payloads.
+- Referral accepts minimum necessary support context. The administration module validates or supplies the case reference. The officer and requester receive a safe status projection. Any selected support evidence is available to the assigned administrative case handler through audited grants.
+- Support and administrative lifecycles are independent. Referrals can be processed in ordinary administrative workflows. Administrative service requests such as warranty retain their direct entry points.
+- Recommendation operations are optional in-process reads over canonical skills and vetted records. This proposed change removes the Python runtime from the four-feature delivery design once approved. Core application flows continue through ordinary forms and listings when those reads are disabled.
+
+See [API conventions](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [data model](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [setup](Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) and [editable diagrams](../design/Support-and-Recommendation-Diagrams.md).

@@ -1,90 +1,87 @@
 # Skillora Software Requirements Specification
 
-**Team CodeX | Project Skillora**
+**Team CodeX · IS2901 · Proposed amendment for team and supervisor review**
 
-**5 December 2026 | Updated draft for team review**
+The [Interim Report](Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf) governs the approved baseline. This document adds support requirements and specifies the proposed recommendation changes. Read it with the [original SRS](SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf). Existing requirement IDs and business requirements carry forward subject to the explicit changes in the [amendment log](Interim-Report-Amendments.md). The CS, REC and NFR-CS identifiers below use separate namespaces from the original and December-draft FR identifiers.
 
-Skillora lets customers hire skilled professionals and companies, and helps companies schedule crews, recruit employees and contract freelancers. This revision carries forward the original requirements affected by the latest project decisions. The [original SRS](SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf) remains the source for historical requirements and context. The [architecture](architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md) describes how the products meet the requirements below.
+## Roles and baseline workflows
 
-## Users, interfaces and constraints
+| Role | Original workflow and proposed integration |
+| --- | --- |
+| Customer | Registration and profile, customer dashboard, professional and category search, service requests, quotation comparison, booking, job tracking, reviews, warranty request and loyalty wallet. Adds support intake, conversation and feedback. |
+| Professional | Registration, profile, skills, portfolio, certificates and verification submission, quotations, availability, booking management, completed jobs, ratings and earnings. Adds support and uses the optional career views. |
+| Company | Registration and profile, verification submission, vacancies, opportunity feed, applications, employees, teams, assignments, workforce schedule, calendar and analytics. Only verified companies can publish opportunities. Adds support and an optional candidate match view. |
+| Customer Support Officer | Permission-scoped portal for general support operations and administrative referrals. |
+| Administrator | Admin dashboard and account, role, permission, professional/company/certificate verification, category, dispute, warranty, rework, fraud, trust score, suspicious activity, loyalty-rule, governance, administrative data and platform analytics controls. Adds authorised referral intake and support oversight. |
 
-| Actor | Interface | Main responsibilities |
+Only authorised Administrators can provision the Customer Support Officer role and its capabilities. Public registration serves the original eligible user categories.
+
+Company employee and freelance participation can use existing relationships under the baseline. The [amendment log](Interim-Report-Amendments.md) records the scope status of earlier marketplace and architecture proposals.
+
+## Support functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| CS-01 | An authenticated Customer, Professional or authorised Company representative can create a general support ticket. Capture subject, description, category and optional protected attachments. The server assigns ID, creator, timestamps, default priority and OPEN state. The creator can list and view their own tickets, messages and permitted referral summaries. |
+| CS-02 | Officers can view assigned tickets and eligible queue items according to support permissions, filter and search permitted results, assign or claim unassigned tickets and change category or priority. Queue assignment permission is required to assign another officer or reassign. Priorities are LOW, MEDIUM, HIGH and URGENT within support. |
+| CS-03 | Enforce the ticket lifecycle and record actor, previous and new status, reason where required, timestamp and resolution details. Reject stale writes. Ticket detail includes assignment, messages, attachments, operational deadlines and the history the viewer may see. |
+| CS-04 | Users and assigned officers can exchange durable, real-time messages in a ticket-linked conversation with protected attachments, timestamps and read/unread indicators. Enforce ticket and participant permissions on history, sends, attachment downloads and each subscription. |
+| CS-05 | Officers can draft, edit, categorise, publish and archive help articles, FAQs and guides. Users can search published content and submit article feedback. Help content covers tasks such as signing in, profiles, uploads, booking, quotations, applications, vacancies and loyalty wallet use. The Administrator governs official policies. |
+| CS-06 | Track first response, queue waiting, resolution, response deadlines, resolution targets and overdue or upcoming cases using the timing rules below. |
+| CS-07 | An assigned officer with referral permission supplies case type, reason and selected support evidence. Link an existing case with administrative validation or submit an intake request for the Administrator to link or open a case. Referral types include dispute, fraud, warranty, rework, verification, suspension appeal, suspicious activity and policy violation. Officers and users see only their authorised referral summary. The Administrator owns case decisions. |
+| CS-08 | Officers with content permission can create, edit, search, categorise and activate/deactivate response templates. An active template can prefill an editable reply. Sending follows the ordinary message flow. |
+| CS-09 | A ticket creator can submit one rating from 1–5 and an optional comment after resolution or closure. Maintain ticket/date linkage and report aggregate support satisfaction independently of service reviews. |
+| CS-10 | Reuse notification delivery for ticket creation, assignment, replies, state changes, requests for information, referral, resolution, closure, feedback requests and overdue events. Deduplicate per recipient and transition/deadline event. |
+| CS-11 | Support dashboard shows totals, open, assigned, in progress, waiting for user, referred, resolved, closed, reopened and overdue tickets, recent activity, response and resolution averages and satisfaction. Support analytics show volume, category, priority, resolution rate, overdue counts, recurring technical issues, referrals and rating trends. All data respects the viewer’s support scope. |
+| CS-12 | Officers guide users on registration, login/recovery, profiles, uploads, notifications, booking, quotations, applications, vacancies and loyalty. Their permissions cover general support and referral only. Use established recovery, booking, ledger, verification and administrative workflows for user or record changes. |
+
+### Ticket lifecycle
+
+| Current state | Allowed next state | Actor and condition |
 | --- | --- | --- |
-| Customer | Android app | Discover providers, submit requests, compare quotes, book services, approve work, post reviews and request support. |
-| Independent or freelance professional | Android app | Maintain a profile and availability, quote for work, submit evidence, apply for opportunities and perform contracted work. |
-| Company employee | Android app | Sign in as a professional, accept company invitations, view assigned work and report progress. The profile shows active company affiliation. |
-| Company manager | Next.js web app | Manage a verified company, quotes, staff, crews, projects, vacancies, contractors and company records. |
-| Platform administrator | Next.js web app | Verify users and companies, administer catalogues and accounts, review cases and inspect audit records. |
+| OPEN | ASSIGNED | Eligible officer claims, or permitted queue manager assigns. |
+| ASSIGNED | IN_PROGRESS | Assigned officer starts work. |
+| IN_PROGRESS | WAITING_FOR_USER, REFERRED_TO_ADMIN, RESOLVED | Assigned officer sends an information request, creates a referral, or records a resolution summary respectively. |
+| WAITING_FOR_USER | IN_PROGRESS | Ticket creator replies, or assigned officer resumes with a reason. |
+| REFERRED_TO_ADMIN | IN_PROGRESS | Assigned officer resumes after an administrative disposition or return is recorded. Case disposition does not resolve the support ticket. |
+| RESOLVED | CLOSED, REOPENED | Assigned officer closes, or assigned officer or creator reopens with a reason within the agreed window. |
+| CLOSED | REOPENED | Assigned officer or creator reopens with a reason within the agreed window. |
+| REOPENED | IN_PROGRESS, ASSIGNED | Current officer resumes or an eligible officer is assigned if no assignment remains. |
 
-The Android app uses React Native, Expo and TypeScript. Both apps use the same Spring Boot REST API and PostgreSQL database. The final deliverable is self-contained on the local network. All payment settlement occurs externally. Skillora records the amounts and payment states. Recommendation features use recorded data and structured rules.
+Reassignment of an active ticket uses a separate audited action and retains its state. An unassigned REOPENED ticket enters ASSIGNED when claimed. A creator’s reply and an officer’s request for information update the state in the same transaction as the message. CLAIM, transition and referral writes use an expected ticket version. Capture operational transitions independently of administrative dispositions. The team must approve the reopening window and grounds for reopening.
 
-## Functional requirements
+### Timing and reporting
 
-### Accounts, profiles and verification
+Use UTC timestamps. Proposed clocks use elapsed calendar time. First-response time runs from creation to the first officer message sent to the creator. Automatic acknowledgements and internal actions do not satisfy it. Queue waiting runs from creation until first assignment. The resolution clock runs from creation to first resolution, subtracting WAITING_FOR_USER and REFERRED_TO_ADMIN intervals. Accumulate paused intervals from status history and record referral turnaround separately. Reopened work starts a new resolution cycle at reopening while retaining the first-cycle metrics. Compare only running clocks against their priority targets. Upcoming thresholds, priority-change target rules and the hours per priority require approval. Report averages for completed measurements, include denominators and report resolution rate by creation cohort, using tickets reaching RESOLVED or CLOSED by the report end divided by tickets created in the cohort.
 
-| ID | Requirement and acceptance condition |
+### Permission boundary
+
+| Area | Customer Support Officer | Administrator |
+| --- | --- | --- |
+| Tickets, conversations, Help Centre, templates, feedback and support analytics | Manage within assigned permissions and queue scope | Authorised oversight, including policy oversight and audited ticket access |
+| Administrative referral | Submit with minimum necessary context and view permitted status | Receive, link, investigate, approve, reject, resolve and audit through the applicable administrative workflow |
+| Disputes, warranty, rework, fraud, suspicious activity, trust scores, account suspension, roles, service categories, loyalty rules and platform policy | Provide general guidance and submit a referral where applicable | Full responsibility for decisions and processing |
+| Professional, company and certificate verification | Explain the submission process and refer issues | Full access and authority under verification permissions |
+| Platform analytics | Use scoped support metrics | Platform-wide authority |
+
+Backend checks distinguish queue visibility, assigned ticket access, case oversight and catalogue permissions. Ticket attachments share the ticket’s access scope. Passwords, tokens, private verification records, case decision notes and unrelated accounts are outside support access.
+
+## Recommendation requirements
+
+| ID | Feature | Requirement |
+| --- | --- | --- |
+| REC-06 | Simplified professional recommendations | Return up to ten active verified professionals matching user-selected service category and area and optional confirmed availability. Sort rated results by average rating, then review count descending and ID ascending. Place unrated results after rated results. Return an empty list for no matches. |
+| REC-07 | Vacancy-to-professional matching | Show suitable vacancies to professionals and eligible candidates to authorised companies. Enforce mandatory eligibility, published/open vacancy and active verified company rules. Return explanations, matched/missing required and preferred skills and insufficient-data indicators. The company makes hiring decisions. |
+| REC-10 | Skill-gap analysis | Compare canonical recorded professional skills against a selected accessible vacancy. Distinguish required from preferred and missing records from insufficient information. |
+| REC-11 | Training recommendations | Use active reviewed catalogue entries for recorded gaps. Prioritise free English resources and required-skill gaps. Return resource title, provider, URL, mapped skills, language, cost and review date. |
+| REC-12 | Independence | Core workflows run with recommendations disabled or unavailable. Offer explicit empty, incomplete-data and unavailable states in recommendation screens. |
+
+## Non-functional requirements
+
+| ID | Requirement |
 | --- | --- |
-| FR-01, FR-02, FR-06 | People can register, verify their email, manage their contact details and reset a forgotten password. Protected actions require an eligible account. |
-| FR-03, FR-04, FR-05 | One account can authenticate on web and Android with email and password. Store salted password hashes. The browser uses a secure session cookie, Android uses short-lived access tokens and the backend enforces role and record permissions. |
-| FR-22, FR-23, FR-24 | Professionals can record skills, qualifications, service areas and portfolio evidence, submit certificates and manage their availability. |
-| FR-25, FR-35 | Administrators can review professional and company verification submissions, record a decision with a reason and display the verification result to the applicant. Show verification badges on approved records. |
-| FR-43, FR-44, FR-47, FR-48 | Administrators can control account status and roles, maintain service categories, view operational metrics and audit important actions. |
+| NFR-CS-01 | Use JWT, backend RBAC and record-level checks for REST, real-time operations and file downloads. Audit role changes, support assignments and status changes, referral links, content publishing and authorised oversight. |
+| NFR-CS-02 | Keep ticket writes, messages and history consistent under retries and simultaneous updates. Test negative access cases and notification deduplication. |
+| NFR-CS-03 | Use keyboard-accessible forms, visible status labels and readable dashboards. Evaluate the original ordinary-action response target on documented test fixtures. |
 
-### Provider discovery and career support
-
-| ID | Requirement and acceptance condition |
-| --- | --- |
-| FR-10, FR-14 | Let the customer choose a service category and area and optionally request availability. Recommend up to ten active, verified professionals from the matching area and category, sorting rated profiles by rating and review count and putting unrated profiles afterwards. Show an empty state when no professional matches. |
-| FR-11 | Match open vacancies at verified companies against structured profile and vacancy data. Enforce explicit eligibility requirements before ranking. Explain matched and missing required/preferred skills and use the same matching rules for professional and company views. |
-| FR-13 | Evaluate retained recommendation behaviour with reviewed fixtures. Include input cases with missing skills, closed vacancies, inactive companies and ranking ties. |
-| FR-49 | Compare recorded profile skills with a selected vacancy and report matched and missing skills by required/preferred status. Handle vacancies with insufficient data. |
-| FR-50 | Suggest active resources from the maintained training catalogue for missing recorded skills. Prioritise free English resources and show the relevant skills and cost label. |
-
-### Service requests, booking and completion
-
-| ID | Requirement and acceptance condition |
-| --- | --- |
-| FR-15, FR-16 | The customer selects a category and provides a description, location and optionally photos, preferred time and budget. An emergency flag is selected by the customer and can change priority. |
-| FR-17, FR-18 | Eligible professionals and companies can submit itemised quotes. The customer can compare them and accept a quote with an agreed appointment time. |
-| FR-19, FR-51 | Support direct bookings and company bookings. Confirmation requires an accepted quote, agreed time and named professionals. All assignments reserve availability by professional identity across direct bookings, employee work and freelance work. If any slot conflicts, the booking remains unconfirmed and no partial crew reservation is saved. |
-| FR-20, FR-21 | Support cancellation, rescheduling, recurring services and multi-professional projects. The backend rechecks availability when reserving a new slot or generating a visit. Detailed policies need team approval. |
-| FR-26, FR-27, FR-28 | Show job progress, completed work, ratings and earnings summaries to the appropriate users. Assigned professionals can update progress and submit before-and-after evidence. |
-| FR-52 | Require the customer to approve completion on both routes. The assigned professional submits completion evidence for direct work. The designated crew lead submits evidence for company crew work. A requested correction keeps the work open for follow-up. |
-| FR-29, FR-30 | Provide customer/provider chat and in-app and email notifications for relevant events, such as quotes, confirmation, cancellation, progress and completion. Agree local delivery and testing arrangements. |
-| FR-31, FR-32, FR-33, FR-34 | Allow reviews of eligible completed jobs, evidence-backed warranty and rework requests, and disputes. Notify administrators and preserve the case history through resolution. |
-| FR-40, FR-41, FR-42 | Award points for eligible actions, show a points balance, support redemption and let administrators manage the rules. Repeating the same earning or redemption request preserves a consistent balance. |
-
-### Recruitment and workforce
-
-| ID | Requirement and acceptance condition |
-| --- | --- |
-| FR-36, FR-37 | Allow only verified companies to publish employment or contract openings. Professionals can browse and apply. Company staff can review, shortlist and decide, with results visible to the applicant. Prevent duplicate applications. |
-| FR-38, FR-53 | Managers can invite employees to join their company, manage teams, schedule assignments and view workforce calendars. Employees accept with their own professional account, see their work on Android and have a visible active company affiliation. Revocation removes company-specific access. |
-| FR-39 | Company managers can view workforce and project metrics scoped to their own company. |
-| FR-54 | For work that calls for multiple professionals, allow a company to assign a crew of named members with one lead. Require each member to be eligible and all schedules to be available before confirming. |
-| FR-55 | Verified companies can recruit freelance professionals for workforce shortages. Both parties agree to terms covering either one specific job or several assignments. A contractor can see their own agreed or assigned work and shares the same availability calendar as an independent professional. |
-| FR-56 | Record the company-to-freelancer contract payment and professional-to-platform commission as separate obligations with independent amounts and states. People settle both payments outside Skillora. Preserve the records and authorised updates so amounts and payment history can be checked later. |
-
-## Requirements changed since the original SRS
-
-| Original references | Current treatment |
-| --- | --- |
-| FR-07, FR-08, FR-09, FR-12 | Manual category selection, customer urgency and itemised quotes cover the applicable workflows. Automatic classification, urgency scoring, material/equipment hints and AI estimation are removed. The recommendation features run on structured data. |
-| FR-10, FR-11, FR-13 | Provider ranking is simplified, vacancy matching is structured and evaluation focuses on those rules. The former separate AI service and model experiment are outside the agreed design. |
-| FR-45, FR-46 | AI-generated trust and fraud signals are removed. Keep verification, human case review and audit history. Any additional rule-based fraud alerting requires a separate scope decision. |
-| FR-49 to FR-56 | New requirement IDs cover career support, shared booking and approval rules, affiliation, crews, contract hiring and external payment records. |
-
-The earlier reduced recommendation scope also removed AI chat assistance, AI bid/tender comparison, voice transcription and photo interpretation. Ordinary user-to-user chat and evidence uploads remain. Supplier and rental marketplaces, separate tender/bidding products, offline synchronisation, and similar extensions shown in older diagrams require team scope approval.
-
-## Non-functional requirements and acceptance
-
-| Area | Requirement or verification |
-| --- | --- |
-| Access and data protection | Use HTTPS in the final deployment. Hash passwords, expire sessions and protect private documents. Test browser and Android access, including another company's data, revoked employee membership and wrong-role approval attempts. |
-| Integrity and recovery | Keep booking, payment and loyalty updates consistent under failure and retries. Test concurrent and overlapping crew reservations against PostgreSQL. Document and test restoration of the database and protected uploads. |
-| Performance | Carry forward the original 2–3 second response target for ordinary actions. Record the demo machine, data volume, network and workload when measuring. Report actual results. |
-| Usability | Provide loading, empty, validation and failure states on both apps. Show role-appropriate controls, local times, explicit currencies, and recorded reasons or next actions where relevant. |
-| Maintainability | Describe REST operations, DTOs and errors in the shared OpenAPI contract. Keep schema changes in versioned migrations and include sample fixtures for cross-module testing. |
-| Delivery | Run locally from documented prerequisites and seeded data. Verify the Android build and web dashboard against the same running API, including direct and company booking, contract recruitment and payment tracking. |
-
-Before final sign-off, confirm booking/cancellation and recurrence policies, contract amendment and end rules, commission calculation and settlement verification, file retention, communication delivery, and any remaining policy details recorded in the architecture. The [implementation guide](architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) maps the requirements to build and verification stages.
+See the [API](architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [logical model](architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [recommendation plan](AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](Support-Acceptance-and-Traceability.md).

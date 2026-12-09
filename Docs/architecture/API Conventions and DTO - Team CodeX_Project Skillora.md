@@ -1,99 +1,64 @@
 # Skillora API Conventions and DTOs
 
-**Team CodeX | Project Skillora**
+**Team CodeX · Proposed contracts for team and supervisor review**
 
-**5 December 2026 | Draft contract for team review**
+The contracts add support and describe the four recommendation routes. Existing service, identity, after-service, workforce and governance APIs keep their domain ownership. Earlier unapproved route proposals are linked in the [amendment log](../Interim-Report-Amendments.md).
 
-The agreed interface is JSON over REST under `/api/v1`, described in OpenAPI. The DTOs (data transfer objects), endpoint names and response codes below are proposed contracts. Each owner should verify them with both app teams before publishing the corresponding OpenAPI operation.
+## Conventions
 
-## Common conventions
+- Routes below are relative to `/api/v1`. Use JSON, UUIDs, UTC ISO 8601 timestamps and `page` / `size` with stable ordering for lists. Use `Page<T> {items, page, size, totalItems}`. The server derives account identity and validates any claimed company membership.
+- Authenticate protected requests with the baseline JWT bearer contract. Role, capability and record checks run before reads, writes or real-time delivery. Details outside the permitted scope return 404 to avoid leaking record existence. Use 403 for a known role or capability denial.
+- Use `ErrorResponse {code, message, fieldErrors, requestId}`. Common responses are 400 for invalid fields, 401 for missing or invalid credentials, 403 for permission, 404 for absent or hidden records, 409 for stale/duplicate or invalid-state actions and 500 for unexpected errors. Treat 503 `RECOMMENDATIONS_UNAVAILABLE` as an optional feature outage. Use the same error shape on the affected route.
+- Ticket mutations require `expectedVersion` where listed. Use an idempotency key scoped by authenticated actor and operation on retry-sensitive creation and message writes. Return the prior result for the same key and request. Reject mismatched reuses. File IDs must come from authorised support uploads.
+- `User` below means a Customer, Professional or active authorised Company representative. `Officer` means a Customer Support Officer with the named capability. `Admin` means an Administrator with the named oversight or case-handling permission.
 
-| Area | Proposed convention |
-| --- | --- |
-| Names and identifiers | Use plural resource paths, camelCase JSON properties and UUID IDs. Use action routes for transitions that have business rules. |
-| Dates and scheduling | Send timestamps with an explicit offset, preferably UTC. Display them in the applicable local time zone. For reservations, `startsAt` is inclusive and `endsAt` is exclusive. |
-| Money | Use integers in minor units with a currency code, such as `amountMinor: 1000000` and `currency: "LKR"` for LKR 10,000. Copy the agreed amount into historical records. |
-| Lists | Accept `page` (zero-based) and `size` on paginated lists. Return `items`, `page`, `size`, and `totalItems`. Always apply a stable sort. Provider discovery is a bounded result of up to ten professionals. |
-| Access | Authenticate web requests with the session cookie and Android requests with `Authorization: Bearer <access-token>`. Check permissions on the resource identified by the URL and on referenced IDs. Derive the acting person from authentication. |
-| Mutations | Validate the current state, authorisation and references before writing. Return `201` for creation, `200` for an updated DTO and `204` for a successful action with no body. Define replay behaviour for retry-sensitive requests in OpenAPI. |
-| Files | Submit a file through an authorised upload operation. Use its returned `fileId` in business DTOs and enforce the intended purpose on attachment and download. |
-| Compatibility | Change the OpenAPI definition alongside the API. Prefer additive changes within v1 and coordinate any change that removes or redefines a field with both app teams. |
+## Support tickets, messages and referrals
 
-### Error DTO
+| Method and path | Purpose and access | Request | Success and route-specific validation |
+| --- | --- | --- | --- |
+| `GET /support/ticket-categories` | Users and Officers read active categories | — | 200 list of `TicketCategoryView {id, name}`. List only categories available for support intake. |
+| `POST /support/tickets` | User creates a ticket | `TicketCreate {subject, description, categoryId, companyId?, fileIds?}` | 201 `TicketDetail`. Validate nonblank subject and description, active category, role, company membership and file purpose. Server sets OPEN and MEDIUM. |
+| `GET /support/tickets` | User’s own records, Officer’s assigned or queue scope, Admin oversight | `TicketQuery {scope, status?, priority?, categoryId?, q?, page, size}` | 200 `Page<TicketSummary>`. Validate filters. Queue-only views expose minimal metadata. Search only fields visible in the requested scope. |
+| `GET /support/tickets/{id}` | Creator, assigned Officer or audited oversight | — | 200 `TicketDetail`, projected by access. |
+| `PUT /support/tickets/{id}/assignment` | Eligible Officer claims, queue manager assigns/reassigns | `AssignmentUpdate {officerId?, reason?, expectedVersion}` | 200 `TicketDetail`. Omitted officer ID claims the ticket for the actor. Validate status, active officer and queue authority. 409 `ASSIGNMENT_CONFLICT` on a lost claim. |
+| `PATCH /support/tickets/{id}` | Assigned Officer or queue manager changes priority/category | `TicketTriage {priority?, categoryId?, expectedVersion}` | 200 `TicketDetail`. Require at least one field and validate enums and category. Audit changes. |
+| `POST /support/tickets/{id}/transitions` | Assigned Officer changes state. Creator may reopen eligible ticket. | `TicketTransition {to, reason?, resolution?, expectedVersion}` | 200 `TicketDetail`. Validate the SRS transition table. Use message send for user reply and the referral route for REFERRED_TO_ADMIN. 409 `INVALID_TICKET_TRANSITION` or `STALE_TICKET`. |
+| `GET /support/tickets/{id}/conversation` | Ticket participant or audited oversight | — | 200 `ConversationView {id, ticketId, unreadCount, lastMessageAt?}`. One conversation per ticket. |
+| `GET /support/tickets/{id}/messages` | Ticket participant or audited oversight reads history | `page, size` | 200 `Page<MessageView>` ordered by message sequence. |
+| `POST /support/tickets/{id}/messages` | Creator or assigned Officer sends a reply | `SupportMessageCreate {body?, fileIds?, requestAdditionalInfo?}` | 201 `MessageView`. Require body or an authorised attachment. Only assigned Officer may request info with a nonblank message while IN_PROGRESS. A creator response resumes WAITING_FOR_USER. Reject messages in RESOLVED/CLOSED with 409. |
+| `PUT /support/tickets/{id}/conversation/read` | Ticket participant marks messages read | `ReadMarker {throughMessageId}` | 204. Verify message/conversation membership. Move the read marker forward only. |
+| `POST /support/tickets/{id}/referrals` | Assigned Officer with referral access submits case intake | `ReferralCreate {caseType, reason, evidenceIds?, caseIdHint?, expectedVersion}` | 201 `ReferralSummary`. Require IN_PROGRESS, permitted evidence and nonblank reason. Accept DISPUTE, FRAUD, WARRANTY, REWORK, VERIFICATION, SUSPENSION_APPEAL, SUSPICIOUS_ACTIVITY and POLICY_VIOLATION. Allow one active referral per ticket. Verify a case hint through Administration without exposing its private data. 409 for stale/duplicate referral. |
+| `GET /support/tickets/{id}/referrals` | Creator, assigned Officer or authorised oversight checks status | `page, size` | 200 `Page<ReferralSummary>`. Return safe status and timestamps only to the creator. |
+| `PUT /admin/support-referrals/{id}/case-link` | Admin validates a link or attaches a case opened in its existing workflow | `ReferralCaseLink {caseId, expectedVersion}` | 200 `ReferralSummary`. Validate case type, requester association and case authority. 409 when superseded or already linked elsewhere. Use the existing case API for decisions. |
 
-```json
-{
-  "code": "SCHEDULE_CONFLICT",
-  "message": "An assigned professional is unavailable for the selected time.",
-  "fieldErrors": {},
-  "requestId": "b5cff899-7dcf-4f05-b915-acf8feea4914"
-}
-```
+`TicketSummary {id, subject, categoryId, priority, status, createdAt, updatedAt, assigneeId?, firstResponseDueAt?, resolutionDueAt?, overdue?}` is projected by role. `TicketDetail` adds permitted `creatorId, description, version, fileIds, statusHistory, resolution?, conversationId`. `MessageView {id, sequence, senderId, sentAt, body?, fileIds}`. `ReferralSummary {id, ticketId, caseType?, state, createdAt, updatedAt}` may include permitted reason and case reference for officers or administrators. Real-time events reuse authorised subscriptions with `messageId`, `ticketId` and event ID. Authorise history and downloads through the ticket record.
 
-| Status | When to use |
-| --- | --- |
-| `400` | Invalid fields, dates or request shape. Provide field-specific messages when applicable. |
-| `401` | Authentication is missing, expired or invalid. |
-| `403` | The authenticated person does not have the required permission. |
-| `404` | The resource is absent or its existence must be hidden from the requester. |
-| `409` | The state has changed, a schedule conflicts or a unique operation already exists. |
-| `500` | An unexpected error occurred. Record diagnostics internally and return a safe response with a request ID. |
+## Help Centre, templates and analytics
 
-## Routes and DTOs
+| Method and path | Purpose and access | Request | Success and route-specific validation |
+| --- | --- | --- | --- |
+| `GET /help/articles`, `GET /help/articles/{id}` | Signed-in portal users read/search published content. Content Officers and authorised Admin can see drafts in management scope. | `q?, categoryId?, scope?, page, size` for list | 200 `Page<ArticleView>` or `ArticleView`. Hide unpublished content from ordinary users. |
+| `GET /help/article-categories`, `POST /help/article-categories`, `PATCH /help/article-categories/{id}` | Read active categories. Content Officer manages. | `ArticleCategoryWrite {name, active?}` for writes | 200 list/update or 201 create `ArticleCategoryView {id, name, active}`. Reject duplicate normalised names with 409. |
+| `POST /help/articles`, `PUT /help/articles/{id}` | Content Officer drafts or edits article | `ArticleWrite {title, categoryId, content, expectedVersion?}` | 201 or 200 `ArticleView`. Validate content, active category, and version on update. Preserve the published revision while editing. |
+| `POST /help/articles/{id}/publication` | Content Officer publishes or archives | `ArticlePublication {action, expectedVersion}` | 200 `ArticleView`. Require valid draft for publish. 409 for invalid state or conflicting revision. |
+| `PUT /help/articles/{id}/feedback` | User marks whether a published revision helped | `ArticleFeedback {helpful}` | 204. Replaces the user’s previous response for that revision only. |
+| `GET /support/response-templates`, `POST /support/response-templates`, `PATCH /support/response-templates/{id}` | Officers search active templates. Content Officers create, edit and deactivate. | `q?, categoryId?, active?, page, size` or `TemplateWrite {title, body, categoryId, active, expectedVersion?}` | 200 list/update or 201 create `TemplateView`. Validate category, nonblank text and version on update. Client can edit the prefilled reply. |
+| `POST /support/tickets/{id}/feedback` | Ticket creator rates a resolved interaction | `SupportFeedbackCreate {rating, comment?}` | 201 `SupportFeedbackView {ticketId, rating, comment?, submittedAt}`. Require rating 1–5 and eligible state. 409 `FEEDBACK_EXISTS` or `TICKET_NOT_ELIGIBLE`. |
+| `GET /support/dashboard`, `GET /support/analytics` | Support reporting Officer or authorised Admin | `from?, to?, categoryId?, priority?` | 200 `SupportMetrics {countsByStatus, overdue, upcoming, averages, sampleSizes, trends, recentActivity}`. Validate date range and derive support scope on the server. |
 
-All paths below are relative to `/api/v1`. Optional fields use `?`. Status sets and routes remain open for team review.
+`ArticleView {id, title, categoryId, content, status, revision, version, publishedAt?}`. `TemplateView {id, title, body, categoryId, active, version}`. Use existing notification list and read routes. Support event types include creation, assignment, message, status, information request, referral, resolution, closure, feedback request and overdue.
 
-| Operation | Request DTO | Response DTO and guard |
-| --- | --- | --- |
-| `POST /auth/login`, `GET /auth/me`, `POST /auth/logout` | `LoginRequest {email, password}` | `AccountContext {accountId, roles, memberships}`. Login or token renewal also sets the agreed web cookie or returns the Android token response. Define registration, verification and reset in the identity contract. |
-| `GET /professionals/{id}` | — | `ProfessionalSummary {id, displayName, verified, companyAffiliations, averageRating?, reviewCount, serviceAreaIds, skillIds}`. Affiliations contain company ID and display name. |
-| `POST /companies/{id}/invitations`, `POST /invitations/{id}/accept` | `CompanyInvitationRequest {email, role}` | `MembershipSummary {id, companyId, accountId, role, status}`. Acceptance binds the signed-in invitee. |
-| `GET /professionals/recommendations` | Query `categoryId, areaId, startsAt?, endsAt?` | `ProviderResults {items: ProfessionalSummary[]}`. Supply both dates together when filtering availability. |
-| `POST /service-requests` | `ServiceRequestCreate {categoryId, areaId, description, preferredStartsAt?, budgetMinor?, urgent, attachmentIds, targetType, targetId?}` | `ServiceRequestSummary {id, customerId, targetType, status}`. Proposed targets are `PROFESSIONAL` and `COMPANY`; adopt target cardinality with the quote workflow. |
-| `POST /service-requests/{id}/quotes`, `GET /service-requests/{id}/quotes` | `QuoteCreate {items, currency, durationMinutes, notes?}`. Each item has a description, quantity and unit price in minor units. | `QuoteSummary {id, requestId, providerType, providerId, totalMinor, currency, durationMinutes, revision, status}`. Server derives the provider and totals. |
-| `PUT /quotes/{id}/crew` | `CrewProposal {leadProfessionalId, professionalIds}` | `CrewProposal`. Company manager only. Each professional must be eligible for the company job. The lead must be in the crew. A changed crew updates the quote revision used at confirmation. |
-| `POST /bookings` | `ConfirmBookingRequest {quoteId, quoteRevision, startsAt}` | `BookingSummary {id, quoteId, route, status, startsAt, endsAt, leadProfessionalId, professionalIds}`. Customer only. Reserve the full crew atomically and reject conflicts or stale revisions. |
-| `POST /bookings/{id}/start`, `POST /bookings/{id}/submit-completion` | `CompletionSubmission {evidenceFileIds, note?}` for submission | `BookingSummary`. Assigned actor for start and professional or crew lead for submission. |
-| `POST /bookings/{id}/completion-decision` | `CompletionDecision {decision, reason?}` | `BookingSummary`. Customer only. Proposed decisions are `APPROVE` and `REQUEST_CORRECTION` with a reason for correction. |
-| `POST /companies/{id}/vacancies`, `POST /vacancies/{id}/publish` | `VacancyCreate {title, description, kind, requiredSkillIds, preferredSkillIds}` | `VacancySummary {id, companyId, kind, status}`. Publishing requires an active verified company. Kinds are `EMPLOYMENT` and `CONTRACT`. |
-| `POST /vacancies/{id}/applications`, `POST /applications/{id}/decision` | `ApplicationCreate {note?}` or `ApplicationDecision {decision, reason?}` | `ApplicationSummary {id, vacancyId, professionalId, status}`. One application per professional and vacancy. Only authorised company staff can decide. |
-| `GET /vacancy-matches`, `GET /vacancies/{id}/candidate-matches`, `GET /vacancies/{id}/skill-gaps` | Page options where applicable | `SkillComparison {matchedRequiredSkillIds, missingRequiredSkillIds, matchedPreferredSkillIds, missingPreferredSkillIds, insufficientData}`. Match results also include the candidate or vacancy ID and reasons. Company candidate visibility needs review. |
-| `GET /vacancies/{id}/training-recommendations` | Page options if needed | `TrainingResourceSummary {id, title, provider, url, skillIds, language, costLabel}` from the maintained catalogue. |
-| `POST /companies/{id}/freelance-contracts`, `POST /freelance-contracts/{id}/accept` | `ContractProposal {applicationId, scope, serviceRequestId?, startsAt?, endsAt?, amountMinor, currency, terms}` | `ContractSummary {id, companyId, professionalId, scope, status, amountMinor, currency}`. Scope is `SINGLE_JOB` or `MULTIPLE_ASSIGNMENTS`. For a single job, propose linking the source service request before booking confirmation. |
-| `POST /payment-obligations/{id}/declarations` | `ExternalPaymentDeclaration {reference?, paidAt, evidenceFileId?}` | `PaymentObligationSummary {id, kind, amountMinor, currency, status}`. Keep declaration history. Confirmation actors, evidence and partial-payment policy need review. |
+## Recommendations and catalogue
 
-### Booking response example
+| Method and path | Purpose and access | Request | Success and route-specific validation |
+| --- | --- | --- | --- |
+| `GET /professionals/recommendations` | Customer retrieves up to ten eligible providers | `categoryId, areaId, startsAt?, endsAt?` | 200 `ProviderResults {items: ProviderSummary[]}`. Valid category/area and both dates or neither. Sort by the recommendation plan. |
+| `GET /vacancy-matches` | Professional retrieves suitable open opportunities | `page, size` | 200 `MatchPage`. Read skills using the signed-in profile. Apply published, verified and eligibility gates. |
+| `GET /vacancies/{id}/candidate-matches` | Authorised verified Company views eligible candidates for its own vacancy | `page, size` | 200 `MatchPage`. Validate company ownership, publication and candidate visibility policy. |
+| `GET /vacancies/{id}/skill-gaps` | Professional compares profile and accessible vacancy | — | 200 `SkillComparison`. Return `INSUFFICIENT_DATA` without derived gaps when inputs are insufficient. |
+| `GET /vacancies/{id}/training-recommendations` | Professional retrieves resources for current known gaps | `page, size` | 200 `TrainingResults {dataStatus, resources: Page<TrainingResourceView>}`. Source URLs from the active catalogue. |
+| `GET /training-resources`, `POST /training-resources`, `PUT /training-resources/{id}` | Privileged catalogue maintainer or Administrator manages training resources under separately granted catalogue permissions | `q?, skillId?, page, size` or `TrainingResourceWrite {title, provider, url, skillIds, language, costCategory, active, lastReviewedDate, expectedVersion?}` | 200 list/update or 201 create `TrainingResourceView`. Validate URL, active canonical skills on mapping, review date and concurrency. |
 
-```json
-{
-  "id": "84ad48f3-4dda-4c22-af6b-c0cc4b502965",
-  "quoteId": "bb8ed813-e91f-4bdb-9b84-00afcf4f3e22",
-  "route": "COMPANY",
-  "status": "CONFIRMED",
-  "startsAt": "2027-02-08T03:30:00Z",
-  "endsAt": "2027-02-08T05:30:00Z",
-  "leadProfessionalId": "c9799849-beb6-4eff-822f-b3ec4df447bf",
-  "professionalIds": [
-    "c9799849-beb6-4eff-822f-b3ec4df447bf",
-    "a895fb0d-2843-435b-960a-517def8be40c"
-  ]
-}
-```
+`SkillComparison {dataStatus, matchedRequiredSkillIds, missingRequiredSkillIds, matchedPreferredSkillIds, missingPreferredSkillIds}`. `MatchPage` paginates items with vacancy or permitted candidate summary, comparison and eligibility reasons, plus a page-level `dataStatus`. `TrainingResourceView` includes ID, title, provider, URL, mapped skill IDs, language, cost category, active state and last-reviewed date, plus reason and covered gap skills in recommended results.
 
-The accepted quote determines duration. The server resolves the named crew, verifies company eligibility and applies all time claims together. If any professional already has overlapping direct or company work, respond with `409 SCHEDULE_CONFLICT`. A retry must never create a second booking or duplicate calendar reservations.
-
-## DTOs to review with the feature owners
-
-| Workflow | Example DTO fields |
-| --- | --- |
-| Profile and verification | `ProfileUpdate {displayName, description, skillIds, serviceAreaIds}`, `VerificationSubmission {documentIds}`, `VerificationDecision {decision, reason}` |
-| Calendar and booking changes | `AvailabilityWindow {startsAt, endsAt}`, `BookingReschedule {startsAt}`, `BookingCancellation {reason}`. A rejected reschedule preserves the existing reservation. |
-| Projects and recurring work | `ProjectSummary {id, companyId, status, milestones}`, `MilestoneSummary {id, title, dueAt?, status, bookingIds}`, `RecurringServiceSummary {id, status, upcomingBookingIds}`. Agree recurrence inputs before committing the write contract. |
-| Chat and notifications | `MessageCreate {body, attachmentIds}`, `MessageView {id, senderId, sentAt, body, attachmentIds}`, `NotificationView {id, kind, createdAt, readAt?, resourceId?}` |
-| Reviews, cases and loyalty | `ReviewCreate {bookingId, rating, comment?}`, `ServiceCaseCreate {bookingId, kind, description, evidenceFileIds}`, `LoyaltyBalance {availablePoints, updatedAt}` |
-
-## OpenAPI handoff
-
-- Start with request and response examples for login, quote acceptance, crew conflict, contract acceptance and payment declaration. Share matching mock data with both app teams.
-- Extend the same contract for profiles, verification, availability edits, cancellation/rescheduling, recurring bookings, projects, chat, notifications, warranties, disputes, loyalty and reporting as their owners review the workflows.
-- Check each operation against the [SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) and [database models](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md). The OpenAPI document becomes the implementation contract once reviewed.
+Translate the reviewed contract into OpenAPI before implementation. Coordinate limits for text, pages, attachments and reporting intervals. Verify errors and lifecycle behaviour against the [SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md), [entities](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](../Support-Acceptance-and-Traceability.md).

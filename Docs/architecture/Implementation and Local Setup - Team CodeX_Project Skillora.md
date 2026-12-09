@@ -1,58 +1,29 @@
 # Skillora Implementation and Local Setup
 
-**Team CodeX | Project Skillora**
+**Team CodeX · Proposed implementation sequence for team and supervisor review**
 
-**5 December 2026 | Implementation draft**
+The repository at the time of this proposal contains documentation and design artifacts. The paths, dependency pins and commands below are implementation decisions to document when source code is added. The baseline is the responsive React / Next.js frontend, shared Spring Boot API and PostgreSQL. See the [architecture](System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md) for the open deployment and transport decisions.
 
-The goal is a repeatable local build of the Next.js web app, React Native Android app, Spring Boot API and PostgreSQL database. Use the [updated SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) for expected behaviour and the [API](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) and [database](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) drafts to agree shared interfaces before coding.
+## Local setup plan
 
-## Proposed repository layout
+1. Agree the frontend/backend directory names, Java/Node/PostgreSQL versions, versioned migrations and build commands. Commit wrappers, dependency locks and example configuration when scaffolding begins.
+2. Run a disposable PostgreSQL database with fictional accounts, separate support and administrator permission sets, verified and unverified companies, vacancies, skills and curated test resources. Provide migrations and repeatable seeds. Keep live secrets and real verification files out of source control.
+3. Start one Spring Boot instance and one responsive web application. Configure JWT signing, allowed origins, real-time authentication, private attachment storage and a local notification sink from development configuration. Document startup, prerequisites and failure recovery alongside the first runnable build.
+4. Add independent recommendation switches and exercise their enabled and unavailable paths. Recommendation features in this proposal use PostgreSQL and the existing backend process.
+5. Demonstrate shared support messaging, notification delivery and case referral with separate user, officer and admin sessions. Verify the baseline user journeys separately. Document database and file backup/restore procedures when the respective workflows are implemented.
 
-| Path | Contents |
-| --- | --- |
-| `apps/admin/` | Next.js web app. Main route groups for company managers and platform admins. This path reuses the existing placeholder. |
-| `apps/mobile/` | React Native and Expo app. Route groups for customer and professional workflows, including company assignments. |
-| `services/api/` | Spring Boot modules, REST adapters, migration scripts and integration tests. |
-| `database/` | Development fixtures and documented backup/restore workflow. |
-| `Docs/architecture/` | Architecture, API, entity and local setup references. |
+## Delivery sequence
 
-Agree the final paths, Java/Node/PostgreSQL and Android build versions, package manager and CI commands in the first foundation review. Commit dependency locks, the Java build wrapper and environment examples alongside the initial app code. Never commit local passwords, signing keys, tokens or real verification documents.
-
-## Build and integration sequence
-
-Ownership below follows the [proposed workload distribution](../New%20Workload%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md).
-
-| Stage | Work and handoffs | Exit check |
+| Stage | Deliverable | Evidence to collect |
 | --- | --- | --- |
-| 1. Shared foundation | Humaidh coordinates local runtime, identity and initial OpenAPI wiring. Zaara and Sundhoos agree catalogue, profile and verification fixtures. All owners review shared IDs and cross-module references. | A fresh PostgreSQL database migrates and seeds. Android and web reach the same API and can sign in with different test roles. |
-| 2. Discovery to booking | Sundhoos and Zaara deliver provider eligibility and category/area browsing. Rasheeth implements requests, quotes, the shared calendar and booking state. Ashfak supplies company membership, named crews and lead assignment checks. | Direct and company quotes can both become booked work. Two simultaneous attempts for overlapping time can confirm at most one booking, and an unavailable crew member causes the whole confirmation to fail. |
-| 3. Recruitment and contracting | Sundhoos supplies vacancy and application interfaces. Ashfak handles accepted agreements, invite-based employee onboarding and contractor eligibility. Humaidh integrates structured matching and payment-status records. Zaara integrates skill gaps and training resources. | A company recruits a freelancer for one job or multiple assignments, schedules eligible work and records the external payment and commission separately. |
-| 4. Completion and support | Rasheeth connects progress, evidence and customer decisions. Ashfak connects projects, warranty/rework, disputes and loyalty. Sundhoos connects eligible reviews and histories. Humaidh supplies chat/notifications and file access. Zaara delivers relevant admin controls and audit views. | A company crew and a direct provider can both complete work with customer approval. Users can see relevant evidence, notifications, reviews and after-service records. |
-| 5. Full local acceptance | Each owner exercises their features on the client used by the relevant role. Run the cross-module suite, restore a backup and rehearse the demonstration from a clean setup. | A teammate can start the system from source, install Android, use the web dashboard and complete the agreed workflows on the same local data. |
+| Foundation | Role and capability contracts, ticket/referral states, exposed identifiers, fixtures and owner handoffs | Reviewed SRS, API and data contract, approved authority matrix and local startup after implementation |
+| Support slice | Ticket intake, queue and claims, detail, chat, status history, basic dashboard and administrative referral | Independent role-to-role demo with recommendations disabled, including denial checks |
+| Support operations | Help Centre, templates, notifications, deadline tracking, feedback, dashboard and reports | Reconnect, duplicate, timing, content and analytics checks on seeded records |
+| Recommendation integration | Provider discovery, vacancy/candidate matches, skill gaps and training resources | Deterministic ties, eligibility, incomplete data, real catalogue links and graceful unavailability |
+| Review and demo | Cross-portal regression, role separation, recovery and documentation handoff | Repeatable setup, reviewed acceptance results and team/supervisor decisions |
 
-Start each connected feature by agreeing the input, response, permission boundary and one failure example. Frontend owners can build using agreed OpenAPI examples and sample records while API owners implement database constraints and endpoint tests. Include the affected migrations, API examples, screens and failure checks in the relevant pull requests.
+## Verification plan
 
-## Proposed local runbook
+Use Spring Boot integration tests against real PostgreSQL for concurrent claims, transitions and referral/feedback uniqueness. Exercise authorised and denied reads for REST, real-time and file access. Check browser flows for each role, with cross-company records and revoked assignment/membership fixtures. Test entitlement changes during a live support conversation and reconnect against saved history. Review rollout with the existing Administrator case owner.
 
-The repository currently has app and service placeholders. The commands and configuration in this section describe the intended runbook. Verify them against the scaffold before teammates rely on it.
-
-1. **Prepare tools.** Install the team-pinned JDK, Node.js, PostgreSQL and Android tooling. Use an Android emulator or a test device on the same reachable development network as the host.
-2. **Prepare PostgreSQL.** Start the local database. Create the development database and a dedicated app user. Set the connection URL, user and password through local environment configuration. Keep the database port local to the host.
-3. **Prepare the application.** Add the local web origin, API base URL, allowed demo hostname, credentials, token/session settings and protected-file path to the environment files described by the scaffold. Use different values for development and the final demo.
-4. **Start the backend.** From `services/api/`, the proposed Windows command is `.\mvnw.cmd spring-boot:run` if the team approves Maven. Apply versioned migrations at startup and load the demo fixture set as an explicit development step. Verify the agreed health endpoint before starting the clients.
-5. **Start web.** From `apps/admin/`, install locked dependencies and run the agreed web development script. Route web/API traffic through the local hostname set up for the demo so the browser can use the secure session cookie.
-6. **Start Android.** From `apps/mobile/`, install locked dependencies and use the Expo Android workflow chosen for the scaffold. Configure the Android API base URL to a reachable address on the host. Verify the final installable Android build against the same API.
-7. **Verify local HTTPS and persistence.** Agree a trusted local certificate setup for the browser and Android build. Limit network exposure to the ports needed for the demo. Restart the API and clients and confirm that booking, contract and payment records persist. Restore the agreed database and upload backup into a disposable local environment.
-
-### Fixture set
-
-Include fictitious accounts for a customer, independent professional, invited employee, company manager, freelancer and administrator. Include a verified and an unverified company, a named two-person crew, a conflicting booking, a published employment vacancy, a contract opportunity, and training resources tied to recorded missing skills. Use fake files and references for verification and payment evidence.
-
-### Cross-module acceptance checks
-
-- An employee accepts an invitation, receives a visible company affiliation and can open their own assignments on Android. A manager outside the company cannot inspect them. Revoking membership removes company-specific access.
-- A customer books a professional directly. A company then tries to schedule that professional at the same time and receives a conflict. Move to a free interval and verify the whole crew reservation is saved.
-- A freelancer accepts a single-job contract and a multi-assignment contract in separate fixtures. Confirm assignments against the agreed terms. Declaring the company's payment has no effect on the commission's recorded status.
-- Submit completion evidence as the direct professional or company crew lead. Verify only the booking customer can approve it, and a repeated approval cannot duplicate completion events or rewards.
-- Check that recommendation results are deterministic for the fixtures, that missing skill explanations reflect recorded data and that resource links resolve to the curated catalogue entries.
-- Verify protected file access, restart persistence and a clean backup/restore without using real credentials or personal documents.
+Use the [acceptance and traceability plan](../Support-Acceptance-and-Traceability.md) for scenario coverage. No application tests are present at this revision.

@@ -1,0 +1,37 @@
+# Skillora Support Acceptance and Traceability
+
+**Team CodeX · Proposed scenarios for team and supervisor review**
+
+Use a separate test account for each of the five roles plus a second company, a second ticket creator and an officer without assignment. Seed an existing governance case, response template, published and draft articles, canonical skills and active/inactive training entries. Exercise allowed and denied calls with isolated credentials. These are acceptance criteria for future implementation.
+
+| ID | Scenario and expected result | Requirement and design mapping |
+| --- | --- | --- |
+| AT-01 | A Customer submits valid intake with an authorised attachment. An OPEN ticket, conversation and creation event are saved. | CS-01, CS-10 · ticket create · support_ticket, conversation |
+| AT-02 | A Professional creates a ticket and sees it under My Support Tickets. | CS-01 · ticket create/list · support_ticket |
+| AT-03 | A Company representative creates a ticket in an authorised company context. Revoked membership removes that context’s access. | CS-01, NFR-CS-01 · ticket create/detail · support_ticket, company authorisation |
+| AT-04 | An Officer sees only eligible queue summaries and assigned details. Another officer cannot open full details through queue membership alone. | CS-02, NFR-CS-01 · ticket list/detail · support_ticket |
+| AT-05 | Eligible officer claims and prioritises a ticket. Two simultaneous claims leave one assignment and one successful claim event. | CS-02, NFR-CS-02 · assignment/triage · support_ticket_event |
+| AT-06 | Creator and assigned officer exchange messages and attachments. Reconnect restores history and unread state. An unassigned observer is denied history, subscription and download. | CS-04, CS-10, NFR-CS-01 · message, conversation/read · conversation, message, file_asset |
+| AT-07 | Valid transitions save history. Reject an illegal jump, stale write or late reopen. A user reply ends an eligible waiting interval. | CS-03, NFR-CS-02 · transition/message · support_ticket_event |
+| AT-08 | Timed fixture confirms first reply, queue wait, deadline and net resolution time. User/admin pauses and reopened cycles follow the SRS rules. | CS-06 · dashboard/analytics · support_ticket_event |
+| AT-09 | A Content Officer publishes a valid draft. Audit records the revision and normal users gain read access. | CS-05, NFR-CS-01 · article publication · knowledge_article_revision |
+| AT-10 | A signed-in user searches published help, excludes drafts and records helpfulness for an accessible revision. | CS-05 · help search and feedback · knowledge_article, article_feedback |
+| AT-11 | An Officer chooses an active template, edits the proposed reply and sends it. The edited text is persisted. | CS-08, CS-04 · template/list and message/create · response_template, message |
+| AT-12 | The creator rates a RESOLVED/CLOSED ticket once. A second rating or rating another user’s ticket fails. | CS-09, NFR-CS-02 · ticket feedback · support_feedback |
+| AT-13 | An Officer refers an IN_PROGRESS ticket with a reason and selected evidence. The ticket enters REFERRED_TO_ADMIN and the requester sees a safe status. | CS-07, CS-10 · referral create/list · ticket_referral |
+| AT-14 | An Administrator links a case and records a disposition in the existing workflow. The officer can resume the support ticket and sees only the safe projection. | CS-07 · admin case-link · ticket_referral, administrative case |
+| AT-15 | Officer approval of professional, company or certificate verification is denied and the record is unchanged. | CS-12, NFR-CS-01 · verification boundary · verification record |
+| AT-16 | Officer dispute resolution fails. An authorised Administrator can resolve the same case. | CS-07, CS-12 · dispute boundary · administrative case |
+| AT-17 | Officer account suspension or role changes fail. | CS-12, NFR-CS-01 · account/role boundary · account_role, admin audit |
+| AT-18 | Officer warranty and rework decisions fail. The authorised Administrator can process them and preserve case history. | CS-07, CS-12 · warranty/rework boundary · service_case |
+| AT-19 | Another user cannot open, list, subscribe to or download private tickets or referrals. Reassignment revokes former officer access. | CS-01, CS-04, NFR-CS-01 · ticket/access and files · support_ticket, file_asset |
+| AT-20 | Reporting totals, averages, distributions, overdue counts, referral volume and ratings match a seeded period and respect scope. | CS-06, CS-09, CS-11 · support dashboard/analytics · ticket, events and feedback |
+| AT-21 | Professional and company vacancy views enforce publication, company ownership, verification and mandatory eligibility. Matches show both skill groups and consistent explanations. | REC-07 · vacancy/candidate routes · vacancy_skill, professional_skill |
+| AT-22 | A skill comparison distinguishes required and preferred matches/gaps and reports insufficient data for unknown inputs. | REC-10 · skill-gaps · vacancy_skill, professional_skill |
+| AT-23 | Training recommendations return published catalogue data with free English and required-gap ordering, excluding inactive and invented entries. | REC-11 · training recommendations · training_resource and mapping |
+| AT-24 | With recommendations unavailable, role-based access, ordinary discovery, service and workforce flows, administration and the independent support demo remain usable. | REC-12 · recommendation outage and ordinary actions |
+| AT-25 | Provider results include at most ten eligible professionals, with rated/unrated rules, deterministic ties and genuine empty results. | REC-06 · provider recommendations · profile and verified reviews |
+| AT-26 | Replaying creation, message, resolution or overdue events does not duplicate notifications; recipients with revoked access cannot open deep links. | CS-10, NFR-CS-02 · shared delivery · notification, outbox |
+| AT-27 | Ticket forms and status controls support keyboard use. Measure representative actions against the original performance goal and record conditions. | NFR-CS-03 · portal screens and timing trace |
+
+Follow the [requirements](Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md), [API](architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [entity definitions](architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [UML and ER diagrams](design/Support-and-Recommendation-Diagrams.md) and [screen inventory](design/Support-Screen-Inventory.md) during review.
