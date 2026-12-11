@@ -2,7 +2,7 @@
 
 **Team CodeX · IS2901 · Proposed amendment for team and supervisor review**
 
-The [Interim Report](Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf) governs the approved baseline. This document adds support requirements and specifies the proposed recommendation changes. Read it with the [original SRS](SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf). Existing requirement IDs and business requirements carry forward subject to the explicit changes in the [amendment log](Interim-Report-Amendments.md). The CS, REC and NFR-CS identifiers below use separate namespaces from the original and December-draft FR identifiers.
+The [Interim Report](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf) governs the approved baseline. This document adds support requirements and specifies the proposed recommendation changes. Read it with the [original SRS](../SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf). Existing requirement IDs and business requirements carry forward subject to the explicit changes in the [amendment log](Interim%20Report%20Amendments.md). The CS, REC and NFR-CS identifiers below use separate namespaces from the original and December-draft FR identifiers.
 
 ## Roles and baseline workflows
 
@@ -16,7 +16,7 @@ The [Interim Report](Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf)
 
 Only authorised Administrators can provision the Customer Support Officer role and its capabilities. Public registration serves the original eligible user categories.
 
-Company employee and freelance participation can use existing relationships under the baseline. The [amendment log](Interim-Report-Amendments.md) records the scope status of earlier marketplace and architecture proposals.
+Company employee and freelance participation can use existing relationships under the baseline. The [amendment log](Interim%20Report%20Amendments.md) records the scope status of earlier marketplace and architecture proposals.
 
 ## Support functional requirements
 
@@ -62,9 +62,11 @@ Use UTC timestamps. Proposed clocks use elapsed calendar time. First-response ti
 | Administrative referral | Submit with minimum necessary context and view permitted status | Receive, link, investigate, approve, reject, resolve and audit through the applicable administrative workflow |
 | Disputes, warranty, rework, fraud, suspicious activity, trust scores, account suspension, roles, service categories, loyalty rules and platform policy | Provide general guidance and submit a referral where applicable | Full responsibility for decisions and processing |
 | Professional, company and certificate verification | Explain the submission process and refer issues | Full access and authority under verification permissions |
-| Platform analytics | Use scoped support metrics | Platform-wide authority |
+| Analytics | Own scoped support analytics and supply agreed aggregates for the admin overview | Own platform analytics and display the agreed support aggregates in the admin overview |
 
 Backend checks distinguish queue visibility, assigned ticket access, case oversight and catalogue permissions. Ticket attachments share the ticket’s access scope. Passwords, tokens, private verification records, case decision notes and unrelated accounts are outside support access.
+
+A user whose suspension blocks sign-in can use a dedicated appeal form. Verify account ownership before sharing account details. Customer Support handles intake and updates. Administration owns the suspension and appeal decision. See the [support and admin handoffs](../workload/Work%20Distribution.md#support-and-admin-handoffs).
 
 ## Recommendation requirements
 
@@ -84,4 +86,4 @@ Backend checks distinguish queue visibility, assigned ticket access, case oversi
 | NFR-CS-02 | Keep ticket writes, messages and history consistent under retries and simultaneous updates. Test negative access cases and notification deduplication. |
 | NFR-CS-03 | Use keyboard-accessible forms, visible status labels and readable dashboards. Evaluate the original ordinary-action response target on documented test fixtures. |
 
-See the [API](architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [logical model](architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [recommendation plan](AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](Support-Acceptance-and-Traceability.md).
+See the [API](../architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [logical model](../architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [recommendation plan](../design/Recommendation%20Implementation%20Plan.md) and [acceptance scenarios](Support%20Acceptance%20and%20Traceability.md).

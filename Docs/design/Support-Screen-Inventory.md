@@ -2,7 +2,7 @@
 
 **Team CodeX · Proposed UI design inventory for team and supervisor review**
 
-Use the [existing Skillora mockups](../UI%20Design%20-%20Team%20CodeX_Project%20Skillora) as references for portal navigation, form patterns, timeline views, cards and status labels. Use the existing dark green desktop sidebar, light panel surfaces, text-labelled status chips and timeline components. On narrow screens, reuse the shared portal navigation and stacked cards. This inventory describes screens and states for later Figma work.
+Use the [existing Skillora mockups](reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) as references for portal navigation, form patterns, timeline views, cards and status labels. Use the existing dark green desktop sidebar, light panel surfaces, text-labelled status chips and timeline components. On narrow screens, reuse the shared portal navigation and stacked cards. This inventory describes screens and states for later Figma work.
 
 ## Customer Support Officer portal
 

@@ -30,7 +30,7 @@ The support model reuses baseline accounts, role grants, conversations, files, n
 | `response_template` | PK `id`; FKs to template category via `ticket_category` and managing account. Required title/body, active flag, version and timestamps. Search by category, active state and title/body. A sent reply persists the edited message text. |
 | `training_resource`, `training_resource_skill` | Resource PK `id`. Required title, provider, reviewed URL, language, cost category, active flag, version and last-reviewed date. Mapping PK `(resource_id, skill_id)` with FKs to resource and canonical skill. Audit resource and mapping changes. |
 
-Support ticket priority values are LOW, MEDIUM, HIGH and URGENT. Ticket statuses and transitions follow the [SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md#ticket-lifecycle). Store status and transition history in one transaction with a version or conditional lock. Referral linking and case authorisation happen in that same database through the administrative service. Concurrent claims, state changes and repeated feedback must leave one consistent result.
+Support ticket priority values are LOW, MEDIUM, HIGH and URGENT. Ticket statuses and transitions follow the [SRS](../requirements/Software%20Requirements.md#ticket-lifecycle). Store status and transition history in one transaction with a version or conditional lock. Referral linking and case authorisation happen in that same database through the administrative service. Concurrent claims, state changes and repeated feedback must leave one consistent result.
 
 ## Access, audit and timing
 
@@ -39,4 +39,4 @@ Support ticket priority values are LOW, MEDIUM, HIGH and URGENT. Ticket statuses
 - Derive SLA pauses from ordered status events, honour UTC offsets and keep the original first-response and resolution-cycle history. If deadlines are persisted as projections, update them in the same transaction as the event. Deduplicate overdue delivery by ticket, cycle and target.
 - Confirm case-link schema, retention policy, reference deletion rules, approved target hours and catalogue permissions before writing migrations. Test FK enforcement, conditional writes, unique constraints, tenant isolation and reporting on PostgreSQL fixtures.
 
-See the [API contracts](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](../Support-Acceptance-and-Traceability.md).
+See the [API contracts](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](../requirements/Support%20Acceptance%20and%20Traceability.md).

@@ -2,7 +2,7 @@
 
 **Team CodeX · Proposed architecture amendment for team and supervisor review**
 
-The [Interim Report, Chapter 3](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=17) specifies responsive React / Next.js portals, one Java / Spring Boot backend, PostgreSQL, JWT with RBAC, WebSockets and Chart.js. This design adds the officer workspace to those portals. The React Native / Expo Android split, browser session cookies and local-only deployment in earlier drafts require separate discussion. The [amendment log](../Interim-Report-Amendments.md) records the source differences.
+The [Interim Report, Chapter 3](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=17) specifies responsive React / Next.js portals, one Java / Spring Boot backend, PostgreSQL, JWT with RBAC, WebSockets and Chart.js. This design adds the officer workspace to those portals. The React Native / Expo Android split, browser session cookies and local-only deployment in earlier drafts require separate discussion. The [amendment log](../requirements/Interim%20Report%20Amendments.md) records the source differences.
 
 ```mermaid
 flowchart LR
@@ -26,10 +26,10 @@ flowchart LR
 
 | Module | Interface |
 | --- | --- |
-| Customer Service Management · Rasheeth | Support entry and ticket views, customer intake for warranty and service issues, customer discovery and feature 6. |
+| Customer Service Management · Rasheeth | Support entry and ticket views, customer intake for warranty and service issues, and customer search with feature 6 integration. |
 | Professional Management · Sundhoos | Support entry and ticket views, professional profile and skills, calendar and career-screen integration. |
 | Company and Workforce Management · Ashfak | Support entry and ticket views for an authorised company representative, vacancy requirements and candidate-screen integration. |
-| Customer Support and Intelligent Recommendation Management · Humaidh | Own support ticket actions, knowledge content and support analytics. Integrate shared identity, messages, files and notifications. Supply features 7/10/11 and maintain the training catalogue. |
+| Customer Support and Intelligent Recommendation Management · Humaidh | Own support ticket actions, knowledge content and support analytics. Integrate shared identity, messages, files and notifications. Supply features 6/7/10/11 and maintain the training catalogue. |
 | Admin, Trust and Service Governance · Zaara | Own administrative decisions and audit, permissions, verification, fraud, trust, warranty, rework and disputes. Provide a referral intake interface and a safe status projection. |
 
 ## Support data flow and access

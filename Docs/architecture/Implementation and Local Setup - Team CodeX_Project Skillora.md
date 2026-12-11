@@ -26,4 +26,4 @@ The repository at the time of this proposal contains documentation and design ar
 
 Use Spring Boot integration tests against real PostgreSQL for concurrent claims, transitions and referral/feedback uniqueness. Exercise authorised and denied reads for REST, real-time and file access. Check browser flows for each role, with cross-company records and revoked assignment/membership fixtures. Test entitlement changes during a live support conversation and reconnect against saved history. Review rollout with the existing Administrator case owner.
 
-Use the [acceptance and traceability plan](../Support-Acceptance-and-Traceability.md) for scenario coverage. No application tests are present at this revision.
+Use the [acceptance and traceability plan](../requirements/Support%20Acceptance%20and%20Traceability.md) for scenario coverage. No application tests are present at this revision.

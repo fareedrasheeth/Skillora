@@ -2,7 +2,7 @@
 
 **Team CodeX · Editable Mermaid for team and supervisor review**
 
-These sources accompany the [SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md), [API](../architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) and [database design](../architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md).
+These sources accompany the [SRS](../requirements/Software%20Requirements.md), [API](../architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md) and [database design](../architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md).
 
 ## Use cases
 
@@ -229,7 +229,7 @@ The case node represents a checked reference to an applicable existing administr
 
 ## Original artifact status
 
-The [Interim Report figure index and originals](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=5) and the [repository UML/ER images](../UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora) remain academic and design records.
+The [Interim Report figure index and originals](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=5) and the [repository UML/ER images](reference/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora) remain academic and design records.
 
 | Figures | Status for proposal review |
 | --- | --- |

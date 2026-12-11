@@ -2,7 +2,7 @@
 
 Skillora is a skilled-service discovery, hiring and workforce management platform that connects customers, professionals and verified service companies. Team CodeX is developing it for the IS2901 Software Development Project at the University of Moratuwa, with Cloud Solution International as the project client.
 
-**Repository status.** This repository contains requirements, design artifacts and implementation plans. This revision proposes changes for team and supervisor review. The [original Interim Report](Docs/Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf), especially Appendix A on pages 77–79, governs the original scope and ownership. The [proposed amendments and decision log](Docs/Interim-Report-Amendments.md) explain the changes and link to the earlier drafts.
+**Repository status.** This repository contains requirements, design artifacts and implementation plans. The [work distribution](Docs/workload/Work%20Distribution.md) uses Section 6 of the original project proposal as its ownership baseline and records the agreed support and admin handoffs. The [proposed Interim Report amendments](Docs/requirements/Interim%20Report%20Amendments.md) track the scope and architecture decisions for team and supervisor review.
 
 ## Users and responsibilities
 
@@ -11,7 +11,7 @@ Skillora is a skilled-service discovery, hiring and workforce management platfor
 | Customer | Rasheeth | Customer Service Management. Discover professionals, submit requests, compare quotations, book, track work, review, request warranty assistance and use loyalty rewards. |
 | Professional | Sundhoos | Professional Management. Maintain a verified profile, skills and portfolio, issue quotations, schedule work and view completed jobs, ratings and earnings. |
 | Company | Ashfak (Ahmath) | Company and Workforce Management. Manage verification submissions, vacancies, applications, teams, assignments, calendars and workforce analytics. |
-| Customer Support Officer | Humaidh | Customer Support and Intelligent Recommendation Management. Operate the support portal and build vacancy matching, skill-gap analysis and training recommendations. |
+| Customer Support Officer | Humaidh | Customer Support and Intelligent Recommendation Management. Operate the support portal and deliver professional recommendations, vacancy matching, skill-gap analysis and training recommendations. |
 | Administrator | Zaara | Admin, Trust and Service Governance. Manage users, permissions, verification, categories, warranty, rework, disputes, fraud alerts, trust scores, loyalty rules and platform analytics. |
 
 Company employees and freelancers are business relationships in the design. Extended marketplace actors and flows appear in the original reports and diagrams. The proposal introduces exactly one primary role.
@@ -20,14 +20,14 @@ Company employees and freelancers are business relationships in the design. Exte
 
 Customers, professionals and companies can open support tickets, exchange messages, use the Help Centre and rate a resolved interaction. Officers can assign, prioritise and resolve general support tickets, manage articles and templates, monitor response times and analyse support activity. They can refer administrative cases and follow the referral status. The Administrator makes all governance decisions through the existing case workflows.
 
-| Original recommendation feature | Proposed owner |
+| Retained recommendation feature | Owner |
 | --- | --- |
-| 6 · Simplified professional recommendations | Rasheeth |
+| 6 · Simplified professional recommendations | Humaidh |
 | 7 · Vacancy-to-professional matching | Humaidh |
 | 10 · Skill-gap analysis | Humaidh |
 | 11 · Training recommendations | Humaidh |
 
-Sundhoos integrates professional career screens. Ashfak integrates company candidate matching. Core service, booking, workforce, administration and support workflows remain usable when recommendations are disabled or unavailable.
+Rasheeth integrates provider recommendations into customer search. Sundhoos integrates professional career screens. Ashfak integrates company candidate matching. Core service, booking, workforce, administration and support workflows remain usable when recommendations are disabled or unavailable.
 
 ## Core service workflow
 
@@ -47,12 +47,4 @@ The Interim Report specifies a responsive React / Next.js frontend, Java / Sprin
 
 ## Documentation
 
-| Document | Use |
-| --- | --- |
-| [Proposed Interim Report amendments](Docs/Interim-Report-Amendments.md) | Baseline, draft conflicts, affected sections and approval decisions |
-| [Updated SRS](Docs/Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md) | Proposed functional and access requirements |
-| [Revised workload](Docs/Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) | Ownership, deliverables and relative effort |
-| [Recommendation implementation plan](Docs/AI%20Module%20Implementation%20Plan%20-%20Team%20CodeX_Project%20Skillora.md) | Four features, algorithms and evaluation |
-| [Architecture](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md), [API](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [database](Docs/architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [implementation and setup](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) | Design and implementation contracts |
-| [Editable UML and ER diagrams](Docs/design/Support-and-Recommendation-Diagrams.md), [screen inventory](Docs/design/Support-Screen-Inventory.md), [acceptance and traceability](Docs/Support-Acceptance-and-Traceability.md) | Proposed workflows, portal designs and tests |
-| [Original proposal](Docs/Project%20proposal%20report%20-%20Team%20CodeX_Project%20Skillora.pdf), [original SRS](Docs/SRS%20document%20-%20Team%20CodeX_Project%20Skillora.pdf), [original workload slides](Docs/Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.pptx), [UML images](Docs/UML%20Diagrams%20-%20Team%20CodeX_Project%20Skillora), [UI mockups](Docs/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) | Source material and historical design artifacts |
+The [documentation index](Docs/README.md) links to the workload, requirements, architecture, design references and historical drafts.

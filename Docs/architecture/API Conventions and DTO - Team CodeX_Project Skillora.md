@@ -2,7 +2,7 @@
 
 **Team CodeX · Proposed contracts for team and supervisor review**
 
-The contracts add support and describe the four recommendation routes. Existing service, identity, after-service, workforce and governance APIs keep their domain ownership. Earlier unapproved route proposals are linked in the [amendment log](../Interim-Report-Amendments.md).
+The contracts add support and describe the four recommendation routes. Existing service, identity, after-service, workforce and governance APIs keep their domain ownership. Earlier unapproved route proposals are linked in the [amendment log](../requirements/Interim%20Report%20Amendments.md).
 
 ## Conventions
 
@@ -61,4 +61,4 @@ The contracts add support and describe the four recommendation routes. Existing 
 
 `SkillComparison {dataStatus, matchedRequiredSkillIds, missingRequiredSkillIds, matchedPreferredSkillIds, missingPreferredSkillIds}`. `MatchPage` paginates items with vacancy or permitted candidate summary, comparison and eligibility reasons, plus a page-level `dataStatus`. `TrainingResourceView` includes ID, title, provider, URL, mapped skill IDs, language, cost category, active state and last-reviewed date, plus reason and covered gap skills in recommended results.
 
-Translate the reviewed contract into OpenAPI before implementation. Coordinate limits for text, pages, attachments and reporting intervals. Verify errors and lifecycle behaviour against the [SRS](../Updated%20SRS%20document%20-%20Team%20CodeX_Project%20Skillora.md), [entities](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](../Support-Acceptance-and-Traceability.md).
+Translate the reviewed contract into OpenAPI before implementation. Coordinate limits for text, pages, attachments and reporting intervals. Verify errors and lifecycle behaviour against the [SRS](../requirements/Software%20Requirements.md), [entities](Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) and [acceptance scenarios](../requirements/Support%20Acceptance%20and%20Traceability.md).

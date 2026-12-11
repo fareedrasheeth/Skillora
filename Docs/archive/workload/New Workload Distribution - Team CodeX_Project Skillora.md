@@ -1,6 +1,6 @@
 # Skillora New Workload Distribution
 
-> **Historical · 5 December draft.** The [Interim Report amendments](Interim-Report-Amendments.md) explain the source priority and link to the current review proposal.
+> **Historical · 5 December draft.** The [Interim Report amendments](../../requirements/Interim%20Report%20Amendments.md) explain the source priority and link to the current review proposal.
 
 **Team CodeX | Project Skillora**
 
