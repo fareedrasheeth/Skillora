@@ -1,10 +1,12 @@
 # Skillora New Workload Distribution
 
+> **Historical · 5 December draft.** The [Interim Report amendments](Interim-Report-Amendments.md) explain the source priority and link to the current review proposal.
+
 **Team CodeX | Project Skillora**
 
 **5 December 2026 | Proposed allocation for team approval**
 
-This proposal preserves the requested workload balance: **Humaidh, Rasheeth and Ashfak have heavier assignments. Zaara and Sundhoos have lighter assignments.** It updates the [2 December allocation](Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) for the full-project architecture and the added work on crews, freelance contracts and external payment tracking.
+This proposal preserves the requested workload balance: **Humaidh, Rasheeth and Ashfak have heavier assignments. Zaara and Sundhoos have lighter assignments.** It updates the [2 December allocation](https://github.com/fareedrasheeth/Skillora/blob/af97c4c02a1944ae2b6625e5d954bc75d08060c8/Docs/Revised%20Work%20Distribution%20-%20Team%20CodeX_Project%20Skillora.md) for the full-project architecture and the added work on crews, freelance contracts and external payment tracking.
 
 Each owner delivers the applicable web or Android screens, API behaviour, data changes, checks and documentation for their assigned workflows. Shared infrastructure has one owner. Feature owners integrate it into their own workflows and check the permissions at their boundary.
 
@@ -77,4 +79,4 @@ Each owner delivers the applicable web or Android screens, API behaviour, data c
 | Verified discovery and hiring | Sundhoos | Zaara supplies verification and catalogue data. Humaidh supplies structured vacancy matches. |
 | Skill gaps and training | Zaara | Sundhoos supplies profile/vacancy records and Humaidh validates common matching fixtures. |
 
-Review actual effort after the first integrated features. The heaviest risks are role-scoped access, concurrent scheduling, contract-to-assignment rules and payment history. Keep these with the proposed heavier owners unless the team confirms a redistribution. The [implementation guide](architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) sequences the handoffs and defines the local acceptance checks.
+Review actual effort after the first integrated features. The heaviest risks are role-scoped access, concurrent scheduling, contract-to-assignment rules and payment history. Keep these with the proposed heavier owners unless the team confirms a redistribution. The [implementation guide](https://github.com/fareedrasheeth/Skillora/blob/af97c4c02a1944ae2b6625e5d954bc75d08060c8/Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md) sequences the handoffs and defines the local acceptance checks.
