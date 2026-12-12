@@ -4,27 +4,26 @@ import WorkspaceMetrics from "@/components/company/WorkspaceMetrics";
 import AppHeader from "@/components/ui/AppHeader";
 import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { nanoid } from "nanoid";
 import ActionCentre from "@/components/company/ActionCentre";
 
 function CompanyWorkspaceScreen() {
   const actions = [{
-        id: nanoid(),
+        id: 1,
         title: "HVAC Technician",
         description: "12 applicants · closes 28 September",
-        status: "open",
+        actionStatus: "open",
       },
       {
-        id: nanoid(),
+        id: 2,
         title: "Marina Heights service",
         description: "Team Cedar · tomorrow at 10:00",
-        status: "scheduled",
+        actionStatus: "scheduled",
       },
       {
-        id: nanoid(),
+        id: 3,
         title: "Company profile",
         description: "Business registration approved",
-        status: "verified",
+        actionStatus: "verified",
       },]
   return (
     <SafeAreaView style={styles.container}>
