@@ -1,14 +1,9 @@
 import { View, Text, StyleSheet } from "react-native";
 
-type VerificationStatus = "verified" | "pending" | "unverified" | "rejected";
-type VerificationBadgeProps = {
-  status: VerificationStatus;
-};
-
-function VerificationBadge({ status }: VerificationBadgeProps) {
+function VerificationBadge({ status }) {
   let statusStyleBadge;
   let statusStyleText;
-  let statusLabel: string;
+  let statusLabel;
   switch (status) {
     case "verified":
       statusStyleBadge = [styles.badge, styles.verified];

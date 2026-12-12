@@ -1,11 +1,6 @@
 import { View, Text, StyleSheet } from "react-native";
-type MetricCardProps = {
-  title: string;
-  value: number;
-  message: string;
-};
 
-function MetricCard({ title, value, message }: MetricCardProps) {
+function MetricCard({ title, value, message }) {
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
