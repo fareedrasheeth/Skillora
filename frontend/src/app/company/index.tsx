@@ -1,4 +1,5 @@
 import WorkspaceHeading from "@/components/company/WorkspaceHeading";
+import WorkspaceMetrics from "@/components/company/WorkspaceMetrics";
 import AppHeader from "@/components/ui/AppHeader";
 import { StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -8,6 +9,7 @@ function CompanyWorkspaceScreen() {
     <SafeAreaView style={styles.container}>
       <AppHeader />
       <WorkspaceHeading />
+      <WorkspaceMetrics />
     </SafeAreaView>
   );
 }
