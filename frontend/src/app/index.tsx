@@ -1,10 +1,14 @@
-import { View, Text, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Link } from "expo-router";
 
 export default function HomeScreen() {
   return (
-    <View style={styles.container}>
-      <Text>Welcome to Skillora</Text>
-    </View>
+    <SafeAreaView style={styles.container}>
+      <Link href="/company">
+      Open Company Workspace
+      </Link>
+    </SafeAreaView>
   );
 }
 
