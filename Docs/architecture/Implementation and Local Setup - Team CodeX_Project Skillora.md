@@ -1,16 +1,75 @@
-# Skillora Implementation and Local Setup
+# Skillora implementation and local setup
 
-**Team CodeX · Proposed implementation sequence for team and supervisor review**
+The scaffold has a Web app, an Android app, shared JavaScript and one Spring Boot API. Both apps have development previews for their roles and a live API connection check. Selecting a preview grants no permissions. Authentication and business workflows are future work.
 
-The repository at the time of this proposal contains documentation and design artifacts. The paths, dependency pins and commands below are implementation decisions to document when source code is added. The baseline is the responsive React / Next.js frontend, shared Spring Boot API and PostgreSQL. See the [architecture](System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md) for the open deployment and transport decisions.
+## Project map
 
-## Local setup plan
+| Path | Responsibility |
+| --- | --- |
+| [frontend/web](../../frontend/web) | React with JSX and Vite for Support Officer, Administrator and Company |
+| [frontend/android](../../frontend/android) | React Native with JSX and Expo for Customer, Professional and Company |
+| [frontend/shared](../../frontend/shared) | Platform-independent API code, connection hook, theme tokens and tests |
+| [backend](../../backend) | Spring Boot, Maven wrapper, PostgreSQL and Flyway |
+| [Design references](../design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/README.md) | Figma links, PNG exports, role journeys and handoff notes |
 
-1. Agree the frontend/backend directory names, Java/Node/PostgreSQL versions, versioned migrations and build commands. Commit wrappers, dependency locks and example configuration when scaffolding begins.
-2. Run a disposable PostgreSQL database with fictional accounts, separate support and administrator permission sets, verified and unverified companies, vacancies, skills and curated test resources. Provide migrations and repeatable seeds. Keep live secrets and real verification files out of source control.
-3. Start one Spring Boot instance and one responsive web application. Configure JWT signing, allowed origins, real-time authentication, private attachment storage and a local notification sink from development configuration. Document startup, prerequisites and failure recovery alongside the first runnable build.
-4. Add independent recommendation switches and exercise their enabled and unavailable paths. Recommendation features in this proposal use PostgreSQL and the existing backend process.
-5. Demonstrate shared support messaging, notification delivery and case referral with separate user, officer and admin sessions. Verify the baseline user journeys separately. Document database and file backup/restore procedures when the respective workflows are implemented.
+Add screens under each client's `src/features` folder and reusable platform controls under `src/components`. Put shared JavaScript in `frontend/shared/src` and expose new entry points in its package manifest. Keep DOM and React Native components in their own apps.
+
+Backend packages under `backend/src/main/java/lk/skillora` follow the [work distribution](../workload/Work%20Distribution.md). Customer, professional, company, support, recommendations and administration are independent areas of the same server. Group controllers, DTOs, services and repositories by feature as functionality is added. Platform contains the health check. Add versioned SQL migrations under `backend/src/main/resources/db/migration`. The first migration seeds five role names without creating login accounts.
+
+## Prerequisites
+
+Use Node.js 24 with npm 11, a JDK 21 with `JAVA_HOME` set, and either Docker Compose or a local PostgreSQL instance. The Maven wrapper downloads Maven on first use. Start an Android Studio emulator with Expo Go compatible with the declared Expo SDK, or use a physical Android device.
+
+The commands below use PowerShell from the repository root. On macOS or Linux, use `sh mvnw` in place of `.\mvnw.cmd` in the backend directory.
+
+## Database and API
+
+1. Copy `.env.example` to `.env` once. Set `DB_PASSWORD` to a local value. Keep this file private and use a simple alphanumeric value for compatibility with both Compose and Java properties.
+2. Run `docker compose up -d --wait db`. PostgreSQL 17 listens on localhost port 5432. If the port is in use, update both `DB_PORT` and the port in `DB_URL`. For an existing PostgreSQL database, supply its JDBC URL and credentials instead and skip Compose.
+3. Start the server from the backend directory so Spring reads the root `.env` file.
+
+```powershell
+Set-Location backend
+.\mvnw.cmd spring-boot:run
+```
+
+Flyway applies pending migrations at startup. In a second terminal, run `Invoke-RestMethod http://localhost:8080/api/v1/health`. A successful database check returns `{"status":"UP"}`. A database error during a health request returns HTTP 503. If startup fails, check the database is reachable and the credentials match the existing data volume. Changing `.env` does not change an existing database user's password.
+
+Stop the server with Ctrl+C and the database with `docker compose stop db`. The volume retains local data.
+
+## Web and Android
+
+Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.
+
+```powershell
+Set-Location frontend
+npm ci
+npm run web
+```
+
+Open the URL printed by Vite. Web requests to `/api` go through the development proxy to port 8080. For a different host copy `web/.env.example` to `web/.env` and set `API_PROXY_TARGET`. Production hosting must route `/api` to the backend or set `VITE_API_BASE_URL` at build time.
+
+```powershell
+Set-Location frontend
+npm run android
+```
+
+The emulator reaches the host through `http://10.0.2.2:8080/api/v1`. For a physical device, copy `android/.env.example` to `android/.env` and set `EXPO_PUBLIC_API_BASE_URL` to a reachable development API URL ending in `/api/v1`. Run `npm exec -w @skillora/android -- expo start` and scan the QR code. Restart Metro or Vite after configuration changes. Public client variables are included in the app bundle.
+
+Both previews work without the API. Use Retry after starting the backend. Android uses Expo's managed workflow, so the repository contains the JavaScript source and app configuration. Native projects can be generated when required.
+
+## Verification
+
+```powershell
+Set-Location frontend
+npm test
+npm run build:web
+npm run bundle:android
+Set-Location ../backend
+.\mvnw.cmd verify
+```
+
+The Web build writes to `frontend/web/dist`. The Android export writes a JavaScript bundle to `frontend/android/dist`. Installing a signed APK requires a native Android build. Maven produces the executable JAR under `backend/target`. Backend tests start the HTTP server on a random port and use an isolated H2 database in PostgreSQL compatibility mode. Run PostgreSQL-specific integration tests against PostgreSQL as the data model evolves.
 
 ## Delivery sequence
 
@@ -26,4 +85,4 @@ The repository at the time of this proposal contains documentation and design ar
 
 Use Spring Boot integration tests against real PostgreSQL for concurrent claims, transitions and referral/feedback uniqueness. Exercise authorised and denied reads for REST, real-time and file access. Check browser flows for each role, with cross-company records and revoked assignment/membership fixtures. Test entitlement changes during a live support conversation and reconnect against saved history. Review rollout with the existing Administrator case owner.
 
-Use the [acceptance and traceability plan](../requirements/Support%20Acceptance%20and%20Traceability.md) for scenario coverage. No application tests are present at this revision.
+Use the [acceptance and traceability plan](../requirements/Support%20Acceptance%20and%20Traceability.md) for scenario coverage.

@@ -2,12 +2,16 @@
 
 **Team CodeX · Proposed architecture amendment for team and supervisor review**
 
-The [Interim Report, Chapter 3](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=17) specifies responsive React / Next.js portals, one Java / Spring Boot backend, PostgreSQL, JWT with RBAC, WebSockets and Chart.js. This design adds the officer workspace to those portals. The React Native / Expo Android split, browser session cookies and local-only deployment in earlier drafts require separate discussion. The [amendment log](../requirements/Interim%20Report%20Amendments.md) records the source differences.
+The scaffold uses React with JSX and Vite for Web, React Native with JSX and Expo for Android, and one Spring Boot API with PostgreSQL. It follows the [current role split](../design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/README.md). The [Interim Report, Chapter 3](../Interim%20Report%20-%20Team%20CodeX_Project%20Skillora.pdf#page=17) describes the earlier React / Next.js baseline. The [amendment log](../requirements/Interim%20Report%20Amendments.md) records the source differences.
+
+The scaffold exposes a health check. JWT, permissions, business endpoints, real-time delivery and file storage below describe planned work.
 
 ```mermaid
 flowchart LR
-    Web["Five responsive portals"] -->|"JWT and REST"| API["Shared Spring Boot API"]
+    Web["Web · Support, Admin, Company"] -->|"JWT and REST"| API["Shared Spring Boot API"]
     Web <-->|"Authorized subscriptions"| RT["Shared WebSocket transport"]
+    Android["Android · Customer, Professional, Company"] -->|"JWT and REST"| API
+    Android <-->|"Authorized subscriptions"| RT
     API --> DB[("PostgreSQL")]
     API --> RT
     API --> Files["Protected file storage"]
@@ -15,7 +19,8 @@ flowchart LR
 
 | Component | Responsibility |
 | --- | --- |
-| React / Next.js | Use shared layout, forms and status components for the officer workspace and user support views. Display only actions the user can request. |
+| React / Vite | Web workspaces for support, administration and companies. |
+| React Native / Expo | Android app for customers, professionals and companies. Shares the API client and theme tokens with Web. |
 | Spring Boot | Resolve the signed-in account and permissions. Modules validate record ownership and transitions and expose shared services for cross-module calls. |
 | PostgreSQL | Store authoritative workflow state, immutable history, shared identity/skill references and catalogue records. |
 | Real-time and notifications | Reuse shared communication and delivery infrastructure. Chapter 3 specifies Spring WebSocket with STOMP. The abstract says Socket.IO. Use Chapter 3 as the provisional design reference and confirm the transport with the team. |

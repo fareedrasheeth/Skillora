@@ -2,7 +2,7 @@
 
 **Team CodeX · Proposed UI design inventory for team and supervisor review**
 
-Use the [existing Skillora mockups](reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora) as references for portal navigation, form patterns, timeline views, cards and status labels. Use the existing dark green desktop sidebar, light panel surfaces, text-labelled status chips and timeline components. On narrow screens, reuse the shared portal navigation and stacked cards. This inventory describes screens and states for later Figma work.
+Use the [Skillora 03 design index](reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/README.md). The Web workspace combines the queue, conversation and permitted context. Triage and referrals open in drawers. The Customer theme uses violet and coral. Work uses indigo, blue and teal. Both support light and dark modes.
 
 ## Customer Support Officer portal
 
@@ -45,4 +45,4 @@ Use the [existing Skillora mockups](reference/UI%20Design%20-%20Team%20CodeX_Pro
 | Shared S0/S1 messaging and notifications | Reuse patterns for support chat and notifications with ticket-specific access and history. |
 | Customer C11 and Administrator A4–A6 | Keep direct warranty and rework in the customer journey and decisions in the administrative screens. Add a distinct general-support entry and administrative referral intake. |
 
-Remaining visual work includes officer portal and cross-portal wireframes, responsive states, accessibility review, error/empty flows and clickable prototypes. Reuse real UI component conventions when the shared application is implemented.
+The current Figma pages cover officer and requester workflows, responsive examples, prototypes and recovery states. Verify keyboard navigation, screen readers, permissions and state transitions in the running application during implementation.

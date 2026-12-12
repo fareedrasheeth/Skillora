@@ -23,3 +23,8 @@ Check off completed work and add a commit, pull request, or test reference when 
 - Send case referrals to Zaara and use the approved status and outcomes when updating users. Zaara grants support and oversight permissions.
 
 [Agreed team workload](Docs/workload/Work%20Distribution.md)
+
+## Development
+
+- [Run the Web, Android and backend projects](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md)
+- [Skillora 03 designs and prototypes](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/README.md)
