@@ -1,23 +1,28 @@
-import { View, Text, StyleSheet } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import ActionItem from "@/components/company/ActionItem";
 
-function ActionCentre({ actions }) {
-  const actionsArray = actions.map((action, index) => {
+function ActionCentre({ teams }) {
+  const teamElements = teams.map((team) => {
     return (
-      <View key={action.id}>
-        {index > 0 && <View style={styles.divider}></View>}
-        <ActionItem
-          title={action.title}
-          description={action.description}
-          actionStatus={action.actionStatus}
-        />
-      </View>
+      <ActionItem
+        key={team.id}
+        title={team.title}
+        description={team.description}
+        variant={team.variant}
+        icon={team.icon}
+      />
     );
   });
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Action centre</Text>
-      {actionsArray}
+      <View style={styles.header}>
+        <Text style={styles.heading}>Teams</Text>
+        <Pressable style={styles.createButton}>
+          <Text style={styles.createButtonText}>Create team</Text>
+        </Pressable>
+      </View>
+
+      {teamElements}
     </View>
   );
 }
@@ -26,22 +31,39 @@ export default ActionCentre;
 
 const styles = StyleSheet.create({
   container: {
-    marginHorizontal: 18,
-    marginTop: 14,
+    marginHorizontal: 20,
+    marginTop: 34,
     backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E2E5DF",
-    borderRadius: 14,
-    padding: 16,
   },
+
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 24,
+    marginBottom: 16,
+  },
+
   heading: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#172B24",
-    marginBottom: 8,
+    fontFamily: "PlusJakartaSans_700Bold",
+    fontSize: 17,
+    lineHeight: 24,
+    letterSpacing: -0.17,
+    color: "#151D37",
+    includeFontPadding: false,
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#E2E5DF",
+
+  createButton: {
+    minWidth: 110,
+    alignItems: "flex-end",
+    justifyContent: "center",
+  },
+
+  createButtonText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 14,
+    lineHeight: 20,
+    color: "#254FDF",
+    includeFontPadding: false,
   },
 });

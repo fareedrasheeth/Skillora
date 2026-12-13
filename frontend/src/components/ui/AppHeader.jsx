@@ -1,20 +1,25 @@
 import { View, Text, StyleSheet, Pressable } from "react-native";
+import Svg, { Line } from "react-native-svg";
 
-function AppHeader() {
+function AppHeader({title}) {
   return (
-    <View style={styles.header}>
-      <View style={styles.brand}>
-        <View style={styles.brandIcon}>
-          <Text style={styles.spark}>✧</Text>
-        </View>
+    <View style={styles.container}>
+      <Text style={styles.title}>{title}</Text>
 
-        <Text style={styles.logo}>skillora</Text>
-      </View>
-
-      <Pressable style={styles.accountButton}>
-        <View style={styles.avatar}>
-          <Text style={styles.initials}>AP</Text>
-        </View>
+      <Pressable style={styles.actionButton}>
+        <Svg
+          width={21}
+          height={21}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth={1.85}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <Line x1={12} y1={5} x2={12} y2={19} />
+          <Line x1={5} y1={12} x2={19} y2={12} />
+        </Svg>
       </Pressable>
     </View>
   );
@@ -23,53 +28,31 @@ function AppHeader() {
 export default AppHeader;
 
 const styles = StyleSheet.create({
-  header: {
-    height: 56,
-    backgroundColor: "#FFFFFF",
-    paddingHorizontal: 18,
+  container: {
     flexDirection: "row",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "center",
+    paddingLeft: 20,
+    paddingRight: 22,
+    minHeight: 68,
+    backgroundColor: "#FFFFFF",
   },
-  brand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
+
+  title: {
+    fontFamily: "PlusJakartaSans_800ExtraBold",
+    fontSize: 30,
+    lineHeight: 39,
+    letterSpacing: -0.9,
+    color: "#151D37",
+    includeFontPadding: false,
   },
-  brandIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 9,
-    backgroundColor: "#153D2E",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  spark: {
-    color: "#C6DFC0",
-    fontSize: 24,
-  },
-  logo: {
-    fontSize: 23,
-    fontWeight: "700",
-    color: "#153D2E",
-  },
-  accountButton: {
-    width: 48,
-    height: 48,
+
+  actionButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#254FDF",
     alignItems: "center",
     justifyContent: "center",
-  },
-  avatar: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: "#E5EDE5",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  initials: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: "#153D2E",
   },
 });

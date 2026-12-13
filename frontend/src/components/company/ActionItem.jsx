@@ -1,53 +1,49 @@
 import { View, Text, Pressable, StyleSheet } from "react-native";
+import { ChevronRight, UsersRound } from "lucide-react-native";
 
-function ActionItem({ title, description, actionStatus }) {
-  let statusBadge;
-  let status;
-  switch (actionStatus) {
-    case "open":
-      statusBadge = [
-        styles.badge,
-        styles.badgeText,
-        styles.open,
-        styles.openText,
-      ];
-      status = "Open";
+function ActionItem({
+  title,
+  description,
+  variant,
+  icon: Icon = UsersRound,
+  compact = false,
+}) {
+  let variantColor;
+  let iconColor;
+  const compactStyle = compact ? [styles.container, styles.compact] : [styles.container];
+  switch (variant) {
+    case "green":
+      variantColor = [styles.iconContainer, styles.green];
+      iconColor = "#006953";
       break;
-    case "scheduled":
-      statusBadge = [
-        styles.badge,
-        styles.badgeText,
-        styles.scheduled,
-        styles.scheduledText,
-      ];
-      status = "Scheduled";
+    case "blue":
+      variantColor = [styles.iconContainer, styles.blue];
+      iconColor = "#254FDF";
       break;
-    case "verified":
-      statusBadge = [
-        styles.badge,
-        styles.badgeText,
-        styles.verified,
-        styles.verifiedText,
-      ];
-      status = "Verified";
+    case "sky":
+      variantColor = [styles.iconContainer, styles.sky];
+      iconColor = "#125DA0";
+      break;
+    case "amber":
+      variantColor = [styles.iconContainer, styles.amber];
+      iconColor = "#885300";
       break;
     default:
-      statusBadge = [
-        styles.badge,
-        styles.badgeText,
-        styles.unknown,
-        styles.unknownText,
-      ];
-      status = "Unknown";
+      variantColor = [styles.iconContainer, styles.blue];
+      iconColor = "#254FDF";
   }
+
   return (
-    <Pressable style={styles.container}>
+    <Pressable style={compactStyle}>
+      <View style={variantColor}>
+        <Icon size={22} color={iconColor} strokeWidth={1.85} />
+      </View>
       <View style={styles.info}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.description}>{description}</Text>
       </View>
-      <Text style={statusBadge}>{status}</Text>
-      <Text style={styles.arrow}>›</Text>
+      <View style={styles.divider}></View>
+      <ChevronRight size={20} color="#55617B" strokeWidth={1.85} />
     </Pressable>
   );
 }
@@ -56,61 +52,69 @@ export default ActionItem;
 
 const styles = StyleSheet.create({
   container: {
+    minHeight: 84,
     flexDirection: "row",
     alignItems: "center",
-    minHeight: 61,
-    paddingVertical: 10,
-    gap: 8,
   },
+
+  iconContainer: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   info: {
     flex: 1,
-    gap: 4,
+    marginLeft: 14,
+    marginRight: 8,
+    gap: 1,
   },
+
   title: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#172B24",
+    fontFamily: "DMSans_700Bold",
+    fontSize: 15,
+    lineHeight: 22,
+    letterSpacing: -0.15,
+    color: "#151D37",
+    includeFontPadding: false,
   },
+
   description: {
-    fontSize: 12,
-    lineHeight: 17,
-    color: "#606A63",
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    lineHeight: 18,
+    color: "#55617B",
+    includeFontPadding: false,
   },
-  badge: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 20,
+
+  green: {
+    backgroundColor: "#DAF7EF",
   },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: "600",
+
+  blue: {
+    backgroundColor: "#EAF0FF",
   },
-  open: {
-    backgroundColor: "#E4EDE3",
+
+  sky: {
+    backgroundColor: "#E1F2FF",
   },
-  openText: {
-    color: "#24583D",
+
+  amber: {
+    backgroundColor: "#FFF2D7",
   },
-  scheduled: {
-    backgroundColor: "#E5EAF5",
+
+  divider: {
+    position: "absolute",
+    bottom: 0,
+    left: 56,
+    right: 0,
+    height: 1,
+    backgroundColor: "#E0E6F0",
   },
-  scheduledText: {
-    color: "#34517D",
-  },
-  verified: {
-    backgroundColor: "#E4EDE3",
-  },
-  verifiedText: {
-    color: "#24583D",
-  },
-  unknown: {
-    backgroundColor: "#E5E7EB",
-  },
-  unknownText: {
-    color: "#6B7280",
-  },
-  arrow: {
-    fontSize: 22,
-    color: "#606A63",
+
+  compact: {
+    minHeight: 72,
   },
 });
