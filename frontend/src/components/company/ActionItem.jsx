@@ -7,6 +7,7 @@ function ActionItem({
   variant,
   icon: Icon = UsersRound,
   compact = false,
+  onPress
 }) {
   let variantColor;
   let iconColor;
@@ -34,7 +35,7 @@ function ActionItem({
   }
 
   return (
-    <Pressable style={compactStyle}>
+    <Pressable style={compactStyle} onPress={onPress}>
       <View style={variantColor}>
         <Icon size={22} color={iconColor} strokeWidth={1.85} />
       </View>

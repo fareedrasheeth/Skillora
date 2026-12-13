@@ -6,6 +6,7 @@ import WorkforceSummary from "@/components/company/WorkforceSummary";
 import ActionItem from "@/components/company/ActionItem";
 import { Contact } from "lucide-react-native";
 import CompanyBottomNav from "@/components/company/CompanyBottomNav";
+import { useRouter } from "expo-router";
 
 function CompanyWorkspaceScreen() {
   const teams = [
@@ -43,6 +44,10 @@ function CompanyWorkspaceScreen() {
     workforceSummary.freeCount +
     workforceSummary.offCount;
 
+const router = useRouter();
+function handleEmployeeDirectory(){
+    router.push("/company/employees")
+}
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader title="Serendib" />
@@ -56,6 +61,7 @@ function CompanyWorkspaceScreen() {
             variant="amber"
             icon={Contact}
             compact={true}
+            onPress={handleEmployeeDirectory}
           />
         </View>
       </ScrollView>
