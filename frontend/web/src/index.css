@@ -1,0 +1,30 @@
+:root {
+  font-family: "DM Sans", Arial, sans-serif;
+
+  --color-background: #F4F6FA;
+  --color-surface: #FFFFFF;
+  --color-primary: #254FDF;
+
+  --color-text-primary: #151D37;
+  --color-text-secondary: #55617B;
+
+  --color-border: #E0E6F0;
+  --color-hover: #F0F3F9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

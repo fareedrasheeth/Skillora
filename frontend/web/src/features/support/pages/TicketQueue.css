@@ -1,0 +1,74 @@
+.ticket-queue {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px 32px;
+}
+
+.queue-header {
+  margin-bottom: 32px;
+}
+
+.queue-label {
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.queue-header h1 {
+  margin: 12px 0;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -1px;
+}
+
+.queue-header p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+.ticket-table-container {
+  overflow-x: auto;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+}
+
+.ticket-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.ticket-table th {
+  padding: 18px 24px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ticket-table td {
+  padding: 22px 24px;
+  border-top: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.ticket-table td:first-child {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.ticket-table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+.ticket-table tbody tr:hover {
+  background-color: var(--color-hover);
+}
+
+@media (max-width: 768px) {
+  .ticket-queue {
+    padding: 24px 16px;
+  }
+}
