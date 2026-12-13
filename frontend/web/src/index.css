@@ -1,5 +1,9 @@
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/plus-jakarta-sans";
+
 :root {
-  font-family: "DM Sans", Arial, sans-serif;
+  font-family: "DM Sans Variable", Arial, sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", Arial, sans-serif;
 
   --color-background: #F4F6FA;
   --color-surface: #FFFFFF;
@@ -10,6 +14,19 @@
 
   --color-border: #E0E6F0;
   --color-hover: #F0F3F9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-background: #101421;
+    --color-surface: #191F30;
+    --color-primary: #9EBBFF;
+    --color-text-primary: #F1F5FF;
+    --color-text-secondary: #BAC4DF;
+    --color-border: #323D55;
+    --color-hover: #242D41;
+  }
 }
 
 * {
