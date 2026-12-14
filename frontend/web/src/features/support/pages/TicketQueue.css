@@ -148,6 +148,13 @@
   font-weight: 600;
 }
 
+.ticket-table .ticket-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  min-height: 32px;
+}
+
 .ticket-table small {
   display: block;
   margin-top: 5px;

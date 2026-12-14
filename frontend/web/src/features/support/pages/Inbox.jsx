@@ -1,0 +1,135 @@
+import { useRef, useState } from 'react';
+import { FileText, Search, ShieldCheck } from 'lucide-react';
+import Conversation from '../components/Conversation';
+import { assignedTickets } from '../sampleConversations';
+import { formatTime } from '../sampleTickets';
+import './Inbox.css';
+
+function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('All');
+  const conversation = useRef(null);
+
+  const groups = {
+    All: assignedTickets,
+    Unread: assignedTickets.filter((ticket) => !ticket.reply && !threads[ticket.id]?.read),
+    Due: assignedTickets.filter((ticket) => ticket.minutesLeft <= 60),
+  };
+
+  const tickets = groups[filter].filter((ticket) => {
+    const text = [ticket.id, ticket.name, ticket.subject, ticket.summary].join(' ');
+    return text.toLowerCase().includes(search.trim().toLowerCase());
+  });
+  const selected = tickets.find((ticket) => ticket.id === ticketId) ?? tickets[0];
+
+  function selectTicket(id) {
+    onSelect(id);
+    if (filter !== 'Unread') onUpdate(id, { ...threads[id], read: true });
+    if (window.innerWidth < 760) conversation.current.scrollIntoView();
+  }
+
+  function sendReply(reply) {
+    const id = selected.id;
+    const replies = threads[id]?.replies ?? [];
+    onUpdate(id, { draft: '', read: true, replies: [...replies, reply] });
+    // Keep the conversation open when the reply removes it from Unread.
+    onSelect(id);
+    if (filter === 'Unread') setFilter('All');
+  }
+
+  return (
+    <main className="inbox">
+      <section className="inbox-list" aria-label="Assigned conversations">
+        <header>
+          <h1>Inbox</h1>
+          <span className="inbox-badge">{assignedTickets.length} active</span>
+        </header>
+        <label className="inbox-search">
+          <Search size={19} />
+          <input
+            type="search"
+            ref={searchInput}
+            placeholder="Find my tickets"
+            aria-label="Find my tickets"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+        </label>
+        <div className="inbox-filters">
+          {Object.entries(groups).map(([label, group]) => (
+            <button key={label} aria-pressed={filter === label} onClick={() => setFilter(label)}>
+              {label} {group.length}
+            </button>
+          ))}
+        </div>
+        <div className="inbox-items">
+          {tickets.map((ticket) => (
+            <button
+              key={ticket.id}
+              aria-current={ticket.id === selected.id ? 'true' : undefined}
+              onClick={() => selectTicket(ticket.id)}
+            >
+              <span className="officer-avatar">{ticket.name.split(' ').map((part) => part[0])}</span>
+              <span className="inbox-summary">
+                <span>{ticket.name} <time>{ticket.time}</time></span>
+                <strong>{ticket.subject}</strong>
+                <small>{ticket.summary}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {selected ? (
+        <>
+          <div className="inbox-thread" ref={conversation}>
+            <Conversation
+              key={selected.id}
+              ticket={selected}
+              thread={threads[selected.id] ?? {}}
+              onDraft={(draft) => onUpdate(selected.id, { ...threads[selected.id], draft })}
+              onSend={sendReply}
+            />
+          </div>
+          <TicketDetails ticket={selected} />
+        </>
+      ) : (
+        <section className="inbox-empty" role="status">
+          <h2>No matching tickets</h2>
+          <button onClick={() => { setSearch(''); setFilter('All'); }}>Show all assigned tickets</button>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function TicketDetails({ ticket }) {
+  return (
+    <aside className="inbox-details">
+      <h2>Ticket details</h2>
+      <dl>
+        <dt>Assigned to</dt><dd>Sam Jayasinghe</dd>
+        <dt>Category</dt><dd>{ticket.category}</dd>
+        <dt>Priority</dt><dd>{ticket.priority}</dd>
+        <dt>First reply</dt><dd>{ticket.firstReply ?? 'Pending'}</dd>
+        <dt>Resolution</dt><dd>Due in {formatTime(ticket.minutesLeft)}</dd>
+      </dl>
+      <h2>Linked records</h2>
+      {ticket.records.map(({ title, detail }) => (
+        <div className="inbox-record" key={title}>
+          {title.startsWith('Case') ? <ShieldCheck size={21} /> : <FileText size={21} />}
+          <div><strong>{title}</strong><small>{detail}</small></div>
+        </div>
+      ))}
+      <h2>Activity</h2>
+      <p><time>{ticket.claimed}</time> You claimed this ticket</p>
+      {ticket.repliedAt && <p><time>{ticket.repliedAt}</time> Replied to {ticket.name}</p>}
+      <div className="inbox-actions">
+        <button disabled>Refer to Administration</button>
+        <button disabled>Resolve ticket</button>
+      </div>
+    </aside>
+  );
+}
+
+export default Inbox;

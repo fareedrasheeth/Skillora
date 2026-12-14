@@ -1,3 +1,9 @@
+export function formatTime(minutes) {
+  if (minutes < 0) return `Overdue ${-minutes}m`;
+  if (minutes < 60) return `${minutes} min`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+}
+
 export const sampleTickets = [
   { id: 'SK-2412', category: 'Verification', reference: 'VR-902', priority: 'Urgent', assignment: 'Unassigned', minutesLeft: -8 },
   { id: 'SK-2411', category: 'Profile update', reference: 'Company', priority: 'High', assignment: 'Unassigned', minutesLeft: 12 },
