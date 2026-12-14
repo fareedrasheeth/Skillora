@@ -6,7 +6,7 @@ import './TicketQueue.css';
 const pageSize = 7;
 const emptyFilters = { search: '', priority: '', due: '', assignment: '' };
 
-function TicketQueue({ title, searchInput, onOpen }) {
+function TicketQueue({ title, searchInput, onOpen, threads }) {
   const assignedOnly = title === 'Assigned to me';
   const [filters, setFilters] = useState(emptyFilters);
   const [showFilters, setShowFilters] = useState(true);
@@ -24,6 +24,7 @@ function TicketQueue({ title, searchInput, onOpen }) {
     if (filters.priority && ticket.priority !== filters.priority) return false;
     if (assignedOnly && ticket.assignment !== 'You') return false;
     if (filters.assignment && ticket.assignment !== filters.assignment) return false;
+    if (filters.due && threads[ticket.id]?.referral) return false;
     if (filters.due === 'overdue') return ticket.minutesLeft < 0;
     if (filters.due === 'soon') return ticket.minutesLeft >= 0 && ticket.minutesLeft <= 60;
     if (filters.due === 'later') return ticket.minutesLeft > 60;
@@ -117,7 +118,7 @@ function TicketQueue({ title, searchInput, onOpen }) {
                   <td><strong>{ticket.category}</strong><small>{ticket.reference}</small></td>
                   <td><span className="priority" data-priority={ticket.priority}>{ticket.priority}</span></td>
                   <td className="ticket-assignment">{ticket.assignment}</td>
-                  <td className="ticket-time">{formatTime(ticket.minutesLeft)}</td>
+                  <td className="ticket-time">{threads[ticket.id]?.referral ? 'Paused' : formatTime(ticket.minutesLeft)}</td>
                 </tr>
               ))}
             </tbody>

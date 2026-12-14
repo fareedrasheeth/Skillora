@@ -43,6 +43,7 @@ function App() {
           searchInput={searchInput}
           title={page}
           onOpen={openTicket}
+          threads={threads}
         />
       )}
     </SupportLayout>

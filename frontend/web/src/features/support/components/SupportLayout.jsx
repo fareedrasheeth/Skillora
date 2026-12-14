@@ -32,6 +32,7 @@ function SupportLayout({ children, title, searchInput, onNavigate }) {
 
   useEffect(() => {
     function handleShortcut(event) {
+      if (event.target.closest?.('dialog')) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         if (!desktop.matches) setShowMenu(false);

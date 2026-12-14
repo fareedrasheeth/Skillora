@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Image, Paperclip } from 'lucide-react';
+import { Clock, Image, Paperclip } from 'lucide-react';
 
-function Conversation({ ticket, thread, onDraft, onSend }) {
+function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewHistory }) {
   const messages = useRef(null);
   const composer = useRef(null);
-  const { draft = '', replies = [] } = thread;
+  const { draft = '', replies = [], referral } = thread;
   const recipient = ticket.role === 'Company' ? ticket.name : ticket.name.split(' ')[0];
 
   useEffect(() => {
@@ -29,7 +29,11 @@ function Conversation({ ticket, thread, onDraft, onSend }) {
           <h2>{ticket.subject}</h2>
           <small>{ticket.id} / {ticket.role} / 16 Dec</small>
         </div>
-        <span className="inbox-badge">In progress</span>
+        {referral ? (
+          <span className="inbox-badge referred">Referred</span>
+        ) : (
+          <span className="inbox-badge">In progress</span>
+        )}
       </header>
 
       <div className="conversation-messages" ref={messages} role="log" aria-label="Conversation">
@@ -60,7 +64,22 @@ function Conversation({ ticket, thread, onDraft, onSend }) {
         ))}
       </div>
 
-      <form className="reply-composer" onSubmit={sendReply}>
+      {referral && (
+        <section className="referral-status">
+          <div className="referred" role="status">
+            <Clock size={19} />
+            <div>
+              <strong>Referred to Administration</strong>
+              <small>{referral.id} · Awaiting review. The resolution clock is paused.</small>
+            </div>
+          </div>
+          <div className="inbox-actions">
+            <button onClick={onViewReferral} aria-haspopup="dialog">View referral</button>
+            <button onClick={onViewHistory}>View history</button>
+          </div>
+        </section>
+      )}
+      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(referral)}>
         <header>
           <label htmlFor="reply">Reply to {recipient}</label>
           <button type="button" onClick={() => insertText(`Hi ${recipient}, thanks for reaching out. I’ll check this and update you here.`)}>

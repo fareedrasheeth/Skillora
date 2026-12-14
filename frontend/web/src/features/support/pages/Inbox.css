@@ -292,10 +292,35 @@
   border-radius: 12px;
 }
 
-.inbox-record + h2 { margin: 24px 0 10px; }
+.ticket-activity h2 { margin: 24px 0 10px; }
+.ticket-activity:focus { outline: 2px solid var(--color-primary); outline-offset: 4px; }
 .inbox-actions { display: grid; gap: 12px; margin-top: auto; padding-top: 16px; }
 .inbox-empty { grid-column: 2 / -1; margin: auto; text-align: center; }
 .inbox-empty button { margin-top: 16px; }
+
+.inbox .referred {
+  color: #895100;
+  background: #fff2d7;
+}
+
+.referral-status { padding: var(--panel-padding); }
+
+.referral-status .referred {
+  display: flex;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.referral-status small { color: inherit; }
+.referral-status .inbox-actions { grid-template-columns: 1fr 1fr; }
+
+@media (prefers-color-scheme: dark) {
+  .inbox .referred {
+    color: #ffd285;
+    background: #48351b;
+  }
+}
 
 @media (min-width: 960px) and (max-height: 800px) {
   .support-layout:has(.inbox) .support-sidebar { scrollbar-color: #36426a transparent; }
@@ -314,7 +339,7 @@
   .inbox-details { padding: 18px; }
   .inbox-details dl { margin: 16px 0; padding: 16px 0; row-gap: 10px; }
   .inbox-record { padding: 10px 0; }
-  .inbox-record + h2 { margin: 14px 0 6px; }
+  .ticket-activity h2 { margin: 14px 0 6px; }
   .inbox-details p { margin: 8px 0; }
   .conversation-title { padding-block: 16px; }
   .conversation-date { margin-bottom: 16px; }
