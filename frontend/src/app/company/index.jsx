@@ -7,9 +7,13 @@ import ActionItem from "@/components/company/ActionItem";
 import { Contact } from "lucide-react-native";
 import CompanyBottomNav from "@/components/company/CompanyBottomNav";
 import { useRouter } from "expo-router";
+import React from "react";
+import CreateTeamSheet from "@/components/company/CreateTeamSheet";
+import 'react-native-get-random-values';
+import { nanoid } from 'nanoid';
 
 function CompanyWorkspaceScreen() {
-  const teams = [
+  const createTeams = () => [
     {
       id: 1,
       title: "Cooling crew",
@@ -30,6 +34,7 @@ function CompanyWorkspaceScreen() {
     },
   ];
 
+  const [teams, setTeams] = React.useState(() => createTeams());
   const workforceSummary = {
     date: "WED 16 DEC",
     workType: "FIELD OPERATIONS",
@@ -44,16 +49,39 @@ function CompanyWorkspaceScreen() {
     workforceSummary.freeCount +
     workforceSummary.offCount;
 
-const router = useRouter();
-function handleEmployeeDirectory(){
-    router.push("/company/employees")
-}
+  const router = useRouter();
+  function handleEmployeeDirectory() {
+    router.push("/company/employees");
+  }
+
+  const [modalVisible, setModalVisible] = React.useState(false);
+  function handleOpenCreateTeam() {
+    setModalVisible(true);
+  }
+  function onClose() {
+    setModalVisible(false);
+  }
+  const color = ["green", "blue", "sky"];
+  function onCreateTeam(team) {
+    const uniqueId = nanoid();
+    const randomColor = color[Math.floor(Math.random() * color.length)]
+    setTeams((prevTeams) => [
+      ...prevTeams,
+      {
+        id: uniqueId,
+        title: team.name,
+        description: team.members,
+        lead: team.lead,
+        variant: randomColor,
+      },
+    ]);
+  }
   return (
     <SafeAreaView style={styles.container}>
       <AppHeader title="Serendib" />
       <ScrollView style={styles.content}>
         <WorkforceSummary workforceSummary={workforceSummary} />
-        <ActionCentre teams={teams} />
+        <ActionCentre teams={teams} onOpen={handleOpenCreateTeam} />
         <View style={styles.employeeDirectory}>
           <ActionItem
             title="Employee directory"
@@ -67,6 +95,11 @@ function handleEmployeeDirectory(){
       </ScrollView>
 
       <CompanyBottomNav activeTab="team" />
+      <CreateTeamSheet
+        visible={modalVisible}
+        onClose={onClose}
+        onCreateTeam={onCreateTeam}
+      />
     </SafeAreaView>
   );
 }

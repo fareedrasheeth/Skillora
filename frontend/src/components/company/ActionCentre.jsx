@@ -1,7 +1,7 @@
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import ActionItem from "@/components/company/ActionItem";
 
-function ActionCentre({ teams }) {
+function ActionCentre({ teams, onOpen }) {
   const teamElements = teams.map((team) => {
     return (
       <ActionItem
@@ -17,7 +17,7 @@ function ActionCentre({ teams }) {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.heading}>Teams</Text>
-        <Pressable style={styles.createButton}>
+        <Pressable style={styles.createButton} onPress={onOpen}>
           <Text style={styles.createButtonText}>Create team</Text>
         </Pressable>
       </View>
