@@ -1,6 +1,6 @@
-body:has(.referral-drawer[open]) { overflow: hidden; }
+body:has(.ticket-drawer[open]) { overflow: hidden; }
 
-.referral-drawer {
+.ticket-drawer {
   width: min(492px, 100%);
   max-width: 100%;
   height: 100dvh;
@@ -15,25 +15,25 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   overscroll-behavior: contain;
 }
 
-.referral-drawer::backdrop {
+.ticket-drawer::backdrop {
   background: #101a3860;
 }
 
-.referral-drawer form {
+.ticket-drawer form {
   display: flex;
   flex-direction: column;
   min-height: 100%;
   padding: 22px 30px 30px;
 }
 
-.referral-drawer header {
+.ticket-drawer header {
   color: var(--color-primary);
   text-transform: uppercase;
   font-size: 11px;
   font-weight: 700;
 }
 
-.referral-drawer header button {
+.ticket-drawer header button {
   width: 44px;
   height: 44px;
   background: var(--color-hover);
@@ -41,35 +41,35 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   border-radius: 50%;
 }
 
-.inbox .referral-drawer h2 {
+.inbox .ticket-drawer h2 {
   margin-top: 20px;
   font-size: 24px;
 }
 
-.referral-drawer dl {
+.ticket-drawer dl {
   margin: 0;
   border-top: var(--line);
   overflow-wrap: anywhere;
 }
 
-.referral-drawer dt {
+.ticket-drawer dt {
   margin: 22px 0 6px;
   color: var(--muted);
   font-size: 13px;
 }
 
-.referral-drawer dd {
+.ticket-drawer dd {
   margin: 0;
   font-weight: 600;
 }
 
-.referral-drawer p {
+.ticket-drawer p {
   color: var(--muted);
   margin: 28px 0;
   line-height: 1.5;
 }
 
-.referral-drawer fieldset {
+.ticket-drawer fieldset {
   display: grid;
   gap: 26px;
   min-width: 0;
@@ -79,15 +79,16 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   border-top: var(--line);
 }
 
-.referral-drawer label {
+.ticket-drawer label {
   display: grid;
   gap: 8px;
   font-weight: 600;
   color: var(--muted);
 }
 
-.referral-drawer select,
-.referral-drawer input:not([type="checkbox"]) {
+.ticket-drawer select,
+.ticket-drawer textarea,
+.ticket-drawer input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
   height: 50px;
@@ -99,7 +100,30 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   font-weight: 400;
 }
 
-.referral-drawer .referral-evidence {
+.ticket-drawer textarea {
+  height: auto;
+  min-height: 88px;
+  resize: vertical;
+  padding-block: 12px;
+  line-height: 1.5;
+}
+
+.resolution-notice {
+  display: flex;
+  gap: 10px;
+  margin: auto 0 24px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--color-primary);
+}
+
+.resolution-notice small {
+  color: var(--color-text-primary);
+  line-height: 1.5;
+}
+
+.ticket-drawer .referral-evidence {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -121,7 +145,7 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   accent-color: var(--color-primary);
 }
 
-.referral-drawer footer {
+.ticket-drawer footer {
   display: flex;
   gap: 16px;
   margin-top: auto;
@@ -129,7 +153,7 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   border-top: var(--line);
 }
 
-.referral-drawer footer button {
+.ticket-drawer footer button {
   flex: 1;
   min-height: 48px;
   font-weight: 700;
@@ -137,27 +161,27 @@ body:has(.referral-drawer[open]) { overflow: hidden; }
   border: 1px solid var(--muted);
 }
 
-.referral-drawer button[type="submit"] {
+.ticket-drawer button[type="submit"] {
   flex: 2;
   background: var(--color-primary);
   color: var(--color-surface);
   border: none;
 }
 
-.referral-drawer button:hover { filter: brightness(0.9); }
+.ticket-drawer button:hover { filter: brightness(0.9); }
 
 @media (max-height: 850px), (max-width: 500px) {
-  .referral-drawer form { padding: 12px 18px 18px; }
-  .inbox .referral-drawer h2 { margin-top: 8px; font-size: 21px; }
-  .referral-drawer p { margin: 14px 0; }
-  .referral-drawer fieldset { gap: 16px; padding: 16px 0 0; }
-  .referral-drawer .referral-evidence { padding: 10px 14px; }
+  .ticket-drawer form { padding: 12px 18px 18px; }
+  .inbox .ticket-drawer h2 { margin-top: 8px; font-size: 21px; }
+  .ticket-drawer p { margin: 14px 0; }
+  .ticket-drawer fieldset { gap: 16px; padding: 16px 0 0; }
+  .ticket-drawer .referral-evidence { padding: 10px 14px; }
   .referral-evidence + .referral-evidence { margin-top: -8px; }
-  .referral-drawer footer { padding-top: 14px; }
+  .ticket-drawer footer { padding-top: 14px; }
 }
 
 @media (max-height: 750px) {
-  .referral-drawer select,
-  .referral-drawer input:not([type="checkbox"]) { height: 44px; }
-  .referral-drawer p { margin: 10px 0; }
+  .ticket-drawer select,
+  .ticket-drawer input:not([type="checkbox"]) { height: 44px; }
+  .ticket-drawer p { margin: 10px 0; }
 }

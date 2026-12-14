@@ -298,27 +298,59 @@
 .inbox-empty { grid-column: 2 / -1; margin: auto; text-align: center; }
 .inbox-empty button { margin-top: 16px; }
 
-.inbox .referred {
+.inbox .referred, .inbox-badge[data-status="Referred"] {
   color: #895100;
   background: #fff2d7;
 }
 
-.referral-status { padding: var(--panel-padding); }
+.ticket-status {
+  padding: var(--panel-padding);
+  max-height: 60%;
+  overflow-y: auto;
+}
 
-.referral-status .referred {
+.ticket-status [role="status"] {
   display: flex;
   gap: 10px;
   padding: 16px;
   border-radius: 16px;
 }
 
-.referral-status small { color: inherit; }
-.referral-status .inbox-actions { grid-template-columns: 1fr 1fr; }
+.ticket-status small { color: inherit; }
+.ticket-status .inbox-actions { grid-template-columns: 1fr 1fr; }
+.ticket-activity, .ticket-status { overflow-wrap: anywhere; }
+
+.ticket-status input {
+  width: 100%;
+  padding: 12px;
+  margin-top: 16px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: inherit;
+}
+
+.resolution-summary, .inbox-badge[data-status="Resolved"], .inbox-badge[data-status="Closed"] {
+  background: #daf7ef;
+  color: #006757;
+}
+
+.resolution-summary small:first-of-type {
+  white-space: pre-wrap;
+  line-height: 1.5;
+  max-height: 100px;
+  overflow-y: auto;
+}
 
 @media (prefers-color-scheme: dark) {
-  .inbox .referred {
+  .inbox .referred, .inbox-badge[data-status="Referred"] {
     color: #ffd285;
     background: #48351b;
+  }
+
+  .resolution-summary, .inbox-badge[data-status="Resolved"], .inbox-badge[data-status="Closed"] {
+    background: #123c36;
+    color: #83e7cc;
   }
 }
 

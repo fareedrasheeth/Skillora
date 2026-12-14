@@ -12,6 +12,13 @@ function TicketQueue({ title, searchInput, onOpen, threads }) {
   const [showFilters, setShowFilters] = useState(true);
   const [page, setPage] = useState(1);
 
+  function timeRemaining(ticket) {
+    const thread = threads[ticket.id];
+    if (thread?.referral) return 'Paused';
+    if (thread?.resolution) return thread.resolution.status;
+    return formatTime(ticket.minutesLeft);
+  }
+
   function updateFilters(changes) {
     setFilters({ ...filters, ...changes });
     setPage(1);
@@ -24,7 +31,9 @@ function TicketQueue({ title, searchInput, onOpen, threads }) {
     if (filters.priority && ticket.priority !== filters.priority) return false;
     if (assignedOnly && ticket.assignment !== 'You') return false;
     if (filters.assignment && ticket.assignment !== filters.assignment) return false;
-    if (filters.due && threads[ticket.id]?.referral) return false;
+    const thread = threads[ticket.id];
+    const status = thread?.resolution?.status;
+    if (filters.due && (thread?.referral || status === 'Resolved' || status === 'Closed')) return false;
     if (filters.due === 'overdue') return ticket.minutesLeft < 0;
     if (filters.due === 'soon') return ticket.minutesLeft >= 0 && ticket.minutesLeft <= 60;
     if (filters.due === 'later') return ticket.minutesLeft > 60;
@@ -118,7 +127,7 @@ function TicketQueue({ title, searchInput, onOpen, threads }) {
                   <td><strong>{ticket.category}</strong><small>{ticket.reference}</small></td>
                   <td><span className="priority" data-priority={ticket.priority}>{ticket.priority}</span></td>
                   <td className="ticket-assignment">{ticket.assignment}</td>
-                  <td className="ticket-time">{threads[ticket.id]?.referral ? 'Paused' : formatTime(ticket.minutesLeft)}</td>
+                  <td className="ticket-time">{timeRemaining(ticket)}</td>
                 </tr>
               ))}
             </tbody>

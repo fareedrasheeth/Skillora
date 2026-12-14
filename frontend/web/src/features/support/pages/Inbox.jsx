@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { FileText, Search, ShieldCheck } from 'lucide-react';
 import Conversation from '../components/Conversation';
 import ReferralDrawer from '../components/ReferralDrawer';
+import ResolutionDrawer from '../components/ResolutionDrawer';
 import { assignedTickets } from '../sampleConversations';
 import { formatTime } from '../sampleTickets';
 import './Inbox.css';
@@ -11,12 +12,17 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
   const [filter, setFilter] = useState('All');
   const conversation = useRef(null);
   const referralDialog = useRef(null);
+  const resolutionDialog = useRef(null);
   const activity = useRef(null);
 
+  const active = assignedTickets.filter((ticket) => {
+    const status = threads[ticket.id]?.resolution?.status;
+    return status !== 'Resolved' && status !== 'Closed';
+  });
   const groups = {
     All: assignedTickets,
     Unread: assignedTickets.filter((ticket) => !ticket.reply && !threads[ticket.id]?.read),
-    Due: assignedTickets.filter((ticket) => !threads[ticket.id]?.referral && ticket.minutesLeft <= 60),
+    Due: active.filter((ticket) => !threads[ticket.id]?.referral && ticket.minutesLeft <= 60),
   };
 
   const tickets = groups[filter].filter((ticket) => {
@@ -37,6 +43,21 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
     referralDialog.current.showModal();
   }
 
+  function updateResolution(resolution, event) {
+    const history = [...(thread.history ?? []), event];
+    onUpdate(selected.id, { ...thread, resolution, history, read: true });
+    onSelect(selected.id);
+    setFilter('All');
+  }
+
+  function resolveTicket(details) {
+    if (selected.pendingReview || thread.referral || thread.resolution) return;
+    updateResolution(
+      { ...details, status: 'Resolved' },
+      `Resolved · ${details.type} · ${details.followUp} — ${details.summary}`
+    );
+  }
+
   function selectTicket(id) {
     onSelect(id);
     if (filter !== 'Unread') onUpdate(id, { ...threads[id], read: true });
@@ -46,7 +67,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
   function sendReply(reply) {
     const id = selected.id;
     const replies = threads[id]?.replies ?? [];
-    onUpdate(id, { draft: '', read: true, replies: [...replies, reply] });
+    onUpdate(id, { ...thread, draft: '', read: true, replies: [...replies, reply] });
     // Keep the conversation open when the reply removes it from Unread.
     onSelect(id);
     if (filter === 'Unread') setFilter('All');
@@ -57,7 +78,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
       <section className="inbox-list" aria-label="Assigned conversations">
         <header>
           <h1>Inbox</h1>
-          <span className="inbox-badge">{assignedTickets.length} active</span>
+          <span className="inbox-badge">{active.length} active</span>
         </header>
         <label className="inbox-search">
           <Search size={19} />
@@ -88,7 +109,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
               <span className="inbox-summary">
                 <span>{ticket.name} <time>{ticket.time}</time></span>
                 <strong>{ticket.subject}</strong>
-                <small>{ticket.summary}</small>
+                <small>{threads[ticket.id]?.resolution?.status ?? ticket.summary}</small>
               </span>
             </button>
           ))}
@@ -106,21 +127,33 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
               onSend={sendReply}
               onViewReferral={showReferral}
               onViewHistory={() => activity.current.focus()}
+              onUpdateResolution={updateResolution}
             />
           </div>
           <TicketDetails
             ticket={selected}
-            referral={thread.referral}
+            thread={thread}
             onRefer={showReferral}
+            onResolve={() => resolutionDialog.current.showModal()}
             activityRef={activity}
           />
-          <ReferralDrawer
-            key={selected.id}
-            dialogRef={referralDialog}
-            ticket={selected}
-            referral={thread.referral}
-            onSubmit={submitReferral}
-          />
+          {!thread.resolution && (
+            <ReferralDrawer
+              key={`referral-${selected.id}`}
+              dialogRef={referralDialog}
+              ticket={selected}
+              referral={thread.referral}
+              onSubmit={submitReferral}
+            />
+          )}
+          {!thread.resolution && !thread.referral && (
+            <ResolutionDrawer
+              key={`resolution-${selected.id}`}
+              dialogRef={resolutionDialog}
+              ticket={selected}
+              onResolve={resolveTicket}
+            />
+          )}
         </>
       ) : (
         <section className="inbox-empty" role="status">
@@ -132,7 +165,12 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
   );
 }
 
-function TicketDetails({ ticket, referral, onRefer, activityRef }) {
+function TicketDetails({ ticket, thread, onRefer, onResolve, activityRef }) {
+  const { referral, resolution, history = [] } = thread;
+  let timer = `Due in ${formatTime(ticket.minutesLeft)}`;
+  if (referral) timer = 'Paused';
+  if (resolution && resolution.status !== 'Reopened') timer = 'Completed';
+
   return (
     <aside className="inbox-details">
       <h2>Ticket details</h2>
@@ -141,7 +179,7 @@ function TicketDetails({ ticket, referral, onRefer, activityRef }) {
         <dt>Category</dt><dd>{ticket.category}</dd>
         <dt>Priority</dt><dd>{ticket.priority}</dd>
         <dt>First reply</dt><dd>{ticket.firstReply ?? 'Pending'}</dd>
-        <dt>Resolution</dt><dd>{referral ? 'Paused' : `Due in ${formatTime(ticket.minutesLeft)}`}</dd>
+        <dt>Resolution</dt><dd>{timer}</dd>
       </dl>
       <h2>Linked records</h2>
       {ticket.records.map(({ title, detail }) => (
@@ -155,11 +193,12 @@ function TicketDetails({ ticket, referral, onRefer, activityRef }) {
         <p><time>{ticket.claimed}</time> You claimed this ticket</p>
         {ticket.repliedAt && <p><time>{ticket.repliedAt}</time> Replied to {ticket.name}</p>}
         {referral && <p>{referral.id} · Referred to Administration</p>}
+        {history.map((entry, index) => <p key={index}>{entry}</p>)}
       </section>
-      {!referral && (
+      {!referral && !resolution && (
         <div className="inbox-actions">
           <button onClick={onRefer} aria-haspopup="dialog">Refer to Administration</button>
-          <button disabled>Resolve ticket</button>
+          <button onClick={onResolve} aria-haspopup="dialog">Resolve ticket</button>
         </div>
       )}
     </aside>

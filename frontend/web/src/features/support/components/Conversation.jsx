@@ -1,15 +1,16 @@
-import { useEffect, useRef } from 'react';
-import { Clock, Image, Paperclip } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { CircleCheck, Clock, Image, Paperclip } from 'lucide-react';
 
-function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewHistory }) {
+function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewHistory, onUpdateResolution }) {
   const messages = useRef(null);
   const composer = useRef(null);
-  const { draft = '', replies = [], referral } = thread;
+  const { draft = '', replies = [], referral, resolution } = thread;
+  const status = resolution?.status ?? (referral ? 'Referred' : 'In progress');
   const recipient = ticket.role === 'Company' ? ticket.name : ticket.name.split(' ')[0];
 
   useEffect(() => {
     messages.current.scrollTop = messages.current.scrollHeight;
-  }, [replies.length]);
+  }, [replies.length, status]);
 
   function insertText(text) {
     onDraft(draft ? `${draft}\n${text}` : text);
@@ -29,11 +30,7 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewH
           <h2>{ticket.subject}</h2>
           <small>{ticket.id} / {ticket.role} / 16 Dec</small>
         </div>
-        {referral ? (
-          <span className="inbox-badge referred">Referred</span>
-        ) : (
-          <span className="inbox-badge">In progress</span>
-        )}
+        <span className="inbox-badge" data-status={status}>{status}</span>
       </header>
 
       <div className="conversation-messages" ref={messages} role="log" aria-label="Conversation">
@@ -64,8 +61,11 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewH
         ))}
       </div>
 
+      {resolution && (
+        <ResolutionStatus resolution={resolution} onUpdate={onUpdateResolution} onViewHistory={onViewHistory} />
+      )}
       {referral && (
-        <section className="referral-status">
+        <section className="ticket-status">
           <div className="referred" role="status">
             <Clock size={19} />
             <div>
@@ -79,7 +79,7 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewH
           </div>
         </section>
       )}
-      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(referral)}>
+      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(referral || resolution)}>
         <header>
           <label htmlFor="reply">Reply to {recipient}</label>
           <button type="button" onClick={() => insertText(`Hi ${recipient}, thanks for reaching out. I’ll check this and update you here.`)}>
@@ -101,6 +101,50 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewH
         </div>
       </form>
     </>
+  );
+}
+
+function ResolutionStatus({ resolution, onUpdate, onViewHistory }) {
+  const [showReason, setShowReason] = useState(false);
+  const { status, summary, followUp } = resolution;
+
+  function reopen(event) {
+    event.preventDefault();
+    const reason = new FormData(event.currentTarget).get('reason').trim();
+    if (!reason) return;
+    setShowReason(false);
+    onUpdate({ ...resolution, status: 'Reopened' }, `Reopened — ${reason}`);
+  }
+
+  return (
+    <section className="ticket-status">
+      <div className="resolution-summary" role="status">
+        <CircleCheck size={19} />
+        <div>
+          <strong>{status === 'Resolved' ? 'Resolution recorded' : `Ticket ${status.toLowerCase()}`}</strong>
+          <small>{summary}</small>
+          <small>{followUp} · Local preview</small>
+        </div>
+      </div>
+      {showReason ? (
+        <form onSubmit={reopen}>
+          <input name="reason" aria-label="Reason for reopening" placeholder="Reason for reopening" required pattern=".*\S.*" />
+          <div className="inbox-actions">
+            <button type="submit">Reopen ticket</button>
+            <button type="button" onClick={() => setShowReason(false)}>Cancel</button>
+          </div>
+        </form>
+      ) : (
+        <div className="inbox-actions">
+          {status === 'Resolved' && (
+            <button onClick={() => onUpdate({ ...resolution, status: 'Closed' }, 'Closed ticket')}>Close ticket</button>
+          )}
+          {status === 'Reopened' && <button onClick={() => onUpdate(null, 'Resumed work')}>Resume work</button>}
+          {status !== 'Resolved' && <button onClick={onViewHistory}>View history</button>}
+          {status !== 'Reopened' && <button onClick={() => setShowReason(true)}>Reopen with reason</button>}
+        </div>
+      )}
+    </section>
   );
 }
 

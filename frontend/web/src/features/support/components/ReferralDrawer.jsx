@@ -1,5 +1,4 @@
-import { X } from 'lucide-react';
-import './ReferralDrawer.css';
+import TicketDrawer from './TicketDrawer';
 
 const caseTypes = [
   'Warranty and rework',
@@ -10,16 +9,7 @@ const caseTypes = [
 ];
 
 function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
-  function closeDrawer() {
-    dialogRef.current.close();
-  }
-
-  function submitReferral(event) {
-    event.preventDefault();
-    if (referral) return;
-
-    const form = new FormData(event.currentTarget);
-    closeDrawer();
+  function submitReferral(form) {
     onSubmit({
       type: form.get('type'),
       reason: form.get('reason').trim(),
@@ -28,45 +18,31 @@ function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
     });
   }
 
+  const instructions = referral
+    ? 'Awaiting review.'
+    : 'Send only the evidence needed to link or open the case.';
+
   return (
-    <dialog
-      ref={dialogRef}
-      className="referral-drawer"
-      aria-labelledby="referral-title"
-      aria-describedby="referral-context"
+    <TicketDrawer
+      dialogRef={dialogRef}
+      title={referral ? 'Referral details' : 'Refer to Administration'}
+      context={`${ticket.id} / ${ticket.subject}. ${instructions}`}
+      action={referral ? null : 'Submit referral'}
+      onSubmit={submitReferral}
     >
-      <form onSubmit={submitReferral}>
-        <header>
-          <span>Skillora / Support</span>
-          <button type="button" aria-label="Close referral" onClick={closeDrawer}>
-            <X size={20} />
-          </button>
-        </header>
-        <h2 id="referral-title">{referral ? 'Referral details' : 'Refer to Administration'}</h2>
-        <p id="referral-context">
-          {ticket.id} / {ticket.subject}.{' '}
-          {referral ? 'Awaiting review.' : 'Send only the evidence needed to link or open the case.'}
-        </p>
-
-        {referral ? (
-          <dl>
-            <dt>Referral</dt><dd>{referral.id}</dd>
-            <dt>Case type</dt><dd>{referral.type}</dd>
-            <dt>Reason</dt><dd>{referral.reason}</dd>
-            <dt>Existing reference</dt><dd>{referral.reference || 'None provided'}</dd>
-            <dt>Evidence included</dt><dd>{referral.attachment || 'No attachments'}</dd>
-          </dl>
-        ) : (
-          <ReferralFields ticket={ticket} />
-        )}
-
-        <p>The ticket stays open during review. This preview stays in your browser until you refresh.</p>
-        <footer>
-          <button type="button" onClick={closeDrawer}>{referral ? 'Close' : 'Dismiss'}</button>
-          {!referral && <button type="submit">Submit referral</button>}
-        </footer>
-      </form>
-    </dialog>
+      {referral ? (
+        <dl>
+          <dt>Referral</dt><dd>{referral.id}</dd>
+          <dt>Case type</dt><dd>{referral.type}</dd>
+          <dt>Reason</dt><dd>{referral.reason}</dd>
+          <dt>Existing reference</dt><dd>{referral.reference || 'None provided'}</dd>
+          <dt>Evidence included</dt><dd>{referral.attachment || 'No attachments'}</dd>
+        </dl>
+      ) : (
+        <ReferralFields ticket={ticket} />
+      )}
+      <p>The ticket stays open during review. This preview stays in your browser until you refresh.</p>
+    </TicketDrawer>
   );
 }
 

@@ -2,6 +2,7 @@ import { sampleTickets } from './sampleTickets';
 
 const conversations = {
   'SK-2408': {
+    pendingReview: true,
     name: 'Anjali Fernando', role: 'Customer', subject: 'Warranty follow-up',
     summary: 'CA-318 · Leaking drain hose', time: '09:17', claimed: '09:21',
     message: 'The drain hose is leaking again after the repair. Could you check case CA-318 for me?',
@@ -20,6 +21,7 @@ const conversations = {
     ],
   },
   'SK-2405': {
+    pendingReview: true,
     name: 'Nimal Perera', role: 'Professional', subject: 'Verification pending',
     summary: 'VR-708 · Certificate update', time: '09:02', claimed: '09:08',
     message: 'I replaced my certificate yesterday. Can you check if the new copy is with the review team?',
