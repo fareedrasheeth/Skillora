@@ -7,6 +7,7 @@ function FormInput({
   errorMessage,
   keyboardType,
   autoCapitalize,
+  editable = true,
 }) {
   const errorStyle = errorMessage
     ? [styles.input, styles.errorInput]
@@ -22,6 +23,7 @@ function FormInput({
         style={errorStyle}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
+        editable={editable}
       />
       {errorMessage ? (
         <Text style={styles.errorText}>{errorMessage}</Text>

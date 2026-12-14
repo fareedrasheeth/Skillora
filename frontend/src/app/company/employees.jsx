@@ -9,6 +9,7 @@ import EmployeeList from "@/components/company/EmployeeList";
 import InviteEmployeeSheet from "@/components/company/InviteEmployeeSheet";
 import "react-native-get-random-values";
 import { nanoid } from "nanoid";
+import employees from "@/data/employees"
 
 function EmployeeDirectoryScreen() {
   const router = useRouter();
@@ -25,107 +26,6 @@ function EmployeeDirectoryScreen() {
   function onChangeText(text) {
     setSearchQuery(text);
   }
-
-  const employees = [
-    {
-      id: 1,
-      name: "Nimal Perera",
-      team: "Cooling",
-      availability: "From 11:30",
-      variant: "green",
-    },
-    {
-      id: 2,
-      name: "Irfan Khan",
-      team: "Cooling",
-      availability: "Free now",
-      variant: "amber",
-    },
-    {
-      id: 3,
-      name: "Mithila Silva",
-      team: "Installations",
-      availability: "On site",
-      variant: "sky",
-    },
-    {
-      id: 4,
-      name: "Kavini Roy",
-      team: "Site services",
-      availability: "Off shift",
-      variant: "red",
-    },
-    {
-      id: 5,
-      name: "Mohamed Rizwan",
-      team: "Electrical",
-      availability: "Free now",
-      variant: "green",
-    },
-    {
-      id: 6,
-      name: "Kasun Fernando",
-      team: "Plumbing",
-      availability: "On site",
-      variant: "amber",
-    },
-    {
-      id: 7,
-      name: "Ahamed Farhan",
-      team: "Cooling",
-      availability: "From 14:00",
-      variant: "sky",
-    },
-    {
-      id: 8,
-      name: "Tharushi Jayasinghe",
-      team: "Installations",
-      availability: "Off shift",
-      variant: "red",
-    },
-    {
-      id: 9,
-      name: "Suresh Kumar",
-      team: "Electrical",
-      availability: "On site",
-      variant: "green",
-    },
-    {
-      id: 10,
-      name: "Fathima Ayesha",
-      team: "Site services",
-      availability: "Free now",
-      variant: "amber",
-    },
-    {
-      id: 11,
-      name: "Dinesh Raj",
-      team: "Plumbing",
-      availability: "From 13:30",
-      variant: "sky",
-    },
-    {
-      id: 12,
-      name: "Chamod Bandara",
-      team: "Cooling",
-      availability: "Off shift",
-      variant: "red",
-    },
-    {
-      id: 13,
-      name: "Abdul Rahman",
-      team: "Installations",
-      availability: "Free now",
-      variant: "green",
-    },
-    {
-      id: 14,
-      name: "Priya Shankar",
-      team: "Site services",
-      availability: "On site",
-      variant: "amber",
-    },
-  ];
 
   const filteredEmployees = employees.filter((employee) =>
     employee.name.toLowerCase().includes(searchQuery.toLowerCase().trim()),
