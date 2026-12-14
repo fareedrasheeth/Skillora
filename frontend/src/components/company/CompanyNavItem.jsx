@@ -1,6 +1,6 @@
 import { StyleSheet, Text, Pressable } from "react-native";
 
-function CompanyNavItem({ label, icon: Icon, isActive }) {
+function CompanyNavItem({ label, icon: Icon, isActive, onPress }) {
   const activeIcon = isActive
     ? [styles.container, styles.activeContainer]
     : [styles.container];
@@ -8,7 +8,7 @@ function CompanyNavItem({ label, icon: Icon, isActive }) {
     ? [styles.label, styles.activeLabel]
     : [styles.label];
   return (
-    <Pressable style={activeIcon}>
+    <Pressable style={activeIcon} onPress={onPress}>
       <Icon
         size={23}
         color={isActive ? "#254FDF" : "#55617B"}

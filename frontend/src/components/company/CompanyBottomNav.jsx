@@ -7,40 +7,55 @@ import {
   ChartNoAxesCombined,
   Building2,
 } from "lucide-react-native";
+import { useRouter } from "expo-router";
 function CompanyBottomNav({ activeTab }) {
+  const router = useRouter();
   const nav = [
     {
       id: "team",
       label: "Team",
       icon: LayoutGrid,
+      route: "/company/team",
     },
     {
       id: "plan",
       label: "Plan",
       icon: CalendarDays,
+      route: "/company/plan",
     },
     {
       id: "hiring",
       label: "Hiring",
       icon: BriefcaseBusiness,
+      route: null,
     },
     {
       id: "insights",
       label: "Insights",
       icon: ChartNoAxesCombined,
+      route: null,
     },
     {
       id: "more",
       label: "More",
       icon: Building2,
+      route: null,
     },
   ];
+  function handleNavigation(navItem) {
+    if (navItem.id === activeTab || !navItem.route) {
+      return;
+    }
+
+    router.replace(navItem.route);
+  }
   const navIcons = nav.map((navIcon) => (
     <CompanyNavItem
       key={navIcon.id}
       label={navIcon.label}
       icon={navIcon.icon}
       isActive={navIcon.id === activeTab}
+      onPress={() => handleNavigation(navIcon)}
     />
   ));
   return <View style={styles.container}>{navIcons}</View>;

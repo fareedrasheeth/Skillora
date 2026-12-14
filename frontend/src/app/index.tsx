@@ -5,7 +5,7 @@ import { Link } from "expo-router";
 export default function HomeScreen() {
   return (
     <SafeAreaView style={styles.container}>
-      <Link href="/company">
+      <Link href="/company/team">
       Open Company Workspace
       </Link>
     </SafeAreaView>
