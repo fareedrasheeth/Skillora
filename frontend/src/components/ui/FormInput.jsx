@@ -1,5 +1,13 @@
 import { View, Text, TextInput, StyleSheet } from "react-native";
-function FormInput({ value, onChangeText, label, placeholder, errorMessage }) {
+function FormInput({
+  value,
+  onChangeText,
+  label,
+  placeholder,
+  errorMessage,
+  keyboardType,
+  autoCapitalize,
+}) {
   const errorStyle = errorMessage
     ? [styles.input, styles.errorInput]
     : [styles.input];
@@ -12,6 +20,8 @@ function FormInput({ value, onChangeText, label, placeholder, errorMessage }) {
         placeholder={placeholder}
         placeholderTextColor="#55617B"
         style={errorStyle}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
       />
       {errorMessage ? (
         <Text style={styles.errorText}>{errorMessage}</Text>

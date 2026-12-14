@@ -6,14 +6,18 @@ import { useRouter } from "expo-router";
 import SearchBar from "@/components/ui/SearchBar";
 import React from "react";
 import EmployeeList from "@/components/company/EmployeeList";
+import InviteEmployeeSheet from "@/components/company/InviteEmployeeSheet";
+import "react-native-get-random-values";
+import { nanoid } from "nanoid";
 
 function EmployeeDirectoryScreen() {
   const router = useRouter();
+  const [modalVisible, setModalVisible] = React.useState(false);
   function onBack() {
     router.back();
   }
   function onAction() {
-    console.log("onAction");
+    setModalVisible(true);
   }
 
   const [searchQuery, setSearchQuery] = React.useState("");
@@ -126,6 +130,24 @@ function EmployeeDirectoryScreen() {
   const filteredEmployees = employees.filter((employee) =>
     employee.name.toLowerCase().includes(searchQuery.toLowerCase().trim()),
   );
+
+  const [invitations, setInvitations] = React.useState([]);
+  function handleInviteEmployee(employee) {
+    const uniqueId = nanoid();
+    setInvitations((prevSetInvitation) => [
+      ...prevSetInvitation,
+      {
+        id: uniqueId,
+        name: employee.name,
+        email: employee.email,
+        team: employee.team,
+        status: "pending",
+      },
+    ]);
+  }
+  function handleClose() {
+    setModalVisible(false);
+  }
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader
@@ -142,6 +164,11 @@ function EmployeeDirectoryScreen() {
         />
       </View>
       <EmployeeList employees={filteredEmployees} />
+      <InviteEmployeeSheet
+        visible={modalVisible}
+        onClose={handleClose}
+        onInviteEmployee={handleInviteEmployee}
+      />
     </SafeAreaView>
   );
 }
