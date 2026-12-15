@@ -6,7 +6,7 @@ This task list covers only Sundhoos's **Professional Management** frontend work 
 
 The professional client is Android (React Native with JSX and Expo); platform-independent client utilities belong in the shared JavaScript package. A task marked complete below refers only to the existing workspace foundation. The Sundhoos contribution tracker remains **0/8 complete** because none of its professional business deliverables is implemented.
 
-The current worktree also has a registration-form preview with client-side validation, an editable in-memory profile preview, a sample Today dashboard, a searchable sample category catalogue, and in-memory skills/portfolio editing. Because the backend and these API contracts are absent, account creation, profile persistence, and live dashboard/category data are not connected.
+The current worktree also has a registration-form preview with client-side validation, an editable in-memory profile preview, a sample Today dashboard, a searchable sample category catalogue, in-memory skills/portfolio editing, and local document selection/status preview for verification. Because the backend and these API contracts are absent, account creation, profile persistence, document upload/review, and live dashboard/category data are not connected.
 
 ## Sundhoos deliverables
 
@@ -126,10 +126,10 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 | Sundhoos area | Design evidence | Runnable frontend evidence |
 | --- | --- | --- |
-| Professional Android | Profile, skills, verification, schedule, career, training, and support designs | Registration/profile/dashboard/category and skills/portfolio previews are present; account creation, evidence upload, persistence, and live data workflows remain open |
+| Professional Android | Profile, skills, verification, schedule, career, training, and support designs | Registration/profile/dashboard/category, skills/portfolio, and verification form previews are present; account creation, upload/review, persistence, and live data workflows remain open |
 | Shared foundation | Work theme, components, interaction, responsive, and recovery-state references | Workspace shell, shared API/theme utilities, connection hook, and unit tests |
 
-The Sundhoos tracker remains **0/8 complete**. The current previews do not persist data or complete the registration/profile/dashboard/category or skills/portfolio business deliverables.
+The Sundhoos tracker remains **0/8 complete**. The current previews do not persist data or complete the registration/profile/dashboard/category, skills/portfolio, or certificate verification business deliverables.
 
 ## Sundhoos references
 

@@ -74,6 +74,11 @@ export default function ProfessionalProfileScreen() {
           Manage skills & portfolio
         </ActionButton>
       </View>
+      <View style={styles.manageSkills}>
+        <ActionButton href="/professional/verification" secondary>
+          Certificates & verification
+        </ActionButton>
+      </View>
 
       {editing ? (
         <View style={styles.form}>

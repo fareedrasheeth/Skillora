@@ -17,13 +17,23 @@ const initialProfile = {
       evidenceReference: '',
     },
   ],
+  verification: {
+    legalName: 'Nimal Perera',
+    identityDocument: null,
+    tradeCertificate: null,
+    status: 'not_submitted',
+  },
 };
 
 const ProfessionalContext = createContext(null);
 
 export function ProfessionalProvider({ children }) {
   const [profile, setProfile] = useState(initialProfile);
-  const value = useMemo(() => ({ profile, setProfile }), [profile]);
+  const [verification, setVerification] = useState(initialProfile.verification);
+  const value = useMemo(
+    () => ({ profile, setProfile, verification, setVerification }),
+    [profile, verification],
+  );
 
   return (
     <ProfessionalContext.Provider value={value}>
