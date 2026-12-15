@@ -1,0 +1,23 @@
+{
+  "name": "@skillora/android",
+  "version": "1.0.0",
+  "private": true,
+  "main": "index.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "bundle": "expo export --platform android"
+  },
+  "dependencies": {
+    "@expo-google-fonts/dm-sans": "^0.4.2",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "expo": "~58.1.3",
+    "expo-font": "~58.0.12",
+    "expo-system-ui": "58.0.7",
+    "lucide-react-native": "^1.92.0",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "5.11.1",
+    "react-native-svg": "15.16.0"
+  }
+}

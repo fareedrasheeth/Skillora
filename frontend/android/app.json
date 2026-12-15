@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "Skillora",
+    "slug": "skillora",
+    "platforms": ["android"],
+    "userInterfaceStyle": "automatic"
+  }
+}

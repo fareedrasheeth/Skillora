@@ -8,6 +8,8 @@
     "shared"
   ],
   "scripts": {
+    "android": "npm run android --workspace=@skillora/android",
+    "bundle:android": "npm run bundle --workspace=@skillora/android",
     "web": "npm run dev --workspace=@skillora/web",
     "build:web": "npm run build --workspace=@skillora/web"
   }
