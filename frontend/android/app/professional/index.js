@@ -73,6 +73,7 @@ export default function ProfessionalTodayScreen() {
       <View style={styles.actions}>
         <ActionButton href="/professional/jobs">View service requests</ActionButton>
         <ActionButton href="/professional/schedule" secondary>Open schedule</ActionButton>
+        <ActionButton href="/professional/history" secondary>History & earnings</ActionButton>
         <ActionButton href="/professional/categories">Browse service categories</ActionButton>
         <ActionButton href="/professional/register" secondary>Create a professional account</ActionButton>
       </View>
