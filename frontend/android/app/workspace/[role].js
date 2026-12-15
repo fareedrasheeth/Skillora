@@ -1,5 +1,5 @@
 import { useColorScheme, View, Text, StyleSheet, Pressable } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, Redirect, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getTheme } from '@skillora/shared';
 
@@ -29,6 +29,10 @@ export default function WorkspacePreviewScreen() {
     workspace?.theme || 'work',
     systemColorScheme === 'dark' ? 'dark' : 'light',
   );
+
+  if (role === 'professional') {
+    return <Redirect href="/professional" />;
+  }
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.background }]}>

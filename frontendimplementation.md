@@ -6,7 +6,7 @@ This task list covers only Sundhoos's **Professional Management** frontend work 
 
 The professional client is Android (React Native with JSX and Expo); platform-independent client utilities belong in the shared JavaScript package. A task marked complete below refers only to the existing workspace foundation. The Sundhoos contribution tracker remains **0/8 complete** because none of its professional business deliverables is implemented.
 
-The current worktree has Android and shared workspace shells, a professional role preview, shared API/theme utilities, an API health check, and baseline test/build commands. These are foundation work, not completed professional features.
+The current worktree also has a registration-form preview with client-side validation, an editable in-memory profile preview, a sample Today dashboard, and a searchable sample category catalogue. Because the backend and these API contracts are absent, account creation, profile persistence, and live dashboard/category data are not connected.
 
 ## Sundhoos deliverables
 
@@ -126,10 +126,10 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 | Sundhoos area | Design evidence | Runnable frontend evidence |
 | --- | --- | --- |
-| Professional Android | Profile, skills, verification, schedule, career, training, and support designs | Role preview and navigation placeholder; professional workflows remain open |
+| Professional Android | Profile, skills, verification, schedule, career, training, and support designs | Registration/profile/dashboard/category previews are present; account creation and live data workflows remain open |
 | Shared foundation | Work theme, components, interaction, responsive, and recovery-state references | Workspace shell, shared API/theme utilities, connection hook, and unit tests |
 
-The Sundhoos tracker remains **0/8 complete**. The role preview and shared foundation do not complete any of the eight professional business deliverables.
+The Sundhoos tracker remains **0/8 complete**. The current previews do not persist data or complete the registration/profile/dashboard/category business deliverable.
 
 ## Sundhoos references
 

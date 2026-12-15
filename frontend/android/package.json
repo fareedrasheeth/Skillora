@@ -1,6 +1,7 @@
 {
   "name": "@skillora/android",
   "version": "1.0.0",
+  "type": "module",
   "main": "expo-router/entry",
   "dependencies": {
     "@skillora/shared": "*",
@@ -17,7 +18,8 @@
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
-    "bundle": "expo export --platform android"
+    "bundle": "expo export --platform android",
+    "test": "node --test src/features/professional/validation.test.js src/features/professional/categories.test.js"
   },
   "private": true
 }
