@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import SupportLayout from './features/support/components/SupportLayout.jsx';
 import TriageDrawer from './features/support/components/TriageDrawer.jsx';
 import AssignedTicket from './features/support/pages/AssignedTicket.jsx';
+import CompanySupport from './features/support/pages/CompanySupport.jsx';
 import Feedback from './features/support/pages/Feedback.jsx';
 import HelpCentre from './features/support/pages/HelpCentre.jsx';
 import Inbox from './features/support/pages/Inbox.jsx';
@@ -25,12 +26,14 @@ const initialThreads = Object.fromEntries(
 function App() {
   const path = window.location.pathname.replace(/\/+$/, '');
   if (path === '/support/appeal') return <SuspensionAppeal />;
+  if (path === '/company/support') return <CompanySupport />;
 
-  if (path === '/signed-out') {
+  if (path === '/signed-out' || path === '/company/signed-out') {
+    const startPath = path === '/company/signed-out' ? '/company/support' : '/';
     return (
       <main className="support-signed-out">
         <h1>Signed out of Skillora Support</h1>
-        <button onClick={() => window.location.replace('/')}>Start a new demo session</button>
+        <button onClick={() => window.location.replace(startPath)}>Start a new demo session</button>
         <a href="/support/appeal">Appeal a suspension</a>
       </main>
     );

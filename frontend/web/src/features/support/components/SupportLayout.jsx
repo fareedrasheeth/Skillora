@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Bell, BookOpen, ChartNoAxesCombined, ChevronRight, Inbox, Layers, ListChecks,
   MessageSquareText, PanelLeft, Search, Settings, Sparkles, Star, UserRoundCheck,
@@ -9,7 +9,7 @@ import SupportSearch from './SupportSearch';
 import { useSupportPreferences } from '../useSupportPreferences';
 import './SupportLayout.css';
 
-const navigation = [
+const officerNavigation = [
   { label: 'Inbox', icon: Inbox },
   { label: 'All tickets', icon: ListChecks },
   { label: 'Assigned to me', icon: UserRoundCheck },
@@ -22,9 +22,16 @@ const navigation = [
 
 const desktop = window.matchMedia('(min-width: 960px)');
 
+const officerWorkspace = {
+  name: 'Support', navigation: officerNavigation,
+  user: 'Sam Jayasinghe', role: 'Officer', initials: 'SJ',
+};
+
 function SupportLayout({
   children, title, searchData, onSearchResult, onNavigate, notifications, onMarkRead, onOpenTicket, onSignOut,
+  workspace = officerWorkspace, onSearch, searchLabel = 'Search support',
 }) {
+  const { name, navigation, user, role, initials } = workspace;
   const [showMenu, setShowMenu] = useState(desktop.matches);
   const [searchOpen, setSearchOpen] = useState(false);
   const { preferences, draft, setDraft, save, theme } = useSupportPreferences();
@@ -34,10 +41,11 @@ function SupportLayout({
     : notifications.filter((item) => !['message', 'deadline'].includes(item.type));
   const unread = updates.filter((item) => !item.read);
 
-  function openSearch() {
+  const openSearch = useCallback(() => {
     if (!desktop.matches) setShowMenu(false);
+    if (onSearch) return onSearch();
     setSearchOpen(true);
-  }
+  }, [onSearch]);
 
   useEffect(() => {
     function handleResize() {
@@ -62,15 +70,15 @@ function SupportLayout({
 
     window.addEventListener('keydown', handleShortcut, true);
     return () => window.removeEventListener('keydown', handleShortcut, true);
-  }, []);
+  }, [openSearch]);
 
   return (
     <div className="support-layout">
       {showMenu && (
         <aside className="support-sidebar" id="support-menu">
           <div className="support-brand"><Sparkles size={36} />skillora</div>
-          <h2>Support</h2>
-          <nav aria-label="Support">
+          <h2>{name}</h2>
+          <nav aria-label={name}>
             {navigation.map(({ label, icon: Icon }) => (
               <button
                 key={label}
@@ -95,8 +103,8 @@ function SupportLayout({
             <Settings size={19} /> Preferences
           </button>
           <div className="officer-profile">
-            <span className="officer-avatar">SJ</span>
-            <div>Sam Jayasinghe<small>Officer</small></div>
+            <span className="officer-avatar">{initials}</span>
+            <div>{user}<small>{role}</small></div>
           </div>
         </aside>
       )}
@@ -106,17 +114,17 @@ function SupportLayout({
           <button aria-label="Toggle navigation" aria-expanded={showMenu} onClick={() => setShowMenu(!showMenu)}>
             <PanelLeft size={20} />
           </button>
-          <span>Support</span>
+          <span>{name}</span>
           <ChevronRight size={16} />
           <strong>{title}</strong>
           <button
             className="workspace-search"
             onClick={openSearch}
-            aria-label="Search support"
-            aria-haspopup="dialog"
+            aria-label={searchLabel}
+            aria-haspopup={onSearch ? undefined : 'dialog'}
             aria-keyshortcuts="Control+k Meta+k"
           >
-            <Search size={20} /><span>Search support</span><kbd>Ctrl K</kbd>
+            <Search size={20} /><span>{searchLabel}</span><kbd>Ctrl K</kbd>
           </button>
           <button
             className="notification-bell"
@@ -130,7 +138,7 @@ function SupportLayout({
             <Bell size={20} />
             {unread.length > 0 && <span>{unread.length}</span>}
           </button>
-          <span className="officer-avatar">SJ</span>
+          <span className="officer-avatar">{initials}</span>
         </header>
         {children}
         {searchOpen && (

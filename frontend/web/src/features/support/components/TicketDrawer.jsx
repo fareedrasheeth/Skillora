@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { X } from 'lucide-react';
 import './TicketDrawer.css';
 
-function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, keepOpen, onClose, closedBy }) {
+function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, keepOpen, onClose, closedBy, workspace = 'Support' }) {
   const id = useId();
 
   function closeDrawer() {
@@ -29,7 +29,7 @@ function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, d
     >
       <form onSubmit={submit}>
         <header>
-          <span>Skillora / Support</span>
+          <span>Skillora / {workspace}</span>
           <button type="button" aria-label="Close drawer" onClick={closeDrawer}>
             <X size={20} />
           </button>
