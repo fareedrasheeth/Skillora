@@ -74,7 +74,7 @@ function TicketQueue({ title, searchInput, onOpen, threads }) {
             onChange={(event) => updateFilters({ search: event.target.value })}
           />
         </label>
-        <div id="queue-filters" hidden={!showFilters}>
+        <div className="queue-filters" id="queue-filters" hidden={!showFilters}>
           <select aria-label="Priority" value={filters.priority}
             onChange={(event) => updateFilters({ priority: event.target.value })}>
             <option value="">Priority</option>

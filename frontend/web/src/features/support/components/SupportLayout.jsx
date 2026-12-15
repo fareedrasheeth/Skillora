@@ -20,6 +20,7 @@ const desktop = window.matchMedia('(min-width: 960px)');
 
 function SupportLayout({ children, title, searchInput, onNavigate }) {
   const [showMenu, setShowMenu] = useState(desktop.matches);
+  const searchLabel = title === 'Help centre' ? 'Search content' : 'Search tickets';
 
   useEffect(() => {
     function handleResize() {
@@ -88,10 +89,10 @@ function SupportLayout({ children, title, searchInput, onNavigate }) {
               if (!desktop.matches) setShowMenu(false);
               searchInput.current.focus();
             }}
-            aria-label="Search tickets"
+            aria-label={searchLabel}
             aria-keyshortcuts="Control+k Meta+k"
           >
-            <Search size={20} /><span>Search tickets</span><kbd>Ctrl K</kbd>
+            <Search size={20} /><span>{searchLabel}</span><kbd>Ctrl K</kbd>
           </button>
           <button disabled aria-label="Notifications"><Bell size={20} /></button>
           <span className="officer-avatar">SJ</span>
