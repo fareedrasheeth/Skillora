@@ -16,6 +16,8 @@ import {
 } from "@expo-google-fonts/dm-sans";
 
 import { CustomerThemeProvider } from "@/context/CustomerThemeContext";
+import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
+import { CustomerToastProvider } from "@/context/CustomerToastContext";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -40,7 +42,11 @@ export default function RootLayout() {
 
   return (
     <CustomerThemeProvider>
-      <Stack screenOptions={{ headerShown: false }} />
+      <CustomerAuthProvider>
+        <CustomerToastProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </CustomerToastProvider>
+      </CustomerAuthProvider>
     </CustomerThemeProvider>
   );
 }

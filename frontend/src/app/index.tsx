@@ -1,11 +1,20 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Moon, Sparkles, Sun } from "lucide-react-native";
+import { ArrowRight, Moon, RefreshCw, Sparkles, Sun } from "lucide-react-native";
+import { useRouter } from "expo-router";
 import CustomerScreenLayout from "@/layouts/CustomerScreenLayout";
+import { CustomerButton, StatusBadge } from "@/components/customer";
+import {
+  CUSTOMER_AUTH_ROUTES,
+  CUSTOMER_TAB_ROUTES,
+} from "@/navigation/customerRoutes";
 import { useCustomerTheme } from "@/hooks/useCustomerTheme";
+import { useApiConnection } from "@/hooks/useApiConnection";
+import { useCustomerToast } from "@/context/CustomerToastContext";
 import { getTouchHitSlop } from "@/constants/customerTheme";
 
 export default function HomeScreen() {
+  const router = useRouter();
   const {
     colors,
     typography,
@@ -16,11 +25,30 @@ export default function HomeScreen() {
     mode,
     toggleTheme,
   } = useCustomerTheme();
+  const { status, isChecking, baseUrl, retry } = useApiConnection();
+  const { showToast } = useCustomerToast();
 
   const ThemeIcon = isDark ? Sun : Moon;
 
+  const statusConfig =
+    status === "up"
+      ? { label: "API connected", tone: "good" }
+      : status === "down"
+        ? { label: "API offline", tone: "bad" }
+        : status === "checking"
+          ? { label: "Checking API...", tone: "warn" }
+          : { label: "API not checked", tone: "neutral" };
+
+  async function handleCheckApi() {
+    const ok = await retry();
+    showToast(
+      ok ? "Connected to Skillora API" : "API unreachable — preview mode active",
+      { tone: ok ? "success" : "info" }
+    );
+  }
+
   return (
-    <CustomerScreenLayout>
+    <CustomerScreenLayout scrollable>
       <View style={[styles.headerRow, { paddingTop: spacing.lg }]}>
         <View
           style={[
@@ -66,7 +94,12 @@ export default function HomeScreen() {
         </Pressable>
       </View>
 
-      <View style={[styles.main, { gap: spacing.sectionSm }]}>
+      <View
+        style={[
+          styles.main,
+          { gap: spacing.sectionSm, paddingVertical: spacing.sectionLg },
+        ]}
+      >
         <View style={{ gap: spacing.sm }}>
           <Text
             style={[
@@ -74,7 +107,7 @@ export default function HomeScreen() {
               { color: colors.ink, includeFontPadding: false },
             ]}
           >
-            Skillora
+            Skillora Customer
           </Text>
           <Text
             style={[
@@ -82,8 +115,8 @@ export default function HomeScreen() {
               { color: colors.sub, includeFontPadding: false },
             ]}
           >
-            Customer Android workspace initialized with Skillora 03 Experience
-            tokens, 390 × 844 baseline, and 20 dp side margins.
+            Core frontend infrastructure, 5-tab navigation shell, and reusable
+            Customer UI components are ready.
           </Text>
         </View>
 
@@ -99,52 +132,47 @@ export default function HomeScreen() {
             },
           ]}
         >
+          <View style={styles.apiRow}>
+            <Text
+              style={[
+                typography.title,
+                { color: colors.ink, includeFontPadding: false },
+              ]}
+            >
+              Backend Connection
+            </Text>
+            <StatusBadge label={statusConfig.label} tone={statusConfig.tone} />
+          </View>
+
           <Text
             style={[
-              typography.title,
-              { color: colors.ink, includeFontPadding: false },
+              typography.meta,
+              { color: colors.sub, includeFontPadding: false },
             ]}
           >
-            Active Palette
+            {baseUrl}
           </Text>
 
-          <View style={[styles.swatchRow, { gap: spacing.sm }]}>
-            <View
-              style={[
-                styles.swatch,
-                { backgroundColor: colors.accent, borderRadius: radii.control },
-              ]}
-            >
-              <Text style={[typography.meta, { color: colors.on }]}>
-                Violet
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.swatch,
-                { backgroundColor: colors.pop, borderRadius: radii.control },
-              ]}
-            >
-              <Text style={[typography.meta, { color: "#1C1933" }]}>
-                Coral
-              </Text>
-            </View>
-            <View
-              style={[
-                styles.swatch,
-                {
-                  backgroundColor: colors.soft,
-                  borderRadius: radii.control,
-                  borderWidth: 1,
-                  borderColor: colors.line,
-                },
-              ]}
-            >
-              <Text style={[typography.meta, { color: colors.ink }]}>
-                Surface
-              </Text>
-            </View>
-          </View>
+          <CustomerButton
+            title="Check API health"
+            variant="secondary"
+            loading={isChecking}
+            leftIcon={RefreshCw}
+            onPress={handleCheckApi}
+          />
+        </View>
+
+        <View style={{ gap: spacing.md }}>
+          <CustomerButton
+            title="Open Customer 5-Tab Shell"
+            rightIcon={ArrowRight}
+            onPress={() => router.push(CUSTOMER_TAB_ROUTES.home)}
+          />
+          <CustomerButton
+            title="Open Auth Stack Shell"
+            variant="tinted"
+            onPress={() => router.push(CUSTOMER_AUTH_ROUTES.welcome)}
+          />
         </View>
       </View>
     </CustomerScreenLayout>
@@ -173,13 +201,10 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
   },
-  swatchRow: {
+  apiRow: {
     flexDirection: "row",
-  },
-  swatch: {
-    flex: 1,
-    height: 48,
     alignItems: "center",
-    justifyContent: "center",
+    justifyContent: "space-between",
+    gap: 8,
   },
 });

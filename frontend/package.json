@@ -47,7 +47,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test shared/src/theme.test.mjs"
+    "test": "node --test shared/src/theme.test.mjs shared/src/infrastructure.test.mjs"
   },
   "private": true
 }
