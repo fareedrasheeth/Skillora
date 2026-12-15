@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateProfessionalRegistration } from './validation.js';
+import {
+  createRegistrationPreviewProfile,
+  validateProfessionalRegistration,
+} from './validation.js';
 
 const validRegistration = {
   fullName: 'Nimal Perera',
@@ -41,4 +44,23 @@ test('reports invalid email, phone, and short password fields', () => {
     phone: 'Enter a valid phone number.',
     password: 'Use at least 8 characters.',
   });
+});
+
+test('registration preview creates an in-session profile without retaining a password', () => {
+  const result = createRegistrationPreviewProfile({
+    ...validRegistration,
+    fullName: '  Nimal Perera  ',
+    email: ' nimal@example.com ',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.profile.fullName, 'Nimal Perera');
+  assert.equal(result.profile.email, 'nimal@example.com');
+  assert.equal(result.profile.skills.length, 0);
+  assert.equal(result.profile.serviceCategory, '');
+  assert.equal(Object.prototype.hasOwnProperty.call(result.profile, 'password'), false);
+  assert.deepEqual(createRegistrationPreviewProfile({
+    ...validRegistration,
+    email: 'invalid',
+  }).ok, false);
 });

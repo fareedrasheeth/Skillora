@@ -23,7 +23,11 @@ const labels = {
 
 export default function ProfessionalProfileScreen() {
   const theme = useProfessionalTheme();
-  const { profile, setProfile } = useProfessionalProfile();
+  const {
+    profile,
+    setProfile,
+    registrationPreviewComplete,
+  } = useProfessionalProfile();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
   const [message, setMessage] = useState('');
@@ -53,7 +57,9 @@ export default function ProfessionalProfileScreen() {
         subtitle="Review the profile information shown to customers."
       />
       <PreviewNotice>
-        Example profile for preview only. This is not a signed-in account and profile changes are not persisted.
+        {registrationPreviewComplete
+          ? 'Registration details were validated and applied to this in-session profile preview. No account was created and nothing was sent to a server.'
+          : 'Example profile for preview only. This is not a signed-in account and profile changes are not persisted.'}
       </PreviewNotice>
 
       <Surface style={styles.identity}>
@@ -65,8 +71,19 @@ export default function ProfessionalProfileScreen() {
         <View style={styles.identityCopy}>
           <Text style={[styles.name, { color: theme.text }]}>{profile.fullName}</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>{profile.trade}</Text>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>{profile.location}</Text>
+          <Text style={[styles.detail, { color: theme.textMuted }]}>
+            {profile.location || 'Service area not added'}
+          </Text>
         </View>
+      </Surface>
+      <Surface style={styles.categoryCard}>
+        <View style={styles.categoryCopy}>
+          <Text style={[styles.categoryLabel, { color: theme.textMuted }]}>Primary service category</Text>
+          <Text style={[styles.categoryName, { color: theme.text }]}>
+            {profile.serviceCategory || 'Not selected'}
+          </Text>
+        </View>
+        <ActionButton href="/professional/categories" secondary>Browse</ActionButton>
       </Surface>
 
       <View style={styles.manageSkills}>
@@ -139,7 +156,7 @@ export default function ProfessionalProfileScreen() {
 
       <View style={styles.stats}>
         <Surface style={styles.stat}>
-          <Text style={[styles.statValue, { color: theme.text }]}>{profile.experience}</Text>
+          <Text style={[styles.statValue, { color: theme.text }]}>{profile.experience || 'Not added'}</Text>
           <Text style={[styles.statLabel, { color: theme.textMuted }]}>Experience</Text>
         </Surface>
         <Surface style={styles.stat}>
@@ -173,6 +190,25 @@ const styles = StyleSheet.create({
   identityCopy: {
     flex: 1,
     gap: 4,
+  },
+  categoryCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 14,
+  },
+  categoryCopy: {
+    flex: 1,
+    gap: 5,
+  },
+  categoryLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  categoryName: {
+    fontSize: 14,
+    fontWeight: '800',
   },
   name: {
     fontSize: 17,

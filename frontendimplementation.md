@@ -52,11 +52,11 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 ### C. Professional account and profile
 
-- [ ] **FE-018 — Build professional registration.** Collect registration details and show validation and submission outcomes.
+- [x] **FE-018 — Build professional registration preview.** Collect registration details, validate them, and hand the sanitized form into the session-local profile without retaining the password.
 - [ ] **FE-019 — Build sign-in and recovery.** Support sign-in, password recovery, and expired/invalid credential states.
-- [ ] **FE-020 — Build profile setup and editing.** View and update professional details with save, cancel, and error states.
-- [ ] **FE-021 — Build the Today dashboard.** Show professional summary and relevant next actions.
-- [ ] **FE-022 — Add service-category browsing.** Let professionals view and manage categories relevant to their work.
+- [x] **FE-020 — Build profile setup and editing preview.** View and update profile details with session-local save, cancel, and validation states.
+- [x] **FE-021 — Build the Today dashboard preview.** Show the current profile name, sample schedule/request summary, and relevant preview navigation.
+- [x] **FE-022 — Add service-category browsing preview.** Search categories and select a primary category into the session-local profile.
 
 ### D. Skills, portfolio, and verification
 
@@ -115,7 +115,7 @@ The following describes what is runnable in the current client, not completion o
 
 | Area | Preview coverage | Remaining frontend integration/acceptance |
 | --- | --- | --- |
-| Account and profile | Registration, sign-in/recovery forms, editable profile, dashboard and category browsing | Authentication/session protection, persisted account/profile data and server errors |
+| Account and profile | Validated registration flows into an in-session profile; profile edits and category selection update that profile; dashboard reflects the current profile and sample bookings | Authentication/session protection, persisted account/profile/category data, server errors, and live dashboard data |
 | Skills and verification | In-session skills/portfolio, device file selection, verification status states | Upload progress/retry and live submission/review status |
 | Requests, quotes and work | Sample requests, itemised quote preparation, work-order details, local messages and completion evidence selection | Live request/quote outcomes, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability and booking edits, sample history/ratings/earnings | Booking API conflicts, durable work records and live earnings/reviews |

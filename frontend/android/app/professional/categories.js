@@ -8,6 +8,7 @@ import {
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
+import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
   professionalCategories,
   searchProfessionalCategories,
@@ -15,9 +16,9 @@ import {
 
 export default function ProfessionalCategoriesScreen() {
   const theme = useProfessionalTheme();
+  const { profile, setProfile } = useProfessionalProfile();
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState(null);
-  const selectedCategory = professionalCategories.find((category) => category.id === selectedId);
+  const [selectionMessage, setSelectionMessage] = useState('');
   const filteredCategories = useMemo(() => {
     return searchProfessionalCategories(professionalCategories, query);
   }, [query]);
@@ -55,13 +56,16 @@ export default function ProfessionalCategoriesScreen() {
 
       <View style={styles.list}>
         {filteredCategories.map((category) => {
-          const isSelected = selectedId === category.id;
+          const isSelected = profile.serviceCategory === category.name;
           return (
             <Pressable
               key={category.id}
               accessibilityRole="button"
               accessibilityState={{ selected: isSelected }}
-              onPress={() => setSelectedId(isSelected ? null : category.id)}
+              onPress={() => {
+                setProfile((current) => ({ ...current, serviceCategory: category.name }));
+                setSelectionMessage(`${category.name} is selected in this preview profile. It was not saved to a server.`);
+              }}
             >
               <Surface style={[
                 styles.categoryCard,
@@ -96,9 +100,9 @@ export default function ProfessionalCategoriesScreen() {
         </Surface>
       ) : null}
 
-      {selectedCategory ? (
+      {selectionMessage ? (
         <Text accessibilityLiveRegion="polite" style={[styles.selectionMessage, { color: theme.primary }]}>
-          Preview selection: {selectedCategory.name}. This has not been saved to your profile.
+          {selectionMessage}
         </Text>
       ) : null}
 

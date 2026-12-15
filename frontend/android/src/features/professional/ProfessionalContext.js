@@ -44,6 +44,7 @@ export function ProfessionalProvider({ children }) {
   const [workOrders, setWorkOrders] = useState(initialWorkOrders);
   const [notifications, setNotifications] = useState(initialProfessionalNotifications);
   const [applications, setApplications] = useState([]);
+  const [registrationPreviewComplete, setRegistrationPreviewComplete] = useState(false);
   const value = useMemo(
     () => ({
       profile,
@@ -66,6 +67,8 @@ export function ProfessionalProvider({ children }) {
       setNotifications,
       applications,
       setApplications,
+      registrationPreviewComplete,
+      setRegistrationPreviewComplete,
     }),
     [
       profile,
@@ -78,6 +81,7 @@ export function ProfessionalProvider({ children }) {
       workOrders,
       notifications,
       applications,
+      registrationPreviewComplete,
     ],
   );
 

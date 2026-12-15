@@ -27,3 +27,33 @@ export function validateProfessionalRegistration(values) {
 
   return errors;
 }
+
+export function createRegistrationPreviewProfile(values) {
+  const errors = validateProfessionalRegistration(values);
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  const fullName = values.fullName.trim();
+  return {
+    ok: true,
+    profile: {
+      fullName,
+      email: values.email.trim(),
+      phone: values.phone.trim(),
+      trade: values.trade.trim(),
+      location: '',
+      experience: '',
+      serviceCategory: '',
+      skills: [],
+      skillIds: [],
+      portfolioSamples: [],
+      verification: {
+        legalName: fullName,
+        identityDocument: null,
+        tradeCertificate: null,
+        status: 'not_submitted',
+      },
+    },
+  };
+}

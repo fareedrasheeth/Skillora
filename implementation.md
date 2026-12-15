@@ -41,7 +41,7 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 
 | # | Planned deliverable | Repository status |
 | --- | --- | --- |
-| 1 | Professional registration, profiles, dashboard, and service-category browsing | Local previews present; live account/profile integration not implemented |
+| 1 | Professional registration, profiles, dashboard, and service-category browsing | Registration-to-profile and category-to-profile local preview flow present; live account/profile/category integration not implemented |
 | 2 | Skills and portfolio management | In-session preview present; persistent records not implemented |
 | 3 | Certificate uploads, professional verification submissions, and status views | Local file-selection/status preview present; upload and administrative review handoff not implemented |
 | 4 | Itemised quotations for service requests | Quote-preparation preview present; delivery/outcome integration not implemented |

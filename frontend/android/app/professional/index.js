@@ -12,10 +12,19 @@ import { useProfessionalProfile } from '../../src/features/professional/Professi
 
 export default function ProfessionalTodayScreen() {
   const theme = useProfessionalTheme();
-  const { profile, scheduleEvents } = useProfessionalProfile();
+  const {
+    profile,
+    scheduleEvents,
+    serviceRequests,
+    registrationPreviewComplete,
+  } = useProfessionalProfile();
   const todayEvents = scheduleEvents
     .filter((event) => event.day === 'wed')
     .sort((left, right) => left.start.localeCompare(right.start));
+  const nextBooking = todayEvents.find((event) => (
+    event.kind === 'booking' && event.status !== 'declined' && event.status !== 'cancelled'
+  ));
+  const openRequestCount = serviceRequests.filter((request) => !request.quote).length;
 
   return (
     <Screen contentStyle={styles.content} footer={<ProfessionalTabs active="today" />}>
@@ -25,14 +34,33 @@ export default function ProfessionalTodayScreen() {
       </View>
       <ScreenTitle title="Today" subtitle={`Welcome, ${profile.fullName}`} />
       <PreviewNotice>
-        Example dashboard content only. You are not signed in, and these sample visits and requests are not live data.
+        {registrationPreviewComplete
+          ? 'Your registration details are active in this local profile preview only. No account or authenticated session exists; visits and requests are sample data.'
+          : 'Example dashboard content only. You are not signed in, and these sample visits and requests are not live data.'}
       </PreviewNotice>
 
       <Surface style={[styles.nextVisit, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-        <Text style={[styles.cardEyebrow, { color: theme.onPrimary }]}>NEXT VISIT  ·  10:00–11:30</Text>
-        <Text style={[styles.visitTitle, { color: theme.onPrimary }]}>AC repair</Text>
-        <Text style={[styles.visitDetail, { color: theme.onPrimary }]}>Anjali Fernando  ·  Nugegoda</Text>
-        <Text style={[styles.cardLink, { color: theme.onPrimary }]}>Work order preview</Text>
+        <Text style={[styles.cardEyebrow, { color: theme.onPrimary }]}>
+          {nextBooking ? `NEXT VISIT  ·  ${nextBooking.start}–${nextBooking.end}` : 'NEXT VISIT'}
+        </Text>
+        <Text style={[styles.visitTitle, { color: theme.onPrimary }]}>
+          {nextBooking?.title || 'No visits scheduled'}
+        </Text>
+        <Text style={[styles.visitDetail, { color: theme.onPrimary }]}>
+          {nextBooking
+            ? `${nextBooking.customer}  ·  ${nextBooking.location}`
+            : 'Your schedule is clear for this sample day.'}
+        </Text>
+        {nextBooking ? (
+          <View style={styles.cardAction}>
+            <ActionButton
+              href={{ pathname: '/professional/booking/[id]', params: { id: nextBooking.id } }}
+              secondary
+            >
+              Open booking preview
+            </ActionButton>
+          </View>
+        ) : null}
       </Surface>
 
       <View style={styles.sectionHeading}>
@@ -64,7 +92,9 @@ export default function ProfessionalTodayScreen() {
 
       <Surface style={styles.requestsCard}>
         <View style={styles.requestCopy}>
-          <Text style={[styles.scheduleTitle, { color: theme.text }]}>3 quote requests</Text>
+          <Text style={[styles.scheduleTitle, { color: theme.text }]}>
+            {openRequestCount} quote requests
+          </Text>
           <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>Sample request summary</Text>
         </View>
         <Text accessibilityElementsHidden style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
@@ -79,7 +109,12 @@ export default function ProfessionalTodayScreen() {
         <ActionButton href="/professional/work-orders" secondary>View work orders</ActionButton>
         <ActionButton href="/professional/notifications" secondary>Notifications</ActionButton>
         <ActionButton href="/professional/categories">Browse service categories</ActionButton>
-        <ActionButton href="/professional/register" secondary>Create a professional account</ActionButton>
+        <ActionButton
+          href={registrationPreviewComplete ? '/professional/profile' : '/professional/register'}
+          secondary
+        >
+          {registrationPreviewComplete ? 'Review profile preview' : 'Create a professional account'}
+        </ActionButton>
         <ActionButton href="/professional/sign-in" secondary>Sign in</ActionButton>
       </View>
     </Screen>
@@ -124,10 +159,8 @@ const styles = StyleSheet.create({
   visitDetail: {
     fontSize: 14,
   },
-  cardLink: {
-    marginTop: 12,
-    fontSize: 13,
-    fontWeight: '700',
+  cardAction: {
+    marginTop: 7,
   },
   sectionHeading: {
     flexDirection: 'row',

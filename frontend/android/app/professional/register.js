@@ -5,9 +5,10 @@ import {
   Text,
   View,
 } from 'react-native';
-import { Link } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { ActionButton, PreviewNotice, Screen, ScreenTitle, TextField, useProfessionalTheme } from '../../src/features/professional/components.js';
-import { validateProfessionalRegistration } from '../../src/features/professional/validation.js';
+import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
+import { createRegistrationPreviewProfile } from '../../src/features/professional/validation.js';
 
 const emptyForm = {
   fullName: '',
@@ -19,6 +20,12 @@ const emptyForm = {
 
 export default function ProfessionalRegistrationScreen() {
   const theme = useProfessionalTheme();
+  const router = useRouter();
+  const {
+    setProfile,
+    setVerification,
+    setRegistrationPreviewComplete,
+  } = useProfessionalProfile();
   const [form, setForm] = useState(emptyForm);
   const [fieldErrors, setFieldErrors] = useState({});
   const [submissionMessage, setSubmissionMessage] = useState('');
@@ -30,17 +37,18 @@ export default function ProfessionalRegistrationScreen() {
   }
 
   function handleSubmit() {
-    const errors = validateProfessionalRegistration(form);
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    const result = createRegistrationPreviewProfile(form);
+    if (!result.ok) {
+      setFieldErrors(result.errors);
       setSubmissionMessage('');
       return;
     }
 
-    setForm((current) => ({ ...current, password: '' }));
-    setSubmissionMessage(
-      'Account creation is not connected yet. Your details have not been submitted.',
-    );
+    setProfile(result.profile);
+    setVerification(result.profile.verification);
+    setRegistrationPreviewComplete(true);
+    setForm(emptyForm);
+    router.replace('/professional/profile');
   }
 
   return (
@@ -109,7 +117,7 @@ export default function ProfessionalRegistrationScreen() {
             {submissionMessage}
           </Text>
         ) : null}
-        <ActionButton onPress={handleSubmit}>Continue</ActionButton>
+        <ActionButton onPress={handleSubmit}>Continue to profile setup</ActionButton>
         <Link href="/professional/sign-in" asChild>
           <Pressable accessibilityRole="button" style={styles.signInLink}>
             <Text style={[styles.backText, { color: theme.primary }]}>Already have an account? Sign in</Text>
