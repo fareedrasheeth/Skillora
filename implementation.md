@@ -42,7 +42,7 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 | # | Planned deliverable | Repository status |
 | --- | --- | --- |
 | 1 | Professional registration, profiles, dashboard, and service-category browsing | Registration-to-profile and category-to-profile local preview flow present; live account/profile/category integration not implemented |
-| 2 | Skills and portfolio management | In-session preview present; persistent records not implemented |
+| 2 | Skills and portfolio management | In-session preview supports skill and work-sample add/edit/remove, duplicate checks, secure evidence links, and validated local PDF/JPG/PNG selection; persistent records and server uploads are not implemented |
 | 3 | Certificate uploads, professional verification submissions, and status views | Local file-selection/status preview present; upload and administrative review handoff not implemented |
 | 4 | Itemised quotations for service requests | Quote-preparation preview present; delivery/outcome integration not implemented |
 | 5 | Availability, calendar, booking management, and scheduling | In-session preview present; booking-service handoff/persistence not implemented |
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 39 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
+| Frontend verification | 42 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |

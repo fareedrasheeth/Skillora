@@ -60,8 +60,8 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 ### D. Skills, portfolio, and verification
 
-- [ ] **FE-023 — Manage skills.** Add, edit, and remove recorded skills and show save outcomes.
-- [ ] **FE-024 — Manage portfolio entries.** Create and edit portfolio items with supporting work evidence.
+- [x] **FE-023 — Manage skills preview.** Add, edit, and remove skills; validate duplicates and show draft/session-only save outcomes.
+- [x] **FE-024 — Manage portfolio preview.** Create, edit, and remove work samples with descriptions, secure evidence links, or validated local PDF/JPG/PNG evidence files.
 - [ ] **FE-025 — Upload certificates and documents.** Select and submit verification files with progress, validation, and retry states.
 - [ ] **FE-026 — Show verification status.** Display pending, correction-requested, approved, and rejected outcomes with next steps.
 
@@ -116,7 +116,7 @@ The following describes what is runnable in the current client, not completion o
 | Area | Preview coverage | Remaining frontend integration/acceptance |
 | --- | --- | --- |
 | Account and profile | Validated registration flows into an in-session profile; profile edits and category selection update that profile; dashboard reflects the current profile and sample bookings | Authentication/session protection, persisted account/profile/category data, server errors, and live dashboard data |
-| Skills and verification | In-session skills/portfolio, device file selection, verification status states | Upload progress/retry and live submission/review status |
+| Skills and verification | In-session skill and work-sample management; validated device evidence selection; verification status states | Durable skill/profile saving, evidence upload progress/retry, and live submission/review status |
 | Requests, quotes and work | Sample requests, itemised quote preparation, work-order details, local messages and completion evidence selection | Live request/quote outcomes, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability and booking edits, sample history/ratings/earnings | Booking API conflicts, durable work records and live earnings/reviews |
 | Career | Sample vacancies, skill comparison, training states, and a qualification-gated application preview | Live employer/vacancy eligibility, application submission and recommendation/catalogue APIs |

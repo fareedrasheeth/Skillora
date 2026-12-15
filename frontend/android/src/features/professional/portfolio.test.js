@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  MAX_PORTFOLIO_EVIDENCE_FILE_SIZE,
   removeSkill,
   upsertSkill,
+  validatePortfolioEvidence,
   validatePortfolioSample,
   validateSkillName,
 } from './portfolio.js';
@@ -46,4 +48,39 @@ test('portfolio samples require a title and description and allow only HTTPS evi
     description: 'Example work.',
     evidenceReference: 'https://example.com/work',
   }), {});
+  assert.equal(validatePortfolioSample({
+    title: 'Repair',
+    description: 'Example work.',
+    evidenceFile: {
+      name: 'repair.exe',
+      mimeType: 'application/octet-stream',
+      uri: 'file:///repair.exe',
+    },
+  }).evidenceFile, 'Choose a PDF, JPG, or PNG file.');
+});
+
+test('portfolio evidence accepts PDF, JPG, and PNG files within the size limit', () => {
+  for (const asset of [
+    { name: 'repair.pdf', mimeType: 'application/pdf', size: 1024, uri: 'file:///repair.pdf' },
+    { name: 'repair.jpg', mimeType: 'image/jpeg', size: 1024, uri: 'file:///repair.jpg' },
+    { name: 'repair.png', mimeType: 'image/png', size: MAX_PORTFOLIO_EVIDENCE_FILE_SIZE, uri: 'file:///repair.png' },
+    { name: 'repair.pdf', mimeType: '', size: 1024, uri: 'file:///repair.pdf' },
+  ]) {
+    assert.equal(validatePortfolioEvidence(asset), '');
+  }
+});
+
+test('portfolio evidence rejects unsupported types, missing file references, and oversized files', () => {
+  assert.equal(validatePortfolioEvidence(null), 'Choose a PDF, JPG, or PNG file.');
+  assert.equal(validatePortfolioEvidence({
+    name: 'repair.exe',
+    mimeType: 'application/octet-stream',
+    uri: 'file:///repair.exe',
+  }), 'Choose a PDF, JPG, or PNG file.');
+  assert.equal(validatePortfolioEvidence({
+    name: 'repair.pdf',
+    mimeType: 'application/pdf',
+    size: MAX_PORTFOLIO_EVIDENCE_FILE_SIZE + 1,
+    uri: 'file:///repair.pdf',
+  }), 'Choose a file smaller than 10 MB.');
 });
