@@ -48,7 +48,7 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 | 5 | Availability, calendar, booking management, and scheduling | Session preview supports working-hour updates, calendar view, booking actions, and availability/overlap conflict checks; booking-service integration and persistence not implemented |
 | 6 | Completed-job history, ratings, and earnings | Session preview includes expandable completed-job details, validated rating summaries, daily earnings, and empty states; live work/review/earnings data not implemented |
 | 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Session preview filters vacancies by recorded skills, explains gaps, shows reviewed sample training and eligibility-gated application preparation; live recommendation/catalogue integration not implemented |
-| 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Local support preview and feature tests present; live support and end-to-end acceptance not implemented |
+| 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Help Centre, session-local tickets/replies/feedback, safe booking-reference context, and cross-feature preview journey tests are verified; live support and end-to-end service acceptance are not implemented |
 
 The planned handoffs are:
 
@@ -70,7 +70,7 @@ The repository includes documentation and design material, including:
 - Support screen inventory, recommendation plan, editable diagrams, and UI design references.
 - **27 proposed acceptance scenarios** covering authorization, support workflows, recommendations, and accessibility. They are criteria for future implementation, not test results.
 
-The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and professional session-only previews for the listed workflows. These previews are not authenticated or connected to business APIs.
+The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and professional session-only previews for the listed workflows. Support booking context is projected from a known booking event to only its reference and title. These previews are not authenticated or connected to business APIs.
 
 The two commits on `sundhoos` that are not in `origin/main` are documentation commits: `25fea60` adds the Sundhoos contribution tracker, and `2248e98` syncs the `Docs` folder. The latter is a documentation sync, not a professional-portal implementation.
 
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 49 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
+| Frontend verification | 50 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |
@@ -96,7 +96,7 @@ The repository root contains `Docs/`, the frontend workspace, `README.md`, and i
 4. Add certificate submission and verification-status flows, integrating with Administration.
 5. Implement quotations, availability, booking/scheduling, and professional work-history/rating/earnings views with the customer booking handoff.
 6. Integrate vacancy, skill-gap, and training views with Humaidh's recommendation APIs, including empty and unavailable states.
-7. Add the professional support entry point and verify the full professional journey.
+7. Add the professional support entry point and verify the local professional preview journey; connect and acceptance-test the live workflow separately.
 8. Execute relevant acceptance scenarios and update the tracker only when deliverables have evidence.
 
 ## Documentation index

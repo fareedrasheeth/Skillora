@@ -12,6 +12,7 @@ import {
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
 import {
   appendSupportPreviewReply,
+  getSupportBookingContext,
   getSupportStatusLabel,
   submitSupportPreviewFeedback,
 } from '../../../../src/features/professional/support.js';
@@ -36,13 +37,12 @@ export default function ProfessionalSupportTicketScreen() {
   const ticket = typeof id === 'string'
     ? supportTickets.find((item) => item.id === id)
     : undefined;
-  const relatedBooking = ticket?.bookingId
-    ? scheduleEvents.find((event) => event.id === ticket.bookingId && event.kind === 'booking')
-    : undefined;
+  const relatedBooking = getSupportBookingContext(scheduleEvents, ticket?.bookingId);
   const [reply, setReply] = useState('');
   const [rating, setRating] = useState(null);
   const [comment, setComment] = useState('');
   const [message, setMessage] = useState('');
+  const [messageIsError, setMessageIsError] = useState(false);
 
   if (!ticket) {
     return (
@@ -68,19 +68,24 @@ export default function ProfessionalSupportTicketScreen() {
     )));
   }
 
+  function showMessage(value, isError = false) {
+    setMessage(value);
+    setMessageIsError(isError);
+  }
+
   function sendReply() {
     const result = appendSupportPreviewReply(ticket, reply, {
       id: `${ticket.id}-M${ticket.messages.length + 1}-${Date.now()}`,
       createdAt: new Date().toISOString(),
     });
     if (!result.ok) {
-      setMessage(result.error);
+      showMessage(result.error, true);
       return;
     }
 
     updateTicket(result.ticket);
     setReply('');
-    setMessage('Reply added to this preview ticket only.');
+    showMessage('Reply added to this preview ticket only.');
   }
 
   function sendFeedback() {
@@ -90,12 +95,12 @@ export default function ProfessionalSupportTicketScreen() {
       submittedAt: new Date().toISOString(),
     });
     if (!result.ok) {
-      setMessage(result.error);
+      showMessage(result.error, true);
       return;
     }
 
     updateTicket(result.ticket);
-    setMessage('Feedback saved in this preview session only.');
+    showMessage('Feedback saved in this preview session only.');
   }
 
   return (
@@ -140,7 +145,7 @@ export default function ProfessionalSupportTicketScreen() {
       ) : ticket.bookingId ? (
         <Surface style={styles.stateCard}>
           <Text style={[styles.body, { color: theme.textMuted }]}>
-            Related booking reference: {ticket.bookingId}
+            Related booking details are unavailable in this preview session.
           </Text>
         </Surface>
       ) : null}
@@ -176,7 +181,10 @@ export default function ProfessionalSupportTicketScreen() {
             accessibilityLabel="Reply to support ticket"
             maxLength={1000}
             multiline
-            onChangeText={setReply}
+            onChangeText={(value) => {
+              setReply(value);
+              showMessage('');
+            }}
             placeholder="Write a reply. Do not include passwords or identity documents."
             placeholderTextColor={theme.textMuted}
             textAlignVertical="top"
@@ -215,7 +223,10 @@ export default function ProfessionalSupportTicketScreen() {
                       accessibilityRole="button"
                       accessibilityLabel={`${value} out of 5`}
                       accessibilityState={{ selected }}
-                      onPress={() => setRating(value)}
+                      onPress={() => {
+                        setRating(value);
+                        showMessage('');
+                      }}
                       style={[
                         styles.rating,
                         {
@@ -234,7 +245,10 @@ export default function ProfessionalSupportTicketScreen() {
               <TextInput
                 accessibilityLabel="Optional support feedback comment"
                 maxLength={500}
-                onChangeText={setComment}
+                onChangeText={(value) => {
+                  setComment(value);
+                  showMessage('');
+                }}
                 placeholder="Optional comment"
                 placeholderTextColor={theme.textMuted}
                 value={comment}
@@ -269,7 +283,10 @@ export default function ProfessionalSupportTicketScreen() {
       ) : null}
 
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.notice, { color: theme.primary }]}>
+        <Text accessibilityLiveRegion="polite" style={[
+          styles.notice,
+          { color: messageIsError ? theme.danger : theme.primary },
+        ]}>
           {message}
         </Text>
       ) : null}

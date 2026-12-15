@@ -3,12 +3,14 @@ import test from 'node:test';
 import {
   appendSupportPreviewReply,
   createSupportPreviewTicket,
+  getSupportBookingContext,
   sampleSupportArticles,
   sampleSupportTickets,
   searchSupportArticles,
   submitSupportPreviewFeedback,
   validateSupportTicketDraft,
 } from './support.js';
+import { initialScheduleEvents } from './schedule.js';
 
 test('help search matches article titles and body text without case sensitivity', () => {
   assert.deepEqual(
@@ -63,6 +65,16 @@ test('professional support journey creates a linked ticket and replies to a wait
   assert.equal(reply.ok, true);
   assert.equal(reply.ticket.status, 'IN_PROGRESS');
   assert.equal(reply.ticket.messages.at(-1).body, 'The reference is VR-708.');
+});
+
+test('booking support context exposes only known booking references', () => {
+  assert.deepEqual(getSupportBookingContext(initialScheduleEvents, 'BK-1842'), {
+    id: 'BK-1842',
+    title: 'AC repair',
+  });
+  assert.equal(getSupportBookingContext(initialScheduleEvents, 'blocked-wed-morning'), null);
+  assert.equal(getSupportBookingContext(initialScheduleEvents, 'BK-MISSING'), null);
+  assert.equal(getSupportBookingContext(initialScheduleEvents, ['BK-1842']), null);
 });
 
 test('ticket feedback is available once only after resolution', () => {

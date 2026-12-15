@@ -120,6 +120,19 @@ export function getSupportStatusLabel(status) {
   }[status] || 'Status unavailable';
 }
 
+export function getSupportBookingContext(scheduleEvents, bookingId) {
+  if (!Array.isArray(scheduleEvents) || typeof bookingId !== 'string' || !bookingId.trim()) {
+    return null;
+  }
+
+  const booking = scheduleEvents.find((event) => (
+    event?.kind === 'booking'
+    && event.id === bookingId
+    && typeof event.title === 'string'
+  ));
+  return booking ? { id: booking.id, title: booking.title } : null;
+}
+
 export function validateSupportTicketDraft(draft) {
   const errors = {};
   const subject = typeof draft?.subject === 'string' ? draft.subject.trim() : '';

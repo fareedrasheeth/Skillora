@@ -12,6 +12,7 @@ import {
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import {
   createSupportPreviewTicket,
+  getSupportBookingContext,
   supportCategories,
 } from '../../../src/features/professional/support.js';
 
@@ -20,9 +21,7 @@ export default function ProfessionalContactSupportScreen() {
   const router = useRouter();
   const { bookingId } = useLocalSearchParams();
   const { scheduleEvents, setSupportTickets } = useProfessionalProfile();
-  const relatedBooking = typeof bookingId === 'string'
-    ? scheduleEvents.find((event) => event.id === bookingId && event.kind === 'booking')
-    : undefined;
+  const relatedBooking = getSupportBookingContext(scheduleEvents, bookingId);
   const [category, setCategory] = useState(relatedBooking ? 'Bookings' : 'Other');
   const [subject, setSubject] = useState(relatedBooking ? 'Help with a booking' : '');
   const [description, setDescription] = useState('');

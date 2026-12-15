@@ -95,9 +95,9 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 ### H. Notifications and support
 
 - [ ] **FE-045 — Build professional notifications.** List and open notifications with safe navigation to relevant professional screens.
-- [ ] **FE-046 — Add the professional support entry point.** Link to Help Centre and create a support ticket.
-- [ ] **FE-047 — Build the ticket conversation and feedback path.** Show the professional's ticket thread and allow support feedback.
-- [ ] **FE-048 — Hand off booking issues to support.** Include only authorized booking context and show the ticket/case status safely.
+- [x] **FE-046 — Add the professional support entry point preview.** Link to the Help Centre and create a session-local ticket.
+- [x] **FE-047 — Build the ticket conversation and feedback preview.** Show the professional's local ticket thread and allow preview replies and resolved-ticket feedback.
+- [x] **FE-048 — Hand off booking issues to support preview.** Attach only a known booking's reference/title and show safe ticket status; no administrative case details or live support handoff.
 
 ### I. Handoffs, end-to-end verification, and release
 
@@ -106,7 +106,7 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 - [ ] **FE-051 — Integrate certificate verification status.** Connect submission and review outcomes with Zaara's administration workflow.
 - [ ] **FE-052 — Integrate career recommendations.** Send recorded skills and display Humaidh's vacancy, skill-gap, and training results.
 - [ ] **FE-053 — Integrate the professional support workflow.** Connect the portal's support entry with Humaidh's workflow while preserving role scope.
-- [ ] **FE-054 — Walk through the professional journey.** Verify registration/profile through verification, request/quotation, booking/work, career, and support handoffs.
+- [x] **FE-054 — Verify the local professional preview journey.** Exercise registration/profile, verification, quote, schedule, career, work completion, earnings, and support handoffs in feature tests; this does not verify live service integration.
 - [ ] **FE-055 — Complete release checks and tracker evidence.** Run shared tests, lint, Android export, and applicable acceptance scenarios; update a tracker item only when its deliverable is verified.
 
 ## Frontend preview coverage
@@ -120,7 +120,7 @@ The following describes what is runnable in the current client, not completion o
 | Requests, quotes and work | Request list/detail previews, validated itemised quote editing, totals, session-only prepared status, and explanations for quote outcome states | Live quote delivery/responses and booking handoff, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability, weekly schedule, booking actions, conflict checks, and rescheduling; completed-job detail, rating, and sample earnings views | Durable availability/bookings and live conflict refresh from Rasheeth's booking service; live job history/ratings/earnings |
 | Career | Sample vacancy browsing and application preparation, profile-based match filtering, skill-gap explanations, reviewed training-resource previews, and outage/incomplete/empty states | Live employer/vacancy eligibility, application submission, and recommendation/catalogue APIs from Humaidh |
-| Notifications and support | Sample notification deep links, help articles, local tickets/replies/feedback and booking-reference entry | Server delivery/read state, durable support conversation, attachment service and authorised referrals |
+| Notifications and support | Sample notification deep links, help articles, local tickets/replies/feedback, and booking-reference entry restricted to known booking events; ticket UI shows only the linked booking reference/title | Server delivery/read state, durable support conversation, attachment service and authorised referrals |
 
 These are deliberately labeled previews and do not claim server-side success. Integrations owned by Rasheeth, Humaidh, and Zaara remain handoffs, not work implemented in this Sundhoos frontend.
 
@@ -148,7 +148,7 @@ The Sundhoos tracker remains **0/8 complete**. The previews do not persist data 
 
 ### Journey verification evidence
 
-The professional preview journey is covered by 49 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
+The professional preview journey is covered by 50 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. The cross-feature test exercises registration/profile sanitization, verification, quotation, schedule, career, work completion, earnings, and support-ticket replies; support tests verify that booking context is limited to a known booking's reference/title. These verify client logic and the navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
 
 ## Sundhoos references
 

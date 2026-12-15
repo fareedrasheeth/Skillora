@@ -1,19 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateProfessionalRegistration } from './validation.js';
 import {
-  getProfileSkillIds,
+  createRegistrationPreviewProfile,
+  validateProfessionalRegistration,
+} from './validation.js';
+import {
   createVacancyApplicationPreview,
-  sampleVacancies,
   compareSkills,
+  getMatchedVacancies,
+  getMatchingTrainingResources,
+  getProfileSkillIds,
+  sampleTrainingResources,
+  sampleVacancies,
 } from './career.js';
-import { validateVerificationSubmission } from './verification.js';
-import { calculateQuoteTotal, validateQuote } from './quotes.js';
-import { initialAvailability, validateAvailability } from './schedule.js';
-import { createSupportPreviewTicket } from './support.js';
+import {
+  createVerificationSubmissionPreview,
+  validateVerificationDocument,
+} from './verification.js';
+import { calculateQuoteTotal, getQuoteStatus, validateQuote } from './quotes.js';
+import {
+  getAvailableRescheduleTimes,
+  initialAvailability,
+  initialScheduleEvents,
+  isWithinAvailability,
+  validateAvailability,
+} from './schedule.js';
+import {
+  appendSupportPreviewReply,
+  createSupportPreviewTicket,
+  getSupportBookingContext,
+} from './support.js';
+import { calculateEarningsSummary, sampleCompletedJobs } from './completedJobs.js';
 import { initialWorkOrders, submitWorkCompletionPreview } from './workOrders.js';
 
-test('professional client preview journey validates the key Sundhoos feature handoffs', () => {
+test('professional frontend preview journey covers the Sundhoos feature handoffs', () => {
   const registration = {
     fullName: 'Nimal Perera',
     email: 'nimal@example.com',
@@ -23,13 +43,33 @@ test('professional client preview journey validates the key Sundhoos feature han
   };
   assert.deepEqual(validateProfessionalRegistration(registration), {});
 
+  const registrationPreview = createRegistrationPreviewProfile(registration);
+  assert.equal(registrationPreview.ok, true);
+  assert.equal('password' in registrationPreview.profile, false);
+
   const skillIds = getProfileSkillIds(['AC servicing', 'Leak testing']);
   assert.deepEqual(skillIds, ['ac_servicing', 'leak_testing']);
-  assert.deepEqual(validateVerificationSubmission({
+  const identityDocument = {
+    name: 'identity.pdf',
+    mimeType: 'application/pdf',
+    size: 1024,
+    uri: 'file:///preview/identity.pdf',
+  };
+  const tradeCertificate = {
+    name: 'trade.pdf',
+    mimeType: 'application/pdf',
+    size: 1024,
+    uri: 'file:///preview/trade.pdf',
+  };
+  assert.equal(validateVerificationDocument(identityDocument), '');
+  const verification = createVerificationSubmissionPreview({
     legalName: registration.fullName,
-    identityDocument: { name: 'identity.pdf', mimeType: 'application/pdf', size: 1024 },
-    tradeCertificate: { name: 'trade.pdf', mimeType: 'application/pdf', size: 1024 },
-  }), {});
+    identityDocument,
+    tradeCertificate,
+    status: 'draft',
+  }, registrationPreview.profile.fullName);
+  assert.equal(verification.ok, true);
+  assert.equal(verification.verification.status, 'preview_submitted');
 
   const quote = {
     items: [
@@ -40,11 +80,28 @@ test('professional client preview journey validates the key Sundhoos feature han
   };
   assert.deepEqual(validateQuote(quote), {});
   assert.equal(calculateQuoteTotal(quote.items), 4500);
+  assert.equal(getQuoteStatus('preview_prepared').label, 'Preview quote prepared');
   assert.deepEqual(validateAvailability(initialAvailability), {});
+
+  const booking = initialScheduleEvents.find((event) => event.id === initialWorkOrders[0].id);
+  assert.equal(isWithinAvailability(booking, initialAvailability), true);
+  assert.ok(getAvailableRescheduleTimes(
+    booking,
+    initialAvailability,
+    initialScheduleEvents,
+  ).includes('09:00'));
 
   const vacancy = sampleVacancies[0];
   const comparison = compareSkills(skillIds, vacancy.requiredSkills, vacancy.preferredSkills);
   assert.equal(comparison.dataStatus, 'AVAILABLE');
+  assert.deepEqual(
+    getMatchedVacancies(sampleVacancies, skillIds).map((item) => item.id),
+    [vacancy.id],
+  );
+  assert.deepEqual(
+    getMatchingTrainingResources(sampleTrainingResources, comparison).map((item) => item.id),
+    ['TR-001'],
+  );
   const application = createVacancyApplicationPreview(
     vacancy,
     { fullName: registration.fullName },
@@ -65,7 +122,16 @@ test('professional client preview journey validates the key Sundhoos feature han
     '2026-12-15T10:10:00.000Z',
   );
   assert.equal(completion.ok, true);
+  assert.equal(calculateEarningsSummary(sampleCompletedJobs).jobCount, 18);
 
+  const bookingContext = getSupportBookingContext(
+    initialScheduleEvents,
+    completion.workOrder.id,
+  );
+  assert.deepEqual(bookingContext, {
+    id: completion.workOrder.id,
+    title: initialScheduleEvents.find((event) => event.id === completion.workOrder.id).title,
+  });
   const ticket = createSupportPreviewTicket({
     subject: 'Help with a booking',
     category: 'Bookings',
@@ -73,8 +139,15 @@ test('professional client preview journey validates the key Sundhoos feature han
   }, {
     id: 'SUP-JOURNEY-1',
     createdAt: '2026-12-15T10:20:00.000Z',
-    bookingId: initialWorkOrders[0].id,
+    bookingId: bookingContext.id,
   });
   assert.equal(ticket.ok, true);
   assert.equal(ticket.ticket.bookingId, completion.workOrder.id);
+  const reply = appendSupportPreviewReply(
+    ticket.ticket,
+    'Please review this sample booking reference.',
+    { id: 'SUP-JOURNEY-1-M2', createdAt: '2026-12-15T10:30:00.000Z' },
+  );
+  assert.equal(reply.ok, true);
+  assert.equal(reply.ticket.messages.length, 2);
 });
