@@ -24,25 +24,45 @@ export const ticketCategories = [
 
 const activeTickets = {
   customer: {
-    id: 'SK-2408', subject: 'Warranty follow-up',
+    id: 'SK-2408',
     reply: 'We’ve asked Administration to review your drain hose repair. We’ll update this ticket when we hear back.',
+    referral: 'Your ticket stays open. Only the assigned team can review the original evidence.',
   },
   professional: {
-    id: 'SK-2405', subject: 'Verification pending',
+    id: 'SK-2405',
     reply: 'Your certificate update is awaiting review. You can check its status under Verification.',
+    referral: 'Your ticket stays open. Only the verification team can review your certificate.',
   },
   company: {
-    id: 'SK-2391', subject: 'Company profile access',
+    id: 'SK-2391',
     reply: 'Open Business profile, then Edit company. We’ll tell you if we need any documents.',
+    referral: 'Your ticket stays open while the review team checks your company access.',
   },
 };
 
+export function requesterMessage(text, attachment) {
+  const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return { mine: true, text, attachment, time };
+}
+
 export function sampleTickets(role) {
+  const active = activeTickets[role];
+  const requester = requesters[role];
   return [
-    { ...activeTickets[role], status: 'In progress', unread: 1 },
     {
-      id: 'SK-2172', subject: 'Changing my email', status: 'Resolved', unread: 0,
-      reply: 'Your email change is complete. Use your new email the next time you sign in.',
+      id: active.id, subject: requester.subject, status: 'In progress', unread: 1, officer: 'Sam',
+      messages: [
+        { mine: true, text: requester.description, time: '09:17', read: true },
+        { text: active.reply, time: '09:36', referral: active.referral },
+      ],
+    },
+    {
+      id: 'SK-2172', subject: 'Changing my email', status: 'Resolved', unread: 0, officer: 'Sam',
+      canReopen: true,
+      messages: [
+        { mine: true, text: 'Has my sign-in email been updated?', time: '08:12', read: true },
+        { text: 'Your email change is complete. Use your new email the next time you sign in.', time: '08:26' },
+      ],
     },
   ];
 }
