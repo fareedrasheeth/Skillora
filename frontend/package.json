@@ -1,0 +1,14 @@
+{
+  "name": "@skillora/frontend",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "web",
+    "android",
+    "shared"
+  ],
+  "scripts": {
+    "web": "npm run dev --workspace=@skillora/web",
+    "build:web": "npm run build --workspace=@skillora/web"
+  }
+}

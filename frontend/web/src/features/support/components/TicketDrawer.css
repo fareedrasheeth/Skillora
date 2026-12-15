@@ -1,0 +1,187 @@
+body:has(.ticket-drawer[open]) { overflow: hidden; }
+
+.ticket-drawer {
+  width: min(492px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 16px 0 0 16px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  box-shadow: -8px 0 32px #1014211c;
+  overscroll-behavior: contain;
+}
+
+.ticket-drawer::backdrop {
+  background: #101a3860;
+}
+
+.ticket-drawer form {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 22px 30px 30px;
+}
+
+.ticket-drawer header {
+  color: var(--color-primary);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ticket-drawer header button {
+  width: 44px;
+  height: 44px;
+  background: var(--color-hover);
+  color: var(--color-text-primary);
+  border-radius: 50%;
+}
+
+.inbox .ticket-drawer h2 {
+  margin-top: 20px;
+  font-size: 24px;
+}
+
+.ticket-drawer dl {
+  margin: 0;
+  border-top: var(--line);
+  overflow-wrap: anywhere;
+}
+
+.ticket-drawer dt {
+  margin: 22px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ticket-drawer dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ticket-drawer p {
+  color: var(--muted);
+  margin: 28px 0;
+  line-height: 1.5;
+}
+
+.ticket-drawer fieldset {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+  margin: 0;
+  padding: 28px 0 12px;
+  border: 0;
+  border-top: var(--line);
+}
+
+.ticket-drawer label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ticket-drawer select,
+.ticket-drawer textarea,
+.ticket-drawer input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  height: 50px;
+  padding: 0 14px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  font-weight: 400;
+}
+
+.ticket-drawer textarea {
+  height: auto;
+  min-height: 88px;
+  resize: vertical;
+  padding-block: 12px;
+  line-height: 1.5;
+}
+
+.resolution-notice {
+  display: flex;
+  gap: 10px;
+  margin: auto 0 24px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--tint);
+  color: var(--color-primary);
+}
+
+.resolution-notice small {
+  color: var(--color-text-primary);
+  line-height: 1.5;
+}
+
+.ticket-drawer .referral-evidence {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-radius: 12px;
+  padding: 16px;
+  background: var(--color-hover);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.referral-evidence + .referral-evidence { margin-top: -14px; }
+.referral-evidence small { font-weight: 400; }
+.referral-evidence:has(:disabled) { cursor: default; }
+
+.referral-evidence input {
+  margin: 0;
+  width: 21px;
+  height: 21px;
+  accent-color: var(--color-primary);
+}
+
+.ticket-drawer footer {
+  display: flex;
+  gap: 16px;
+  margin-top: auto;
+  padding-top: 24px;
+  border-top: var(--line);
+}
+
+.ticket-drawer footer button {
+  flex: 1;
+  min-height: 48px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 1px solid var(--muted);
+}
+
+.ticket-drawer button[type="submit"] {
+  flex: 2;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  border: none;
+}
+
+.ticket-drawer button:hover { filter: brightness(0.9); }
+
+@media (max-height: 850px), (max-width: 500px) {
+  .ticket-drawer form { padding: 12px 18px 18px; }
+  .inbox .ticket-drawer h2 { margin-top: 8px; font-size: 21px; }
+  .ticket-drawer p { margin: 14px 0; }
+  .ticket-drawer fieldset { gap: 16px; padding: 16px 0 0; }
+  .ticket-drawer .referral-evidence { padding: 10px 14px; }
+  .referral-evidence + .referral-evidence { margin-top: -8px; }
+  .ticket-drawer footer { padding-top: 14px; }
+}
+
+@media (max-height: 750px) {
+  .ticket-drawer select,
+  .ticket-drawer input:not([type="checkbox"]) { height: 44px; }
+  .ticket-drawer p { margin: 10px 0; }
+}

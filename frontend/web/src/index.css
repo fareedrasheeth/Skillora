@@ -1,0 +1,47 @@
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource-variable/plus-jakarta-sans";
+
+:root {
+  font-family: "DM Sans Variable", Arial, sans-serif;
+  --font-heading: "Plus Jakarta Sans Variable", Arial, sans-serif;
+
+  --color-background: #F4F6FA;
+  --color-surface: #FFFFFF;
+  --color-primary: #254FDF;
+
+  --color-text-primary: #151D37;
+  --color-text-secondary: #55617B;
+
+  --color-border: #E0E6F0;
+  --color-hover: #F0F3F9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-background: #101421;
+    --color-surface: #191F30;
+    --color-primary: #9EBBFF;
+    --color-text-primary: #F1F5FF;
+    --color-text-secondary: #BAC4DF;
+    --color-border: #323D55;
+    --color-hover: #242D41;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}

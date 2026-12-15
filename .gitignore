@@ -1,0 +1,28 @@
+# Local configuration and tools
+.env
+.env.*
+!.env.example
+.local-tools/
+*.log
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Java and Maven
+target/
+.classpath
+.project
+.settings/
+
+# React and Expo
+node_modules/
+dist/
+coverage/
+.expo/
+frontend/android/android/
+frontend/android/ios/
+*.jks
+*.keystore
+local.properties

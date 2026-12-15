@@ -1,0 +1,47 @@
+import { useId } from 'react';
+import { X } from 'lucide-react';
+import './TicketDrawer.css';
+
+function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled }) {
+  const id = useId();
+
+  function closeDrawer() {
+    dialogRef.current.close();
+  }
+
+  function submit(event) {
+    event.preventDefault();
+    if (!action || disabled) return;
+
+    const form = new FormData(event.currentTarget);
+    closeDrawer();
+    onSubmit(form);
+  }
+
+  return (
+    <dialog
+      ref={dialogRef}
+      className="ticket-drawer"
+      aria-labelledby={id}
+      aria-describedby={`${id}-context`}
+    >
+      <form onSubmit={submit}>
+        <header>
+          <span>Skillora / Support</span>
+          <button type="button" aria-label="Close drawer" onClick={closeDrawer}>
+            <X size={20} />
+          </button>
+        </header>
+        <h2 id={id}>{title}</h2>
+        <p id={`${id}-context`}>{context}</p>
+        {children}
+        <footer>
+          <button type="button" onClick={closeDrawer}>{action ? 'Dismiss' : 'Close'}</button>
+          {action && <button type="submit" disabled={disabled}>{action}</button>}
+        </footer>
+      </form>
+    </dialog>
+  );
+}
+
+export default TicketDrawer;
