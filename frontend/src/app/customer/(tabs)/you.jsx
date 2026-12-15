@@ -1,142 +1,373 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { Moon, RefreshCw, Sun, UserRound } from 'lucide-react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Bell,
+  ChevronRight,
+  Gift,
+  Headphones,
+  LogOut,
+  MapPin,
+  Settings,
+  UserRound,
+} from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
 import {
+  ConfirmDialog,
   CustomerButton,
-  EmptyStateCard,
-  StatusBadge,
+  CustomerHeaderBar,
+  getInitials,
 } from '@/components/customer';
-import { CUSTOMER_AUTH_ROUTES } from '@/navigation/customerRoutes';
+import PersonalDetailsSheet from '@/features/customer/profile/PersonalDetailsSheet';
+import SavedAddressesSheet from '@/features/customer/profile/SavedAddressesSheet';
+import PreferencesSheet from '@/features/customer/profile/PreferencesSheet';
+import {
+  CUSTOMER_AUTH_ROUTES,
+  CUSTOMER_FEATURE_ROUTES,
+} from '@/navigation/customerRoutes';
+import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
-import { useApiConnection } from '@/hooks/useApiConnection';
-import { useCustomerToast } from '@/context/CustomerToastContext';
 
-export default function CustomerYouTab() {
-  const router = useRouter();
-  const { colors, typography, radii, spacing, isDark, toggleTheme } =
-    useCustomerTheme();
-  const { status, isChecking, baseUrl, retry } = useApiConnection();
-  const { showToast } = useCustomerToast();
-
-  const statusBadge =
-    status === 'up'
-      ? { label: 'Connected', tone: 'good' }
-      : status === 'down'
-        ? { label: 'Offline', tone: 'bad' }
-        : { label: 'Not checked', tone: 'neutral' };
-
-  async function handlePing() {
-    const ok = await retry();
-    showToast(
-      ok ? 'Skillora API connected' : 'API offline — running mobile preview',
-      { tone: ok ? 'success' : 'info' }
-    );
-  }
+function AccountMenuRow({
+  icon: Icon,
+  iconBg,
+  iconColor,
+  title,
+  subtitle,
+  onPress,
+}) {
+  const { colors, typography, radii, spacing, accessibility } = useCustomerTheme();
 
   return (
-    <CustomerScreenLayout
-      scrollable
-      edges={['top', 'left', 'right']}
-      refreshing={isChecking}
-      onRefresh={handlePing}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+      android_ripple={{ color: colors.line }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.menuRow,
+        {
+          minHeight: Math.max(68, accessibility.minTouchTarget),
+          gap: spacing.lg,
+          opacity: pressed ? 0.82 : 1,
+        },
+      ]}
     >
       <View
-        style={{
-          paddingTop: spacing.lg,
-          paddingBottom: spacing.sectionSm,
-          gap: spacing.lg,
-        }}
+        style={[
+          styles.menuIconBox,
+          { backgroundColor: iconBg, borderRadius: radii.control },
+        ]}
       >
-        <View style={{ gap: spacing.xs }}>
+        <Icon size={20} color={iconColor} strokeWidth={1.85} />
+      </View>
+
+      <View
+        style={[
+          styles.menuContent,
+          {
+            borderBottomColor: colors.line,
+            paddingVertical: spacing.lg,
+          },
+        ]}
+      >
+        <View style={styles.menuTextGroup}>
           <Text
             style={[
-              typography.h1,
+              typography.title,
               { color: colors.ink, includeFontPadding: false },
             ]}
           >
-            You
+            {title}
           </Text>
-          <Text
-            style={[
-              typography.copy,
-              { color: colors.sub, includeFontPadding: false },
-            ]}
-          >
-            Account, addresses, rewards, preferences, and support (19-you)
-          </Text>
+          {subtitle ? (
+            <Text
+              numberOfLines={1}
+              style={[
+                typography.copy,
+                { color: colors.sub, includeFontPadding: false },
+              ]}
+            >
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
+        <ChevronRight size={19} color={colors.sub} strokeWidth={1.85} />
+      </View>
+    </Pressable>
+  );
+}
 
-        <EmptyStateCard
-          icon={UserRound}
-          title="Account hub ready"
-          description="Module 1 profile, Module 8 rewards, and Module 9 Help Centre plug into this tab."
-          actionLabel="Open Welcome / Auth Flow"
-          onAction={() => router.push(CUSTOMER_AUTH_ROUTES.welcome)}
+/**
+ * 19-you — account / You
+ */
+export default function CustomerYouTab() {
+  const router = useRouter();
+  const { customer, activeAddress, isAuthenticated, signOut } = useCustomerAuth();
+  const { colors, typography, radii, spacing } = useCustomerTheme();
+
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [addressesOpen, setAddressesOpen] = useState(false);
+  const [preferencesOpen, setPreferencesOpen] = useState(false);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+
+  const displayName = customer?.fullName || 'Anjali Fernando';
+  const displayEmail = customer?.email || 'anjali@example.com';
+  const pointsFormatted = Number(customer?.loyaltyPoints ?? 1240).toLocaleString(
+    'en-US'
+  );
+  const addressSubtitle = activeAddress
+    ? `${activeAddress.label} · ${activeAddress.area}`
+    : 'Add a home address';
+
+  function handleConfirmSignOut() {
+    setSignOutConfirmOpen(false);
+    signOut();
+    router.replace(CUSTOMER_AUTH_ROUTES.welcome);
+  }
+
+  return (
+    <CustomerScreenLayout scrollable edges={['top', 'left', 'right']}>
+      <View
+        style={{
+          paddingTop: spacing.xs,
+          paddingBottom: spacing.sectionLg,
+          gap: spacing.sectionSm,
+        }}
+      >
+        <CustomerHeaderBar
+          title="You"
+          showBack={false}
+          rightIcon={Settings}
+          rightAccessibilityLabel="Open preferences"
+          onRightPress={() => setPreferencesOpen(true)}
         />
 
-        <View
-          style={[
-            styles.card,
-            {
-              backgroundColor: colors.paper,
-              borderColor: colors.line,
-              borderRadius: radii.surface,
-              padding: spacing.lg,
-              gap: spacing.md,
-            },
-          ]}
-        >
-          <View style={styles.rowBetween}>
+        {isAuthenticated ? (
+          <View style={[styles.profileRow, { gap: spacing.lg }]}>
+            <View
+              style={[
+                styles.avatar,
+                { backgroundColor: colors.tint, borderRadius: radii.pill },
+              ]}
+            >
+              <Text
+                style={[
+                  typography.h3,
+                  { color: colors.accent, includeFontPadding: false },
+                ]}
+              >
+                {getInitials(displayName)}
+              </Text>
+            </View>
+            <View style={styles.profileInfo}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  typography.h2,
+                  { color: colors.ink, includeFontPadding: false },
+                ]}
+              >
+                {displayName}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  typography.body,
+                  { color: colors.sub, includeFontPadding: false },
+                ]}
+              >
+                {displayEmail}
+              </Text>
+            </View>
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.guestCard,
+              {
+                backgroundColor: colors.paper,
+                borderColor: colors.line,
+                borderRadius: radii.surface,
+                padding: spacing.lg,
+                gap: spacing.md,
+              },
+            ]}
+          >
             <Text
               style={[
                 typography.title,
                 { color: colors.ink, includeFontPadding: false },
               ]}
             >
-              Preferences & API
+              Sign in to manage bookings and addresses
             </Text>
-            <StatusBadge label={statusBadge.label} tone={statusBadge.tone} />
+            <CustomerButton
+              title="Sign in or create account"
+              onPress={() => router.push(CUSTOMER_AUTH_ROUTES.welcome)}
+            />
           </View>
+        )}
 
-          <Text
-            style={[
-              typography.meta,
-              { color: colors.sub, includeFontPadding: false },
-            ]}
-          >
-            {baseUrl}
-          </Text>
+        {/* Loyalty banner card matching 19-you.png */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${pointsFormatted} points, see your rewards`}
+          android_ripple={{ color: colors.line }}
+          onPress={() => router.push(CUSTOMER_FEATURE_ROUTES.rewards)}
+          style={({ pressed }) => [
+            styles.rewardsCard,
+            {
+              backgroundColor: colors.tint,
+              borderRadius: radii.surface,
+              paddingHorizontal: spacing.sectionSm,
+              paddingVertical: spacing.lg + 4,
+              gap: spacing.lg,
+              opacity: pressed ? 0.88 : 1,
+            },
+          ]}
+        >
+          <Gift size={34} color={colors.accent} strokeWidth={1.85} />
+          <View style={styles.rewardsText}>
+            <Text
+              style={[
+                typography.h2,
+                { color: colors.accent, includeFontPadding: false },
+              ]}
+            >
+              {pointsFormatted} points
+            </Text>
+            <Text
+              style={[
+                typography.strong,
+                { color: colors.accent, includeFontPadding: false },
+              ]}
+            >
+              See your rewards
+            </Text>
+          </View>
+          <ChevronRight size={19} color={colors.accent} strokeWidth={2} />
+        </Pressable>
 
-          <CustomerButton
-            title={isDark ? 'Switch to Customer Light' : 'Switch to Customer Dark'}
-            variant="tinted"
-            leftIcon={isDark ? Sun : Moon}
-            onPress={toggleTheme}
+        {/* Menu rows matching 19-you.png */}
+        <View>
+          <AccountMenuRow
+            icon={UserRound}
+            iconBg={colors.tint}
+            iconColor={colors.accent}
+            title="Personal details"
+            subtitle="Name, phone and email"
+            onPress={() => setDetailsOpen(true)}
           />
-
-          <CustomerButton
-            title="Test API Connection"
-            variant="secondary"
-            loading={isChecking}
-            leftIcon={RefreshCw}
-            onPress={handlePing}
+          <AccountMenuRow
+            icon={MapPin}
+            iconBg={colors.peach}
+            iconColor={colors.bad}
+            title="Saved addresses"
+            subtitle={addressSubtitle}
+            onPress={() => setAddressesOpen(true)}
+          />
+          <AccountMenuRow
+            icon={Bell}
+            iconBg={colors.sky}
+            iconColor={colors.blue}
+            title="Notifications"
+            subtitle="Alerts and reminders"
+            onPress={() => router.push(CUSTOMER_FEATURE_ROUTES.notifications)}
+          />
+          <AccountMenuRow
+            icon={Headphones}
+            iconBg={colors.mint}
+            iconColor={colors.good}
+            title="Help centre"
+            subtitle="Articles and support tickets"
+            onPress={() => router.push(CUSTOMER_FEATURE_ROUTES.helpCentre)}
+          />
+          <AccountMenuRow
+            icon={LogOut}
+            iconBg={colors.soft}
+            iconColor={colors.sub}
+            title={isAuthenticated ? 'Sign out' : 'Welcome & Sign in'}
+            onPress={() =>
+              isAuthenticated
+                ? setSignOutConfirmOpen(true)
+                : router.push(CUSTOMER_AUTH_ROUTES.welcome)
+            }
           />
         </View>
       </View>
+
+      <PersonalDetailsSheet
+        visible={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+      />
+      <SavedAddressesSheet
+        visible={addressesOpen}
+        onClose={() => setAddressesOpen(false)}
+      />
+      <PreferencesSheet
+        visible={preferencesOpen}
+        onClose={() => setPreferencesOpen(false)}
+      />
+      <ConfirmDialog
+        visible={signOutConfirmOpen}
+        title="Sign out of Skillora?"
+        description="You can sign back in anytime with your email and password."
+        confirmLabel="Sign out"
+        confirmVariant="destructive"
+        onConfirm={handleConfirmSignOut}
+        onCancel={() => setSignOutConfirmOpen(false)}
+      />
     </CustomerScreenLayout>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  profileRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 68,
+    height: 68,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profileInfo: {
+    flex: 1,
+    gap: 3,
+  },
+  guestCard: {
     borderWidth: 1,
   },
-  rowBetween: {
+  rewardsCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rewardsText: {
+    flex: 1,
+    gap: 2,
+  },
+  menuRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  menuIconBox: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuContent: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  menuTextGroup: {
+    flex: 1,
+    gap: 2,
   },
 });
