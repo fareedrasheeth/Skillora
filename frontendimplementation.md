@@ -77,10 +77,10 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 ### F. Availability, calendar, and work history
 
-- [ ] **FE-034 — Set professional availability.** View and update available working times.
-- [ ] **FE-035 — Build the professional calendar.** Display scheduled work and availability in a usable calendar view.
-- [ ] **FE-036 — Manage booking actions.** Confirm or decline eligible actions and show the result.
-- [ ] **FE-037 — Recover from scheduling conflicts.** Explain unavailable slots and offer a way to refresh or select another time.
+- [x] **FE-034 — Set availability preview.** Edit working days/hours, weekly repetition, validate input, and prevent changes that exclude active bookings.
+- [x] **FE-035 — Build schedule calendar preview.** Browse the sample work week, view availability/visits, and open booking details.
+- [x] **FE-036 — Manage booking preview actions.** Confirm/decline requests, reschedule confirmed visits, or cancel with clear local-only outcomes.
+- [x] **FE-037 — Recover from scheduling conflicts.** Prevent out-of-hours/overlapping confirmations and reschedules; explain conflicts and offer available time choices.
 - [ ] **FE-038 — Show completed-job history.** List completed work with useful status and detail views.
 - [ ] **FE-039 — Show ratings and earnings.** Display job ratings and earnings summaries with loading/empty/error states.
 
@@ -118,7 +118,7 @@ The following describes what is runnable in the current client, not completion o
 | Account and profile | Validated registration flows into an in-session profile; profile edits and category selection update that profile; dashboard reflects the current profile and sample bookings | Authentication/session protection, persisted account/profile/category data, server errors, and live dashboard data |
 | Skills and verification | In-session skill/work-sample management and validated local evidence; verification document selection, validation, local submission preview, and review-status presentation | Durable skill/profile saving, certificate upload progress/retry, and live submission/review updates from Zaara's workflow |
 | Requests, quotes and work | Request list/detail previews, validated itemised quote editing, totals, session-only prepared status, and explanations for quote outcome states | Live quote delivery/responses and booking handoff, customer messaging, evidence upload and completion review |
-| Schedule and earnings | In-session availability and booking edits, sample history/ratings/earnings | Booking API conflicts, durable work records and live earnings/reviews |
+| Schedule and earnings | In-session availability, weekly schedule, booking actions, conflict checks, and rescheduling | Durable availability/bookings and live conflict refresh from Rasheeth's booking service; live earnings/reviews |
 | Career | Sample vacancies, skill comparison, training states, and a qualification-gated application preview | Live employer/vacancy eligibility, application submission and recommendation/catalogue APIs |
 | Notifications and support | Sample notification deep links, help articles, local tickets/replies/feedback and booking-reference entry | Server delivery/read state, durable support conversation, attachment service and authorised referrals |
 
@@ -148,7 +148,7 @@ The Sundhoos tracker remains **0/8 complete**. The previews do not persist data 
 
 ### Journey verification evidence
 
-The professional preview journey is covered by 45 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
+The professional preview journey is covered by 47 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
 
 ## Sundhoos references
 

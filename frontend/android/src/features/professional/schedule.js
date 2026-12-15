@@ -90,7 +90,26 @@ export function validateAvailability(availability) {
 
 export function isEventActive(event) {
   return event.kind === 'blocked'
-    || (event.kind === 'booking' && event.status !== 'declined' && event.status !== 'cancelled');
+    || (
+      event.kind === 'booking'
+      && !['declined', 'cancelled', 'completed'].includes(event.status)
+    );
+}
+
+export function isWithinAvailability(booking, availability) {
+  const bookingStart = timeToMinutes(booking.start);
+  const bookingEnd = timeToMinutes(booking.end);
+  const availabilityStart = timeToMinutes(availability.start);
+  const availabilityEnd = timeToMinutes(availability.end);
+
+  return availability.days.includes(booking.day)
+    && bookingStart !== null
+    && bookingEnd !== null
+    && availabilityStart !== null
+    && availabilityEnd !== null
+    && bookingStart >= availabilityStart
+    && bookingEnd <= availabilityEnd
+    && bookingEnd > bookingStart;
 }
 
 export function hasScheduleConflict({ day, start, end, events, excludingEventId }) {
@@ -133,6 +152,8 @@ export function findAvailabilityConflicts(availability, events) {
     const eventStart = timeToMinutes(event.start);
     const eventEnd = timeToMinutes(event.end);
     return !availability.days.includes(event.day)
+      || eventStart === null
+      || eventEnd === null
       || eventStart < start
       || eventEnd > end;
   });

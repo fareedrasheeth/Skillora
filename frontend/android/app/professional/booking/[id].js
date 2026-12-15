@@ -13,6 +13,7 @@ import { useProfessionalProfile } from '../../../src/features/professional/Profe
 import {
   getAvailableRescheduleTimes,
   hasScheduleConflict,
+  isWithinAvailability,
   minutesToTime,
   timeToMinutes,
 } from '../../../src/features/professional/schedule.js';
@@ -40,6 +41,7 @@ export default function ProfessionalBookingScreen() {
     : undefined;
   const [selectedTime, setSelectedTime] = useState('');
   const [message, setMessage] = useState('');
+  const [messageIsError, setMessageIsError] = useState(false);
   const [showReschedule, setShowReschedule] = useState(false);
 
   if (!booking) {
@@ -62,9 +64,30 @@ export default function ProfessionalBookingScreen() {
   );
 
   function updateBooking(status) {
+    if (status === 'confirmed') {
+      if (!isWithinAvailability(booking, availability)) {
+        setMessageIsError(true);
+        setMessage('This visit is outside your saved availability. Update your hours before confirming.');
+        return;
+      }
+
+      if (hasScheduleConflict({
+        day: booking.day,
+        start: booking.start,
+        end: booking.end,
+        events: scheduleEvents,
+        excludingEventId: booking.id,
+      })) {
+        setMessageIsError(true);
+        setMessage('This visit conflicts with another booking or blocked time. Reschedule before confirming.');
+        return;
+      }
+    }
+
     setScheduleEvents((current) => current.map((event) => (
       event.id === booking.id ? { ...event, status } : event
     )));
+    setMessageIsError(false);
     setMessage(status === 'confirmed'
       ? 'Booking confirmed in this preview session only.'
       : status === 'declined'
@@ -97,6 +120,7 @@ export default function ProfessionalBookingScreen() {
 
   function saveReschedule() {
     if (!selectedTime) {
+      setMessageIsError(true);
       setMessage('Select an available time first.');
       return;
     }
@@ -111,6 +135,7 @@ export default function ProfessionalBookingScreen() {
       excludingEventId: booking.id,
     });
     if (hasConflict || !availableTimes.includes(selectedTime)) {
+      setMessageIsError(true);
       setMessage('That time is no longer available. Choose another slot.');
       setSelectedTime('');
       return;
@@ -122,6 +147,7 @@ export default function ProfessionalBookingScreen() {
         : event
     )));
     setShowReschedule(false);
+    setMessageIsError(false);
     setMessage('Visit moved in this preview session only.');
   }
 
@@ -187,6 +213,7 @@ export default function ProfessionalBookingScreen() {
             onPress={() => {
               setShowReschedule((current) => !current);
               setMessage('');
+              setMessageIsError(false);
             }}
             secondary
           >
@@ -211,6 +238,7 @@ export default function ProfessionalBookingScreen() {
                     onPress={() => {
                       setSelectedTime(time);
                       setMessage('');
+                      setMessageIsError(false);
                     }}
                     style={[
                       styles.slot,
@@ -249,7 +277,10 @@ export default function ProfessionalBookingScreen() {
       ) : null}
 
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.primary }]}>
+        <Text accessibilityLiveRegion="polite" style={[
+          styles.message,
+          { color: messageIsError ? theme.danger : theme.primary },
+        ]}>
           {message}
         </Text>
       ) : null}

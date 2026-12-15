@@ -6,6 +6,7 @@ import {
   hasScheduleConflict,
   initialAvailability,
   initialScheduleEvents,
+  isWithinAvailability,
   minutesToTime,
   timeToMinutes,
   validateAvailability,
@@ -45,6 +46,37 @@ test('finds overlapping booking conflicts and allows adjacent slots', () => {
   }), false);
 });
 
+test('inactive bookings do not block slots while personal blocked time does', () => {
+  for (const status of ['declined', 'cancelled', 'completed']) {
+    assert.equal(hasScheduleConflict({
+      day: 'wed',
+      start: '10:00',
+      end: '11:00',
+      events: [{
+        id: `BK-${status}`,
+        kind: 'booking',
+        day: 'wed',
+        start: '10:30',
+        end: '11:30',
+        status,
+      }],
+    }), false);
+  }
+
+  assert.equal(hasScheduleConflict({
+    day: 'wed',
+    start: '08:30',
+    end: '09:30',
+    events: [{
+      id: 'blocked-wed',
+      kind: 'blocked',
+      day: 'wed',
+      start: '08:00',
+      end: '09:00',
+    }],
+  }), true);
+});
+
 test('availability edits cannot move active bookings outside working hours', () => {
   assert.deepEqual(
     findAvailabilityConflicts({
@@ -64,6 +96,27 @@ test('availability edits cannot move active bookings outside working hours', () 
     }, initialScheduleEvents).map((event) => event.id),
     ['BK-1842', 'BK-1843'],
   );
+});
+
+test('booking confirmation requires the selected day and full duration within working hours', () => {
+  const booking = {
+    day: 'wed',
+    start: '10:00',
+    end: '11:30',
+  };
+  assert.equal(isWithinAvailability(booking, initialAvailability), true);
+  assert.equal(isWithinAvailability({
+    ...booking,
+    start: '08:30',
+  }, initialAvailability), false);
+  assert.equal(isWithinAvailability({
+    ...booking,
+    day: 'sat',
+  }, initialAvailability), false);
+  assert.equal(isWithinAvailability({
+    ...booking,
+    end: '10:00',
+  }, initialAvailability), false);
 });
 
 test('reschedule choices stay in availability and exclude overlapping events', () => {

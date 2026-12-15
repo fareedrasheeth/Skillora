@@ -52,6 +52,12 @@ export default function ProfessionalAvailabilityScreen() {
     setMessage('');
   }
 
+  function toggleRepeatWeekly(value) {
+    setDraft((current) => ({ ...current, repeatWeekly: value }));
+    setConflicts([]);
+    setMessage('');
+  }
+
   function savePreviewHours() {
     const validationErrors = validateAvailability(draft);
     setErrors(validationErrors);
@@ -73,7 +79,16 @@ export default function ProfessionalAvailabilityScreen() {
         .filter((day) => draft.days.includes(day.id))
         .map((day) => day.id),
     });
+    setConflicts([]);
     setMessage('Preview availability updated for this session only.');
+  }
+
+  function discardDraft() {
+    setDraft({ ...availability, days: [...availability.days] });
+    setErrors({});
+    setConflicts([]);
+    setMessage('');
+    router.back();
   }
 
   return (
@@ -148,7 +163,7 @@ export default function ProfessionalAvailabilityScreen() {
         </View>
         <Switch
           accessibilityLabel="Repeat availability weekly"
-          onValueChange={(value) => setDraft((current) => ({ ...current, repeatWeekly: value }))}
+          onValueChange={toggleRepeatWeekly}
           value={draft.repeatWeekly}
           trackColor={{ false: theme.border, true: theme.primary }}
         />
@@ -176,7 +191,7 @@ export default function ProfessionalAvailabilityScreen() {
       ) : null}
       <View style={styles.actions}>
         <ActionButton onPress={savePreviewHours}>Save preview hours</ActionButton>
-        <ActionButton onPress={() => router.back()} secondary>Cancel</ActionButton>
+        <ActionButton onPress={discardDraft} secondary>Cancel</ActionButton>
       </View>
     </Screen>
   );

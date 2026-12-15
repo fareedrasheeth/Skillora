@@ -45,7 +45,7 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 | 2 | Skills and portfolio management | In-session preview supports skill and work-sample add/edit/remove, duplicate checks, secure evidence links, and validated local PDF/JPG/PNG selection; persistent records and server uploads are not implemented |
 | 3 | Certificate uploads, professional verification submissions, and status views | Local file selection with PDF/JPG/PNG and 10 MB validation, session-only submission preview, and status presentation; real upload and Zaara review handoff not implemented |
 | 4 | Itemised quotations for service requests | Request-to-quote preview supports validated itemised LKR quotes, safe totals, session-only preparation, and outcome/next-step presentation; customer delivery and booking handoff not implemented |
-| 5 | Availability, calendar, booking management, and scheduling | In-session preview present; booking-service handoff/persistence not implemented |
+| 5 | Availability, calendar, booking management, and scheduling | Session preview supports working-hour updates, calendar view, booking actions, and availability/overlap conflict checks; booking-service integration and persistence not implemented |
 | 6 | Completed-job history, ratings, and earnings | Sample history preview present; live work/review/earnings data not implemented |
 | 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Sample career preview present; live recommendation/catalogue integration not implemented |
 | 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Local support preview and feature tests present; live support and end-to-end acceptance not implemented |
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 45 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
+| Frontend verification | 47 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |
