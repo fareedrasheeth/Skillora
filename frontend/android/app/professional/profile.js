@@ -69,6 +69,12 @@ export default function ProfessionalProfileScreen() {
         </View>
       </Surface>
 
+      <View style={styles.manageSkills}>
+        <ActionButton href="/professional/skills-portfolio" secondary>
+          Manage skills & portfolio
+        </ActionButton>
+      </View>
+
       {editing ? (
         <View style={styles.form}>
           {editableFields.map((field) => (
@@ -149,6 +155,9 @@ const styles = StyleSheet.create({
   },
   detail: {
     fontSize: 13,
+  },
+  manageSkills: {
+    marginBottom: 8,
   },
   form: {
     marginTop: 20,

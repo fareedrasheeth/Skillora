@@ -19,7 +19,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "bundle": "expo export --platform android",
-    "test": "node --test src/features/professional/validation.test.js src/features/professional/categories.test.js"
+    "test": "node --test src/features/professional/validation.test.js src/features/professional/categories.test.js src/features/professional/portfolio.test.js"
   },
   "private": true
 }

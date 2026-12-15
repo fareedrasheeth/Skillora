@@ -7,6 +7,16 @@ const initialProfile = {
   trade: 'AC technician',
   location: 'Nugegoda',
   experience: '6 years',
+  serviceCategory: 'Air conditioning',
+  skills: ['AC servicing', 'Leak testing'],
+  portfolioSamples: [
+    {
+      id: 'preview-inverter-installation',
+      title: 'Inverter installation',
+      description: 'Example work sample shown for layout preview.',
+      evidenceReference: '',
+    },
+  ],
 };
 
 const ProfessionalContext = createContext(null);
