@@ -7,9 +7,9 @@ import './TicketQueue.css';
 const pageSize = 7;
 const emptyFilters = { search: '', priority: '', due: '', assignment: '' };
 
-function TicketQueue({ title, searchInput, onOpen, threads }) {
+function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
   const assignedOnly = title === 'Assigned to me';
-  const [filters, setFilters] = useState(emptyFilters);
+  const [filters, setFilters] = useState({ ...emptyFilters, ...initialFilters });
   const [showFilters, setShowFilters] = useState(true);
   const [page, setPage] = useState(1);
 

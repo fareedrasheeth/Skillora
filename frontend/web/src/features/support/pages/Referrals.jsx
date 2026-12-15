@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
+import SupportMetrics from '../components/SupportMetrics';
 import QueuePagination from '../components/QueuePagination';
 import { assignedTickets } from '../sampleConversations';
 import { sampleReferrals } from '../sampleReferrals';
@@ -19,15 +20,6 @@ const median = durations.length % 2
   ? durations[middle]
   : (durations[middle - 1] + durations[middle]) / 2;
 
-function MetricBars() {
-  return (
-    <svg className="metric-bars" width="86" height="36" strokeWidth="6" strokeLinecap="round" aria-hidden="true">
-      <path stroke="var(--color-border)" d="M3 32v-3 M13 32v-10 M23 32v-8 M33 32v-20 M43 32v-12 M53 32v-17" />
-      <path stroke="var(--accent)" d="M63 32v-24 M73 32v-18 M83 32v-28" />
-    </svg>
-  );
-}
-
 function Referrals({ searchInput, threads, onOpen }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -44,7 +36,20 @@ function Referrals({ searchInput, threads, onOpen }) {
     { status: 'Intake', label: 'Awaiting intake', hint: `${sentToday} sent today` },
     { status: 'Linked', label: 'Linked', hint: 'With Administration' },
     { status: 'Returned', label: 'Returned', hint: 'Ready to resume' },
-  ];
+  ].map((metric) => ({
+    ...metric,
+    value: referrals.filter((item) => item.status === metric.status).length,
+    selected: status === metric.status,
+    onClick: () => {
+      setStatus(status === metric.status ? '' : metric.status);
+      setPage(1);
+    },
+  }));
+  metrics.push({
+    label: 'Median turnaround',
+    value: durations.length ? formatTime(Math.round(median)) : '—',
+    hint: 'Last 7 days',
+  });
 
   const query = search.trim().toLowerCase();
   const results = referrals.filter((item) => {
@@ -89,30 +94,7 @@ function Referrals({ searchInput, threads, onOpen }) {
         </button>
       </div>
 
-      <section className="referral-metrics" aria-label="Filter referrals by status">
-        {metrics.map((metric) => (
-          <button
-            key={metric.status}
-            data-status={metric.status}
-            aria-pressed={status === metric.status}
-            onClick={() => {
-              setStatus(status === metric.status ? '' : metric.status);
-              setPage(1);
-            }}
-          >
-            <span>{metric.label}</span>
-            <strong>{referrals.filter((item) => item.status === metric.status).length}</strong>
-            <small>{metric.hint}</small>
-            <MetricBars />
-          </button>
-        ))}
-        <div>
-          <span>Median turnaround</span>
-          <strong>{durations.length ? formatTime(Math.round(median)) : '—'}</strong>
-          <small>Last 7 days</small>
-          <MetricBars />
-        </div>
-      </section>
+      <SupportMetrics label="Filter referrals by status" metrics={metrics} />
 
       <section className="ticket-table-container" aria-label="Referral results">
         <div className="ticket-table-scroll">
