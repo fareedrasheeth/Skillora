@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Alert, BackHandler } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { BackHandler } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
@@ -8,6 +8,7 @@ import { DMSans_600SemiBold } from '@expo-google-fonts/dm-sans/600SemiBold';
 import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
 import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import HelpCentre from './features/support/HelpCentre';
+import HelpArticleDetails from './features/support/HelpArticleDetails';
 import ContactSupport from './features/support/ContactSupport';
 import TicketConversation from './features/support/TicketConversation';
 import { requesterMessage, requesters, sampleTickets, sampleTopics, ticketCategories } from './features/support/sampleHelp';
@@ -25,15 +26,29 @@ export default function App() {
   const [ticketId, setTicketId] = useState(null);
   const selected = tickets.find((ticket) => ticket.id === ticketId);
   const [draft, setDraft] = useState(emptyDraft);
+  const [query, setQuery] = useState('');
+  const [article, setArticle] = useState(null);
+  const [feedback, setFeedback] = useState({});
+  const revisionKey = article && `${article.id}:${article.revision}`;
+
+  const goBack = useCallback(() => {
+    if (page === 'article') setArticle(null);
+    setPage(page === 'contact' && article ? 'article' : 'help');
+  }, [page, article]);
 
   useEffect(() => {
     if (page === 'help') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
-      setPage('help');
+      goBack();
       return true;
     });
     return () => back.remove();
-  }, [page]);
+  }, [page, goBack]);
+
+  function rateArticle(helpful) {
+    setFeedback((current) => ({ ...current, [revisionKey]: helpful }));
+    if (!helpful) setPage('contact');
+  }
 
   function createTicket(details) {
     const ticket = {
@@ -51,6 +66,8 @@ export default function App() {
 
   function openTicket(ticket) {
     if (ticket.unread) updateTicket({ ...ticket, unread: 0 });
+    setArticle(null);
+    setQuery('');
     setTicketId(ticket.id);
     setPage('conversation');
   }
@@ -59,12 +76,22 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
+      {page === 'article' && article && (
+        <HelpArticleDetails
+          role={role}
+          article={article}
+          helpful={feedback[revisionKey]}
+          onFeedback={rateArticle}
+          onBack={goBack}
+          onViewTickets={() => { setQuery(''); goBack(); }}
+        />
+      )}
       {page === 'conversation' && selected && (
         <TicketConversation
           role={role}
           ticket={selected}
           onChange={updateTicket}
-          onBack={() => setPage('help')}
+          onBack={goBack}
         />
       )}
       {page === 'contact' && (
@@ -74,7 +101,7 @@ export default function App() {
           categories={ticketCategories}
           draft={draft}
           onChange={setDraft}
-          onBack={() => setPage('help')}
+          onBack={goBack}
           onCreate={createTicket}
         />
       )}
@@ -83,11 +110,13 @@ export default function App() {
           role={role}
           tickets={tickets}
           topics={sampleTopics}
+          query={query}
+          onQueryChange={setQuery}
           hasDraft={Object.values(draft).some((value) => value.trim())}
           onBack={() => BackHandler.exitApp()}
           onContact={() => setPage('contact')}
           onTicket={openTicket}
-          onTopic={(topic) => Alert.alert(topic.title, topic.answer)}
+          onTopic={(topic) => { setArticle(topic); setPage('article'); }}
         />
       )}
     </SafeAreaProvider>

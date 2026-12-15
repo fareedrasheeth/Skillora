@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme,
 } from 'react-native';
@@ -19,13 +18,14 @@ function ticketDetail(ticket) {
   return `${id}   ·   ${activity}`;
 }
 
-export default function HelpCentre({ role, tickets, topics, hasDraft, onTicket, onTopic, onBack, onContact }) {
+export default function HelpCentre({
+  role, tickets, topics, query, onQueryChange, hasDraft, onTicket, onTopic, onBack, onContact,
+}) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
-  const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase();
   const results = topics.filter((topic) =>
-    [topic.title, topic.category, topic.answer].join(' ').toLowerCase().includes(search)
+    [topic.title, topic.category, topic.breadcrumb, topic.content].join(' ').toLowerCase().includes(search)
   );
   const icons = {
     verification: { icon: BookOpen, background: theme.sky, color: theme.blue },
@@ -52,12 +52,12 @@ export default function HelpCentre({ role, tickets, topics, hasDraft, onTicket, 
             placeholderTextColor={theme.sub}
             style={[styles.input, { color: theme.ink }]}
             value={query}
-            onChangeText={setQuery}
+            onChangeText={onQueryChange}
             returnKeyType="search"
           />
           {query.length > 0 && (
             <Pressable accessibilityRole="button" accessibilityLabel="Clear search" style={styles.control}
-              onPress={() => setQuery('')}>
+              onPress={() => onQueryChange('')}>
               <X size={19} color={theme.sub} />
             </Pressable>
           )}

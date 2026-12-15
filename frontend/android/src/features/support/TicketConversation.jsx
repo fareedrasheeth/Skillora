@@ -3,12 +3,11 @@ import {
   Keyboard, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import CircleCheck from 'lucide-react-native/icons/circle-check';
 import Info from 'lucide-react-native/icons/info';
 import Paperclip from 'lucide-react-native/icons/paperclip';
 import Send from 'lucide-react-native/icons/send';
 import X from 'lucide-react-native/icons/x';
-import { SupportButton, SupportHeader } from './SupportControls';
+import { SupportButton, SupportHeader, SupportToast } from './SupportControls';
 import { AttachmentSheet, Sheet } from './SupportSheets';
 import { helpTheme } from './helpTheme';
 import { requesterMessage } from './sampleHelp';
@@ -158,13 +157,7 @@ export default function TicketConversation({ ticket, role, onChange, onBack }) {
           : <Text style={[styles.detail, styles.readOnly, { color: theme.sub }]}>This ticket is read-only.</Text>
       ) : (
         <View style={styles.footer}>
-          {!!notice && (
-            <Pressable accessibilityLiveRegion="polite" onPress={() => setNotice('')}
-              style={[styles.toast, { backgroundColor: customer ? '#201544' : '#141C39' }]}>
-              <CircleCheck size={21} color={customer ? '#FF806F' : '#42DFCB'} />
-              <Text style={[styles.label, { color: '#FFFFFF' }]}>{notice}</Text>
-            </Pressable>
-          )}
+          {!!notice && <SupportToast role={role} message={notice} onDismiss={() => setNotice('')} />}
           {!!attachment && (
             <View style={styles.file}>
               <Text numberOfLines={1} style={[styles.detail, styles.flex, { color: theme.ink }]}>{attachment}</Text>
@@ -224,7 +217,6 @@ const styles = StyleSheet.create({
   control: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   file: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  toast: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, marginBottom: 10 },
   readOnly: { textAlign: 'center', padding: 20 },
   fields: { padding: 20, paddingBottom: 32 },
   fieldLabel: { fontFamily: 'DMSans_600SemiBold', fontSize: 14, marginTop: 24, marginBottom: 6 },

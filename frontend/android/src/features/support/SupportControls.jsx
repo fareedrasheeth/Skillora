@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
+import CircleCheck from 'lucide-react-native/icons/circle-check';
 
 export function SupportHeader({ theme, title, onBack }) {
   return (
@@ -18,6 +19,17 @@ export function SupportButton({ theme, title, onPress, disabled = false }) {
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.primary, { backgroundColor: theme.accent }, (pressed || disabled) && styles.pressed]}>
       <Text style={[styles.label, { color: theme.onAccent }]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+export function SupportToast({ role, message, onDismiss }) {
+  const customer = role === 'customer';
+  return (
+    <Pressable accessibilityRole="button" accessibilityLiveRegion="polite" accessibilityHint="Dismiss message"
+      onPress={onDismiss} style={[styles.toast, { backgroundColor: customer ? '#201544' : '#141C39' }]}>
+      <CircleCheck size={22} color={customer ? '#FF806F' : '#42DFCB'} />
+      <Text style={[styles.label, styles.toastText]}>{message}</Text>
     </Pressable>
   );
 }
@@ -56,4 +68,6 @@ const styles = StyleSheet.create({
   detail: { fontFamily: 'DMSans_500Medium', fontSize: 13, lineHeight: 18 },
   primary: { marginHorizontal: 20, marginVertical: 12, minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.82 },
+  toast: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 60, padding: 16, borderRadius: 16, marginBottom: 10 },
+  toastText: { color: '#FFFFFF', flex: 1 },
 });

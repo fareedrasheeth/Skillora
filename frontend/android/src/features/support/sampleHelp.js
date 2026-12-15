@@ -70,14 +70,29 @@ export function sampleTickets(role) {
 export const sampleTopics = [
   {
     id: 'verification', title: 'How verification works', category: 'Accounts and documents',
-    answer: 'Open Verification in your profile and upload a clear copy of the requested document. Return there to check the review status or see any corrections requested.',
+    revision: 3, breadcrumb: 'Accounts   /   Verification',
+    content: [
+      'Open your profile and choose Verification. Upload current documents in the secure form.',
+      'Check progress in the same place. If a file needs a correction, replace only that file.',
+      'For an update, send support the submission reference. Keep original documents in Verification.',
+    ].join('\n\n'),
   },
   {
     id: 'security', title: 'Protect your account', category: 'Access and security',
-    answer: 'Use a unique password and keep sign-in codes private. If you notice unfamiliar activity, reset your password and contact support.',
+    revision: 1, breadcrumb: 'Accounts   /   Security',
+    content: [
+      'Use a unique password for Skillora. Keep your password and sign-in codes private.',
+      'If you notice unfamiliar activity, reset your password using Forgot password on the sign-in screen.',
+      'Contact support with the date and a description of the activity. Leave passwords and codes out of the ticket.',
+    ].join('\n\n'),
   },
   {
     id: 'bookings', title: 'Bookings and quotes', category: 'Service guides',
-    answer: 'Compare the work, materials and total price in each quote. After booking, open the visit details to check the agreed time or request a change.',
+    revision: 1, breadcrumb: 'Services   /   Bookings and quotes',
+    content: [
+      'Compare the work, materials and total price in each quote. Ask the professional about any unclear costs before accepting.',
+      'After booking, open the visit details to check the agreed time. Choose Reschedule to request a different time.',
+      'Check the booking for confirmation. If you need help, include the booking reference in your support ticket.',
+    ].join('\n\n'),
   },
 ];
