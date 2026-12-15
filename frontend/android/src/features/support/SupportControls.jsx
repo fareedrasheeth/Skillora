@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import ArrowLeft from 'lucide-react-native/icons/arrow-left';
 import ChevronRight from 'lucide-react-native/icons/chevron-right';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
@@ -14,11 +14,26 @@ export function SupportHeader({ theme, title, onBack }) {
   );
 }
 
-export function SupportButton({ theme, title, onPress, disabled = false }) {
+export function SupportField({ theme, label, error, ...input }) {
+  return (
+    <View style={styles.field}>
+      <Text style={[styles.fieldLabel, { color: theme.sub }]}>{label}</Text>
+      <TextInput accessibilityLabel={label} placeholderTextColor={theme.sub}
+        style={[styles.input, { color: theme.ink, borderColor: error ? theme.error : theme.edge }]}
+        {...input} />
+      {!!error && <Text accessibilityRole="alert" style={{ color: theme.error }}>{error}</Text>}
+    </View>
+  );
+}
+
+export function SupportButton({ theme, title, onPress, disabled = false, outlined = false }) {
   return (
     <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [styles.primary, { backgroundColor: theme.accent }, (pressed || disabled) && styles.pressed]}>
-      <Text style={[styles.label, { color: theme.onAccent }]}>{title}</Text>
+      style={({ pressed }) => [
+        styles.primary, outlined ? { borderWidth: 1, borderColor: theme.edge } : { backgroundColor: theme.accent },
+        (pressed || disabled) && styles.pressed,
+      ]}>
+      <Text style={[styles.label, { color: outlined ? theme.ink : theme.onAccent }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -57,6 +72,12 @@ export function SupportRow({ icon: Icon, background, color, title, detail, theme
 }
 
 const styles = StyleSheet.create({
+  field: { gap: 6 },
+  fieldLabel: { fontFamily: 'DMSans_600SemiBold', fontSize: 14, lineHeight: 20 },
+  input: {
+    fontFamily: 'DMSans_400Regular', fontSize: 15, lineHeight: 22, letterSpacing: -0.15,
+    borderWidth: 1, borderRadius: 12, minHeight: 50, paddingHorizontal: 16, paddingVertical: 12,
+  },
   header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 6, gap: 4 },
   control: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   title: { fontFamily: 'PlusJakartaSans_700Bold', fontSize: 20, lineHeight: 28, letterSpacing: -0.6 },

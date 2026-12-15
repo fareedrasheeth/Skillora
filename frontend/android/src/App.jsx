@@ -11,16 +11,33 @@ import HelpCentre from './features/support/HelpCentre';
 import HelpArticleDetails from './features/support/HelpArticleDetails';
 import ContactSupport from './features/support/ContactSupport';
 import TicketConversation from './features/support/TicketConversation';
+import SuspensionAppeal from './features/support/SuspensionAppeal';
 import { requesterMessage, requesters, sampleTickets, sampleTopics, ticketCategories } from './features/support/sampleHelp';
 
 const previewRole = process.env.EXPO_PUBLIC_SUPPORT_ROLE;
 const role = ['professional', 'company'].includes(previewRole) ? previewRole : 'customer';
 const emptyDraft = { categoryId: '', subject: '', description: '', attachment: '' };
 
+function isFinished(ticket) {
+  return ticket.status === 'Resolved' || ticket.status === 'Closed';
+}
+
 export default function App() {
   const [loaded, error] = useFonts({
     DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, PlusJakartaSans_700Bold,
   });
+  if (!loaded && !error) return null;
+
+  return (
+    <SafeAreaProvider>
+      {previewRole === 'suspended'
+        ? <SuspensionAppeal role={role} onBack={() => BackHandler.exitApp()} />
+        : <SupportWorkspace />}
+    </SafeAreaProvider>
+  );
+}
+
+function SupportWorkspace() {
   const [tickets, setTickets] = useState(() => sampleTickets(role));
   const [page, setPage] = useState('help');
   const [ticketId, setTicketId] = useState(null);
@@ -32,9 +49,13 @@ export default function App() {
   const revisionKey = article && `${article.id}:${article.revision}`;
 
   const goBack = useCallback(() => {
+    if (page === 'conversation' && isFinished(selected)) {
+      setPage('feedback');
+      return;
+    }
     if (page === 'article') setArticle(null);
     setPage(page === 'contact' && article ? 'article' : 'help');
-  }, [page, article]);
+  }, [page, article, selected]);
 
   useEffect(() => {
     if (page === 'help') return;
@@ -69,13 +90,12 @@ export default function App() {
     setArticle(null);
     setQuery('');
     setTicketId(ticket.id);
-    setPage('conversation');
+    setPage(isFinished(ticket) ? 'feedback' : 'conversation');
   }
 
-  if (!loaded && !error) return null;
-
   return (
-    <SafeAreaProvider>
+    <>
+      {page === 'appeal' && <SuspensionAppeal role={role} onBack={goBack} />}
       {page === 'article' && article && (
         <HelpArticleDetails
           role={role}
@@ -86,10 +106,12 @@ export default function App() {
           onViewTickets={() => { setQuery(''); goBack(); }}
         />
       )}
-      {page === 'conversation' && selected && (
+      {(page === 'conversation' || page === 'feedback') && selected && (
         <TicketConversation
           role={role}
           ticket={selected}
+          showFeedback={page === 'feedback'}
+          onViewThread={() => setPage('conversation')}
           onChange={updateTicket}
           onBack={goBack}
         />
@@ -115,10 +137,11 @@ export default function App() {
           hasDraft={Object.values(draft).some((value) => value.trim())}
           onBack={() => BackHandler.exitApp()}
           onContact={() => setPage('contact')}
+          onAppeal={() => setPage('appeal')}
           onTicket={openTicket}
           onTopic={(topic) => { setArticle(topic); setPage('article'); }}
         />
       )}
-    </SafeAreaProvider>
+    </>
   );
 }

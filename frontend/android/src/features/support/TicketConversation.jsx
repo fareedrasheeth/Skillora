@@ -9,6 +9,7 @@ import Send from 'lucide-react-native/icons/send';
 import X from 'lucide-react-native/icons/x';
 import { SupportButton, SupportHeader, SupportToast } from './SupportControls';
 import { AttachmentSheet, Sheet } from './SupportSheets';
+import SupportFeedback from './SupportFeedback';
 import { helpTheme } from './helpTheme';
 import { requesterMessage } from './sampleHelp';
 
@@ -83,12 +84,13 @@ function ReopenSheet({ ticket, theme, customer, onClose, onReopen }) {
   );
 }
 
-export default function TicketConversation({ ticket, role, onChange, onBack }) {
+export default function TicketConversation({ ticket, role, showFeedback, onViewThread, onChange, onBack }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
   const scroll = useRef(null);
   const [sheet, setSheet] = useState(null);
   const [notice, setNotice] = useState('');
+  const [feedbackDraft, setFeedbackDraft] = useState({ rating: 0, comment: '' });
   const customer = role === 'customer';
   const finished = ticket.status === 'Resolved' || ticket.status === 'Closed';
   const { text = '', attachment = '' } = ticket.draft ?? {};
@@ -108,6 +110,7 @@ export default function TicketConversation({ ticket, role, onChange, onBack }) {
     if (finished) {
       status = 'Reopened';
       message.reopened = true;
+      onViewThread();
     } else if (status === 'Waiting for user') {
       status = 'In progress';
     }
@@ -127,6 +130,24 @@ export default function TicketConversation({ ticket, role, onChange, onBack }) {
 
   function showLatest() {
     scroll.current?.scrollToEnd({ animated: false });
+  }
+
+  const reopenSheet = sheet === 'reopen' && (
+    <ReopenSheet theme={theme} customer={customer} ticket={ticket} onClose={() => setSheet(null)} onReopen={send} />
+  );
+
+  if (finished && showFeedback) {
+    return (
+      <>
+        <SupportFeedback
+          role={role} ticket={ticket} theme={theme} dark={dark} onBack={onBack}
+          draft={feedbackDraft} onChange={setFeedbackDraft} onViewThread={onViewThread}
+          onReopen={() => { Keyboard.dismiss(); setSheet('reopen'); }}
+          onRate={(feedback) => onChange({ ...ticket, feedback })}
+        />
+        {reopenSheet}
+      </>
+    );
   }
 
   return (
@@ -191,9 +212,7 @@ export default function TicketConversation({ ticket, role, onChange, onBack }) {
         <AttachmentSheet theme={theme} customer={customer} attachment={attachment}
           onClose={() => setSheet(null)} onSave={(file) => { updateDraft(text, file); setSheet(null); }} />
       )}
-      {sheet === 'reopen' && (
-        <ReopenSheet theme={theme} customer={customer} ticket={ticket} onClose={() => setSheet(null)} onReopen={send} />
-      )}
+      {reopenSheet}
     </SafeAreaView>
   );
 }

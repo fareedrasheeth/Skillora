@@ -3,6 +3,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import BookOpen from 'lucide-react-native/icons/book-open';
+import Clock3 from 'lucide-react-native/icons/clock-3';
 import CircleCheck from 'lucide-react-native/icons/circle-check';
 import FileText from 'lucide-react-native/icons/file-text';
 import Headphones from 'lucide-react-native/icons/headphones';
@@ -19,7 +20,7 @@ function ticketDetail(ticket) {
 }
 
 export default function HelpCentre({
-  role, tickets, topics, query, onQueryChange, hasDraft, onTicket, onTopic, onBack, onContact,
+  role, tickets, topics, query, onQueryChange, hasDraft, onTicket, onTopic, onBack, onContact, onAppeal,
 }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
@@ -101,6 +102,10 @@ export default function HelpCentre({
         ))}
         {!results.length && (
           <Text style={[styles.detail, { color: theme.sub }]}>No articles found. Try another keyword or contact support.</Text>
+        )}
+        {!search && (
+          <SupportRow theme={theme} icon={Clock3} background={theme.honey} color={theme.amber}
+            title="Appeal a suspension" detail="Request a review of restricted access" onPress={onAppeal} />
         )}
       </ScrollView>
 
