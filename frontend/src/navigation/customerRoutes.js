@@ -1,5 +1,5 @@
 /**
- * Canonical Expo Router paths for the Customer Android Portal (Section 2.2)
+ * Canonical Expo Router paths for the Customer Mobile App (Section 2.2)
  */
 
 export const CUSTOMER_AUTH_ROUTES = Object.freeze({
@@ -12,11 +12,11 @@ export const CUSTOMER_AUTH_ROUTES = Object.freeze({
 });
 
 export const CUSTOMER_TAB_ROUTES = Object.freeze({
-  home: '/customer/home',
-  explore: '/customer/explore',
-  bookings: '/customer/bookings',
-  inbox: '/customer/inbox',
-  you: '/customer/you',
+  home: '/customer/(tabs)/home',
+  explore: '/customer/(tabs)/explore',
+  bookings: '/customer/(tabs)/bookings',
+  inbox: '/customer/(tabs)/inbox',
+  you: '/customer/(tabs)/you',
 });
 
 export const CUSTOMER_FEATURE_ROUTES = Object.freeze({

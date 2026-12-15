@@ -49,6 +49,16 @@ function CustomerButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || title}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
+      android_ripple={
+        isDisabled
+          ? undefined
+          : {
+              color:
+                variant === 'secondary' || variant === 'tinted'
+                  ? colors.line
+                  : 'rgba(255,255,255,0.22)',
+            }
+      }
       disabled={isDisabled}
       onPress={onPress}
       style={({ pressed }) => [

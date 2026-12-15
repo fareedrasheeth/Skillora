@@ -1,21 +1,24 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CircleAlert, CircleCheck, Info, X } from 'lucide-react-native';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
 import { getTouchHitSlop } from '@/constants/customerTheme';
 
 /**
  * CustomerToast — matches 04-android-customer/toasts/60-review-saved-40-points-earned.png
- * Auto-dismisses after 2.6 s (MOTION.toastAutoDismissMs).
+ * Clears mobile gesture inset + bottom tab bar height and auto-dismisses after 2.6 s.
  */
 function CustomerToast({
   visible,
   message,
   tone = 'success', // 'success' | 'error' | 'info'
   durationMs,
+  bottomOffset = 82,
   onDismiss,
   style,
 }) {
+  const insets = useSafeAreaInsets();
   const { colors, typography, radii, spacing, elevation, motion } =
     useCustomerTheme();
 
@@ -48,7 +51,7 @@ function CustomerToast({
         styles.wrapper,
         {
           paddingHorizontal: spacing.sideMargin,
-          bottom: spacing.sectionSm,
+          bottom: insets.bottom + bottomOffset,
         },
         style,
       ]}

@@ -15,6 +15,14 @@ function CustomerInput({
   fieldErrors,
   keyboardType,
   autoCapitalize = 'sentences',
+  autoCorrect = true,
+  autoComplete,
+  textContentType,
+  returnKeyType,
+  blurOnSubmit,
+  onSubmitEditing,
+  maxLength,
+  inputRef,
   secureTextEntry = false,
   multiline = false,
   numberOfLines = 1,
@@ -72,6 +80,7 @@ function CustomerInput({
         ) : null}
 
         <TextInput
+          ref={inputRef}
           accessibilityLabel={label || placeholder || name}
           value={value}
           onChangeText={onChangeText}
@@ -79,6 +88,13 @@ function CustomerInput({
           placeholderTextColor={colors.sub}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize}
+          autoCorrect={secureTextEntry ? false : autoCorrect}
+          autoComplete={autoComplete}
+          textContentType={textContentType}
+          returnKeyType={returnKeyType}
+          blurOnSubmit={blurOnSubmit}
+          onSubmitEditing={onSubmitEditing}
+          maxLength={maxLength}
           secureTextEntry={secureTextEntry && !revealSecret}
           multiline={multiline}
           numberOfLines={numberOfLines}

@@ -3,10 +3,11 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from 'react';
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 import {
   createApiClient,
   resolveApiBaseUrl,
@@ -16,51 +17,64 @@ import { uploadProtectedFiles } from '../../shared/src/fileUpload';
 
 export const CustomerAuthContext = createContext(null);
 
+function createTokenStore(initialToken = null) {
+  let currentToken = initialToken;
+  return {
+    get: () => currentToken,
+    set: (nextToken) => {
+      currentToken = nextToken || null;
+    },
+  };
+}
+
 export function CustomerAuthProvider({ children }) {
+  const [tokenStore] = useState(() => createTokenStore(null));
   const [token, setToken] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [suspensionRef, setSuspensionRef] = useState(null);
   const [realtimeStatus, setRealtimeStatus] = useState('disconnected');
 
-  const tokenRef = useRef(token);
-  tokenRef.current = token;
-
   const baseUrl = useMemo(
     () =>
       resolveApiBaseUrl({
         envBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
-        platform: Platform.OS === 'web' ? 'web' : 'android',
+        platform: Platform.OS,
+        isPhysicalDevice: Boolean(Device.isDevice),
+        expoHostUri:
+          Constants.expoConfig?.hostUri ||
+          Constants.manifest2?.extra?.expoGo?.debuggerHost ||
+          null,
       }),
     []
   );
 
   const handleUnauthorized = useCallback(() => {
-    if (tokenRef.current) {
-      tokenRef.current = null;
+    if (tokenStore.get()) {
+      tokenStore.set(null);
       setToken(null);
       setCustomer(null);
       setSessionExpired(true);
     }
-  }, []);
+  }, [tokenStore]);
 
   const api = useMemo(
     () =>
       createApiClient({
         baseUrl,
-        getToken: () => tokenRef.current,
+        getToken: tokenStore.get,
         onUnauthorized: handleUnauthorized,
       }),
-    [baseUrl, handleUnauthorized]
+    [baseUrl, tokenStore, handleUnauthorized]
   );
 
   const realtime = useMemo(
     () =>
       createRealtimeClient({
         apiBaseUrl: baseUrl,
-        getToken: () => tokenRef.current,
+        getToken: tokenStore.get,
       }),
-    [baseUrl]
+    [baseUrl, tokenStore]
   );
 
   useEffect(() => {
@@ -75,25 +89,26 @@ export function CustomerAuthProvider({ children }) {
 
   const establishSession = useCallback(
     ({ accessToken, profile }) => {
-      tokenRef.current = accessToken || null;
-      setToken(accessToken || null);
+      const resolved = accessToken || null;
+      tokenStore.set(resolved);
+      setToken(resolved);
       setCustomer(profile || null);
       setSessionExpired(false);
       setSuspensionRef(null);
-      if (accessToken) {
+      if (resolved) {
         realtime.connect();
       }
     },
-    [realtime]
+    [realtime, tokenStore]
   );
 
   const signOut = useCallback(() => {
-    tokenRef.current = null;
+    tokenStore.set(null);
     setToken(null);
     setCustomer(null);
     setSessionExpired(false);
     realtime.disconnect();
-  }, [realtime]);
+  }, [realtime, tokenStore]);
 
   const recordSuspension = useCallback((reference) => {
     setSuspensionRef(reference || 'SUSPENDED');

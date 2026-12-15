@@ -1,5 +1,16 @@
-import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback } from 'react';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { X } from 'lucide-react-native';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
 import { getTouchHitSlop } from '@/constants/customerTheme';
@@ -13,23 +24,32 @@ function CustomerBottomSheet({
   footer,
   scrollable = true,
 }) {
+  const insets = useSafeAreaInsets();
   const { colors, typography, radii, spacing, elevation, reduceMotion, accessibility } =
     useCustomerTheme();
+
+  const handleClose = useCallback(() => {
+    Keyboard.dismiss();
+    onClose?.();
+  }, [onClose]);
 
   return (
     <Modal
       visible={Boolean(visible)}
       transparent
       animationType={reduceMotion ? 'none' : 'slide'}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
       statusBarTranslucent
     >
-      <View style={[styles.overlay, { backgroundColor: colors.backdrop }]}>
+      <KeyboardAvoidingView
+        style={[styles.overlay, { backgroundColor: colors.backdrop }]}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Dismiss sheet"
           style={styles.backdropDismiss}
-          onPress={onClose}
+          onPress={handleClose}
         />
 
         <View
@@ -41,7 +61,7 @@ function CustomerBottomSheet({
               backgroundColor: colors.paper,
               borderTopLeftRadius: radii.surface,
               borderTopRightRadius: radii.surface,
-              paddingBottom: spacing.sectionSm,
+              paddingBottom: Math.max(spacing.sectionSm, insets.bottom + spacing.md),
             },
           ]}
         >
@@ -84,7 +104,7 @@ function CustomerBottomSheet({
               accessibilityRole="button"
               accessibilityLabel="Close sheet"
               hitSlop={getTouchHitSlop(accessibility.minTouchTarget)}
-              onPress={onClose}
+              onPress={handleClose}
               style={[
                 styles.closeButton,
                 {
@@ -144,7 +164,7 @@ function CustomerBottomSheet({
             </View>
           ) : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

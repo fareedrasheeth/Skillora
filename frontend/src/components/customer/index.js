@@ -1,6 +1,7 @@
 export { default as CustomerButton } from './CustomerButton';
 export { default as CustomerInput } from './CustomerInput';
 export { default as CustomerSearchBar } from './CustomerSearchBar';
+export { default as CustomerHeaderBar } from './CustomerHeaderBar';
 export { default as FilterChip, SegmentedControl } from './FilterChip';
 export { default as StatusBadge } from './StatusBadge';
 export { default as CustomerBottomSheet } from './CustomerBottomSheet';

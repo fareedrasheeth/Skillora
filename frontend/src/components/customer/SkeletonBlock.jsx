@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
 
@@ -9,7 +9,7 @@ function SkeletonBlock({
   style,
 }) {
   const { colors, radii, reduceMotion } = useCustomerTheme();
-  const pulse = useRef(new Animated.Value(0.65)).current;
+  const [pulse] = useState(() => new Animated.Value(0.65));
 
   useEffect(() => {
     if (reduceMotion) {

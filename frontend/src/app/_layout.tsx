@@ -1,5 +1,11 @@
+import React, { useEffect } from "react";
+import { StyleSheet } from "react-native";
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import {
   PlusJakartaSans_400Regular,
@@ -18,6 +24,27 @@ import {
 import { CustomerThemeProvider } from "@/context/CustomerThemeContext";
 import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
 import { CustomerToastProvider } from "@/context/CustomerToastContext";
+import { useCustomerTheme } from "@/hooks/useCustomerTheme";
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
+function MobileRootNavigator() {
+  const { colors, reduceMotion } = useCustomerTheme();
+
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(colors.bg).catch(() => {});
+  }, [colors.bg]);
+
+  return (
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: reduceMotion ? "none" : "slide_from_right",
+        contentStyle: { backgroundColor: colors.bg },
+      }}
+    />
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -32,6 +59,12 @@ export default function RootLayout() {
     DMSans_700Bold,
   });
 
+  useEffect(() => {
+    if (fontsLoaded || fontError) {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded, fontError]);
+
   if (fontError) {
     throw fontError;
   }
@@ -41,12 +74,22 @@ export default function RootLayout() {
   }
 
   return (
-    <CustomerThemeProvider>
-      <CustomerAuthProvider>
-        <CustomerToastProvider>
-          <Stack screenOptions={{ headerShown: false }} />
-        </CustomerToastProvider>
-      </CustomerAuthProvider>
-    </CustomerThemeProvider>
+    <GestureHandlerRootView style={styles.root}>
+      <SafeAreaProvider>
+        <CustomerThemeProvider>
+          <CustomerAuthProvider>
+            <CustomerToastProvider>
+              <MobileRootNavigator />
+            </CustomerToastProvider>
+          </CustomerAuthProvider>
+        </CustomerThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

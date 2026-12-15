@@ -9,49 +9,50 @@
 
 ## 1. Frontend Workspace & Architecture
 
-| Workspace | Stack | Rasheeth's Frontend Scope |
+| Workspace | Stack | Rasheeth's Mobile Scope |
 | --- | --- | --- |
-| `frontend/android` | React Native (JSX) + Expo | All Customer portal screens (`src/features`), reusable native UI controls (`src/components`), navigation, real-time client, and state management. |
-| `frontend/shared` | Platform-independent JS (`frontend/shared/src`) | Shared API client, connection hook, theme tokens (`Customer light` / `Customer dark`), and shared unit tests. |
+| `frontend/` (`src/`) | React Native (JSX) + Expo Router (Android Mobile App) | All Customer mobile screens (`src/app/customer/`, `src/features/customer/`), native mobile UI controls (`src/components/customer/`), native `<Tabs>` & `<Stack>` navigation, keyboard/safe-area layouts, real-time client, and state management. |
+| `frontend/shared` | Platform-independent JS (`frontend/shared/src`) | Shared mobile API client, real-time WebSocket client, multipart upload helper, Experience theme tokens (`Customer light` / `Customer dark`), and unit tests. |
 
-### Design & UX Standards
-* **Viewport & Grid:** `390 × 844` Android baseline, `20 dp` side margins, 4-column layout.
-* **Themes:** `Customer light` and `Customer dark` (violet & coral accent palette), switchable via Preferences.
+### Mobile Design & UX Standards
+* **Viewport & Grid:** `390 × 844` Android mobile baseline, `20 dp` side margins, 4-column layout, hardware safe-area insets (`SafeAreaProvider` / `useSafeAreaInsets`).
+* **Themes:** `Customer light` and `Customer dark` (violet & coral accent palette), switchable via Preferences and synced with Android `SystemUI` window background & `StatusBar`.
 * **Spacing & Radii:** `4 px` base unit; `8–12 px` gaps between related controls; `24–32 px` section separation; `12 px` control radius; `16 px` surface radius; elevation reserved for selection and overlays.
-* **Motion & Notices:** `100 ms` press/hover feedback, `160 ms` transitions, immediate changes when reduced motion is enabled. Success toasts auto-dismiss after `2.6 s`, with primary actions remaining accessible outside toasts.
-* **Accessibility:** Minimum `48 dp` touch targets, `> 15:1` primary text contrast in both light and dark modes, logical reading/focus order, focus trapping and Escape/back dismissal for modals and bottom sheets.
-* **Iconography:** Lucide icons (`lucide-react-native`).
+* **Touch, Motion & Notices:** Native Android ripple + `100 ms` press feedback, `160 ms` stack/sheet transitions, immediate changes when OS reduced motion is enabled. Success toasts float above the bottom tab/gesture bar and auto-dismiss after `2.6 s`.
+* **Mobile Ergonomics & Accessibility:** Minimum `48 dp` touch targets (with `hitSlop` padding on compact icons), `> 15:1` primary text contrast in both light and dark modes, `KeyboardAvoidingView` + pull-to-refresh on scrollable views, and Android hardware back dismissal on modals and bottom sheets.
+* **Iconography:** Lucide native icons (`lucide-react-native`).
 
 ---
 
 ## 2. Core Frontend Infrastructure & Shared Components
 
 ### 2.1 Shared API, Auth & Real-Time Layer
-1. **HTTP Client (`frontend/shared/src`):**
-   * Base URL configuration (`http://10.0.2.2:8080/api/v1` for Android emulator, `EXPO_PUBLIC_API_BASE_URL` for physical devices).
+1. **HTTP Client (`frontend/shared/src/apiClient.js`):**
+   * Mobile Base URL resolution: `EXPO_PUBLIC_API_BASE_URL` override → auto-detected Expo Go host LAN IP on physical phones (`expo-device` + `expo-constants`) → `http://10.0.2.2:8080/api/v1` on Android Emulator (`localhost:8080` on iOS Simulator).
    * JWT Bearer token attachment, `401` session-expiry handling, and structured `ErrorResponse {code, message, fieldErrors, requestId}` parsing.
    * Idempotency key generation on retry-sensitive writes (ticket creation, messages, bookings).
    * Graceful handling of `503 RECOMMENDATIONS_UNAVAILABLE` (`REC-12`) without breaking discovery screens.
-2. **Real-Time Client:**
+2. **Real-Time Client (`frontend/shared/src/realtimeClient.js`):**
    * WebSocket subscription manager for live booking/job status updates, customer–professional chat, support ticket chat, and in-app notifications.
-   * Reconnect handler to reload persisted message history and unread counts.
-3. **File Upload Helper:**
-   * Multipart upload integration for service request photos, warranty/rework/dispute evidence, and support ticket attachments.
+   * Exponential-backoff auto-reconnect + `onReconnect` handler to reload persisted message history and unread counts.
+3. **File Upload Helper (`frontend/shared/src/fileUpload.js`):**
+   * React Native multipart `FormData` upload integration (`{ uri, name, type }`) for camera/gallery service request photos, warranty/rework/dispute evidence, and support ticket attachments.
 
-### 2.2 Navigation Structure
-* **Auth Stack:** Welcome → Sign In / Create Account / Check Email / Reset Password / Appeal a Suspension (when sign-in is blocked by suspension).
-* **Main Customer Tab Bar (5 tabs):**
+### 2.2 Mobile Navigation Structure (`expo-router`)
+* **Root Mobile Lifecycle (`src/app/_layout.tsx` & `src/app/index.tsx`):** `GestureHandlerRootView`, `SafeAreaProvider`, `SplashScreen` font gate, `SystemUI` background sync, native `slide_from_right` stack transitions, launching straight into the Customer mobile experience.
+* **Auth Stack (`src/app/customer/auth/`):** Welcome → Sign In / Create Account / Check Email / Reset Password / Appeal a Suspension (when sign-in is blocked by suspension).
+* **Main Customer Native Tab Navigator (`src/app/customer/(tabs)/` — 5 tabs kept mounted in memory):**
   1. **Home** (`01-neighbourhood`)
   2. **Explore** (`02-explore`)
   3. **Bookings** (`10-my-bookings`)
   4. **Inbox** (`20-inbox`)
   5. **You** (`19-you`)
-* **Feature Stack Screens & Overlays:** Discovery results, provider profile, service request flow, quote comparison, booking confirmation, visit details, work review, warranty/dispute intake, project planning, loyalty rewards, notifications, Help Centre, and support ticket threads.
+* **Feature Stack Screens & Overlays (`src/app/customer/...`):** Pushed above `(tabs)` with `CustomerHeaderBar` and Android hardware back navigation for discovery results, provider profile, service request flow, quote comparison, booking confirmation, visit details, work review, warranty/dispute intake, project planning, loyalty rewards, notifications, Help Centre, and support ticket threads.
 
-### 2.3 Reusable Customer UI Components (`src/components`)
-* Form inputs with inline field-error display, primary/secondary buttons, search bar, filter chips.
-* Bottom sheet container (`32`–`55`), toast banner (`56`–`66`), confirmation dialog, skeleton loaders, empty-state card (`67-no-matches`).
-* Domain widgets: service category tile, professional summary card (with Verified badge & rating), itemized quote comparison column, job status timeline, chat bubble & attachment strip, star rating selector, loyalty points card.
+### 2.3 Reusable Customer Mobile UI Components (`src/components/customer`)
+* `CustomerHeaderBar`, `CustomerInput` (mobile keyboard types, autofill, inline `fieldErrors`), `CustomerButton` (Android ripple, loading state), `CustomerSearchBar`, `FilterChip` & `SegmentedControl`, `StatusBadge`.
+* `CustomerBottomSheet` (`32`–`55`, keyboard-avoiding + bottom gesture-bar safe area), `CustomerToast` (`56`–`66`, clears bottom tab bar, `2.6 s` auto-dismiss), `ConfirmDialog`, `SkeletonBlock` & `SkeletonCard`, `EmptyStateCard` (`67-no-matches`).
+* Domain widgets: `ServiceCategoryTile`, `ProfessionalSummaryCard` (Verified badge & rating), `QuoteComparisonColumn`, `JobStatusTimeline`, `ChatBubble` & `AttachmentStrip`, `StarRatingSelector`, `LoyaltyPointsCard`.
 
 ---
 

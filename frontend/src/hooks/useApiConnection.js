@@ -3,17 +3,16 @@ import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 
 export function useApiConnection({ checkOnMount = false } = {}) {
   const { api, baseUrl } = useCustomerAuth();
-  const [status, setStatus] = useState('idle'); // 'idle' | 'checking' | 'up' | 'down'
+  const [status, setStatus] = useState(() => (checkOnMount ? 'checking' : 'idle'));
   const [lastCheckedAt, setLastCheckedAt] = useState(null);
   const [error, setError] = useState(null);
 
-  const checkConnection = useCallback(async () => {
-    setStatus('checking');
-    setError(null);
+  const runHealthProbe = useCallback(async () => {
     try {
       const result = await api.checkHealth();
       const isUp = !result || result.status === 'UP';
       setStatus(isUp ? 'up' : 'down');
+      setError(null);
       setLastCheckedAt(new Date().toISOString());
       return isUp;
     } catch (err) {
@@ -24,11 +23,40 @@ export function useApiConnection({ checkOnMount = false } = {}) {
     }
   }, [api]);
 
+  const checkConnection = useCallback(async () => {
+    setStatus('checking');
+    setError(null);
+    return runHealthProbe();
+  }, [runHealthProbe]);
+
   useEffect(() => {
-    if (checkOnMount) {
-      checkConnection();
+    if (!checkOnMount) {
+      return undefined;
     }
-  }, [checkOnMount, checkConnection]);
+    let active = true;
+    api
+      .checkHealth()
+      .then((result) => {
+        if (!active) {
+          return;
+        }
+        const isUp = !result || result.status === 'UP';
+        setStatus(isUp ? 'up' : 'down');
+        setError(null);
+        setLastCheckedAt(new Date().toISOString());
+      })
+      .catch((err) => {
+        if (!active) {
+          return;
+        }
+        setStatus('down');
+        setError(err);
+        setLastCheckedAt(new Date().toISOString());
+      });
+    return () => {
+      active = false;
+    };
+  }, [checkOnMount, api]);
 
   return {
     baseUrl,

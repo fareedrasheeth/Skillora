@@ -4,14 +4,46 @@
  */
 
 export const DEFAULT_ANDROID_API_BASE_URL = 'http://10.0.2.2:8080/api/v1';
-export const DEFAULT_WEB_API_BASE_URL = 'http://localhost:8080/api/v1';
+export const DEFAULT_IOS_SIMULATOR_API_BASE_URL = 'http://localhost:8080/api/v1';
+export const DEFAULT_API_PORT = 8080;
 export const RECOMMENDATIONS_UNAVAILABLE_CODE = 'RECOMMENDATIONS_UNAVAILABLE';
 
-export function resolveApiBaseUrl({ envBaseUrl, platform = 'android' } = {}) {
+export function extractHostFromExpoUri(expoHostUri) {
+  if (!expoHostUri || typeof expoHostUri !== 'string') {
+    return null;
+  }
+  const withoutProtocol = expoHostUri.trim().replace(/^[a-zA-Z]+:\/\//, '');
+  const hostPort = withoutProtocol.split('/')[0] || '';
+  const host = hostPort.split(':')[0] || '';
+  if (!host || host === 'localhost' || host === '127.0.0.1') {
+    return null;
+  }
+  return host;
+}
+
+export function resolveApiBaseUrl({
+  envBaseUrl,
+  platform = 'android',
+  isPhysicalDevice = false,
+  expoHostUri = null,
+  apiPort = DEFAULT_API_PORT,
+} = {}) {
   if (envBaseUrl && String(envBaseUrl).trim()) {
     return String(envBaseUrl).trim().replace(/\/+$/, '');
   }
-  return platform === 'web' ? DEFAULT_WEB_API_BASE_URL : DEFAULT_ANDROID_API_BASE_URL;
+
+  if (isPhysicalDevice) {
+    const lanHost = extractHostFromExpoUri(expoHostUri);
+    if (lanHost) {
+      return `http://${lanHost}:${apiPort}/api/v1`;
+    }
+  }
+
+  if (platform === 'ios') {
+    return DEFAULT_IOS_SIMULATOR_API_BASE_URL;
+  }
+
+  return DEFAULT_ANDROID_API_BASE_URL;
 }
 
 export function createIdempotencyKey(operation = 'op') {

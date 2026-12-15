@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   CalendarDays,
   House,
@@ -20,21 +21,48 @@ export const CUSTOMER_TABS = Object.freeze([
 ]);
 
 /**
- * CustomerBottomNav — matches 03-library/172-android-navigation.png
+ * CustomerBottomNav — Native mobile tab bar matching 03-library/172-android-navigation.png
+ * Works both as an Expo Router <Tabs tabBar={...}> custom tabBar and standalone.
  */
-function CustomerBottomNav({ activeTab = 'home', unreadInboxCount = 0, onTabPress }) {
+function CustomerBottomNav({
+  state,
+  navigation,
+  activeTab,
+  unreadInboxCount = 0,
+  onTabPress,
+}) {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { colors, typography, radii, spacing, accessibility } = useCustomerTheme();
+
+  const resolvedActiveTab =
+    state?.routes?.[state.index]?.name || activeTab || 'home';
 
   function handlePress(tab) {
     if (onTabPress) {
       onTabPress(tab);
       return;
     }
-    if (tab.id === activeTab || !tab.route) {
-      return;
+
+    if (navigation && state) {
+      const targetRoute = state.routes.find((r) => r.name === tab.id);
+      const isFocused = resolvedActiveTab === tab.id;
+      if (targetRoute) {
+        const event = navigation.emit({
+          type: 'tabPress',
+          target: targetRoute.key,
+          canPreventDefault: true,
+        });
+        if (!isFocused && !event.defaultPrevented) {
+          navigation.navigate(targetRoute.name, targetRoute.params);
+        }
+        return;
+      }
     }
-    router.replace(tab.route);
+
+    if (tab.id !== resolvedActiveTab && tab.route) {
+      router.replace(tab.route);
+    }
   }
 
   return (
@@ -47,13 +75,13 @@ function CustomerBottomNav({ activeTab = 'home', unreadInboxCount = 0, onTabPres
           borderTopColor: colors.line,
           paddingHorizontal: spacing.sm,
           paddingTop: spacing.sm - 1,
-          paddingBottom: spacing.sm,
+          paddingBottom: Math.max(spacing.sm, insets.bottom),
           gap: 2,
         },
       ]}
     >
       {CUSTOMER_TABS.map((tab) => {
-        const isActive = tab.id === activeTab;
+        const isActive = tab.id === resolvedActiveTab;
         const Icon = tab.icon;
         const showBadge = tab.id === 'inbox' && unreadInboxCount > 0;
 
@@ -65,6 +93,7 @@ function CustomerBottomNav({ activeTab = 'home', unreadInboxCount = 0, onTabPres
               showBadge ? `${tab.label}, ${unreadInboxCount} unread` : tab.label
             }
             accessibilityState={{ selected: isActive }}
+            android_ripple={{ color: colors.tint, borderless: false }}
             onPress={() => handlePress(tab)}
             style={({ pressed }) => [
               styles.item,

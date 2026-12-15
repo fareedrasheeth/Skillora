@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ApiError,
   DEFAULT_ANDROID_API_BASE_URL,
-  DEFAULT_WEB_API_BASE_URL,
+  DEFAULT_IOS_SIMULATOR_API_BASE_URL,
   RECOMMENDATIONS_UNAVAILABLE_CODE,
   createApiClient,
   createIdempotencyKey,
@@ -21,11 +21,24 @@ import {
   validateUploadFile,
 } from './fileUpload.js';
 
-test('resolveApiBaseUrl handles Android emulator default, web default, and EXPO_PUBLIC_API_BASE_URL', () => {
+test('resolveApiBaseUrl handles Android emulator, physical phone LAN via Expo Go, iOS simulator, and EXPO_PUBLIC_API_BASE_URL', () => {
   assert.equal(resolveApiBaseUrl({ platform: 'android' }), DEFAULT_ANDROID_API_BASE_URL);
-  assert.equal(resolveApiBaseUrl({ platform: 'web' }), DEFAULT_WEB_API_BASE_URL);
+  assert.equal(resolveApiBaseUrl({ platform: 'ios' }), DEFAULT_IOS_SIMULATOR_API_BASE_URL);
   assert.equal(
-    resolveApiBaseUrl({ envBaseUrl: 'http://192.168.1.25:8080/api/v1/', platform: 'android' }),
+    resolveApiBaseUrl({
+      platform: 'android',
+      isPhysicalDevice: true,
+      expoHostUri: '192.168.1.42:8081',
+    }),
+    'http://192.168.1.42:8080/api/v1'
+  );
+  assert.equal(
+    resolveApiBaseUrl({
+      envBaseUrl: 'http://192.168.1.25:8080/api/v1/',
+      platform: 'android',
+      isPhysicalDevice: true,
+      expoHostUri: '192.168.1.42:8081',
+    }),
     'http://192.168.1.25:8080/api/v1'
   );
 });
