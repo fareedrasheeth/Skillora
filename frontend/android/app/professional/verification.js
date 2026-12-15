@@ -14,9 +14,10 @@ import {
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
+  createVerificationSubmissionPreview,
   getVerificationStatus,
+  updateVerificationDraft,
   validateVerificationDocument,
-  validateVerificationSubmission,
 } from '../../src/features/professional/verification.js';
 
 const documentFields = [
@@ -54,7 +55,7 @@ export default function ProfessionalVerificationScreen() {
         return;
       }
 
-      const asset = result.assets[0];
+      const asset = result.assets?.[0];
       if (!asset) {
         setPageError('The document picker did not return a file. Please try again.');
         return;
@@ -67,14 +68,14 @@ export default function ProfessionalVerificationScreen() {
       }
 
       setVerification((current) => ({
-        ...current,
-        [field]: {
-          name: asset.name,
-          mimeType: asset.mimeType || '',
-          size: asset.size,
-          uri: asset.uri,
-        },
-        status: 'draft',
+        ...updateVerificationDraft(current, {
+          [field]: {
+            name: asset.name,
+            mimeType: asset.mimeType || '',
+            size: asset.size,
+            uri: asset.uri,
+          },
+        }),
       }));
     } catch (error) {
       setPageError(error instanceof Error
@@ -85,30 +86,21 @@ export default function ProfessionalVerificationScreen() {
 
   function removeDocument(field) {
     setVerification((current) => ({
-      ...current,
-      [field]: null,
-      status: current.status === 'preview_submitted' ? 'draft' : current.status,
+      ...updateVerificationDraft(current, { [field]: null }),
     }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
   }
 
   function submitPreview() {
-    const errors = validateVerificationSubmission({
-      legalName,
-      identityDocument: verification.identityDocument,
-      tradeCertificate: verification.tradeCertificate,
-    });
-    setFieldErrors(errors);
+    const result = createVerificationSubmissionPreview(verification, legalName);
     setPageError('');
-    if (Object.keys(errors).length > 0) {
+    if (!result.ok) {
+      setFieldErrors(result.errors);
       return;
     }
 
-    setVerification((current) => ({
-      ...current,
-      legalName: legalName.trim(),
-      status: 'preview_submitted',
-    }));
+    setFieldErrors({});
+    setVerification(result.verification);
   }
 
   return (
@@ -126,7 +118,7 @@ export default function ProfessionalVerificationScreen() {
         subtitle="Prepare your identity and trade qualification documents for review."
       />
       <PreviewNotice>
-        Preview only. Selected file references stay in app memory. There is no upload or verification API in this repository; do not use real identity documents in this preview.
+        Preview only. Selected file references stay in app memory and are not uploaded or reviewed. Changing your name or documents resets the local status. Do not use real identity documents in this preview.
       </PreviewNotice>
 
       <View style={styles.form}>
@@ -135,6 +127,7 @@ export default function ProfessionalVerificationScreen() {
           value={legalName}
           onChangeText={(value) => {
             setLegalName(value);
+            setVerification((current) => updateVerificationDraft(current, { legalName: value }));
             setFieldErrors((current) => ({ ...current, legalName: undefined }));
           }}
           error={fieldErrors.legalName}
@@ -191,7 +184,9 @@ export default function ProfessionalVerificationScreen() {
       </View>
 
       <Surface style={[styles.statusCard, { backgroundColor: theme.surfaceMuted }]}>
-        <Text style={[styles.statusLabel, { color: statusColor }]}>{status.label}</Text>
+        <Text accessibilityLiveRegion="polite" style={[styles.statusLabel, { color: statusColor }]}>
+          {status.label}
+        </Text>
         <Text style={[styles.statusDescription, { color: theme.text }]}>{status.description}</Text>
       </Surface>
 
@@ -201,7 +196,7 @@ export default function ProfessionalVerificationScreen() {
         </Text>
       ) : null}
       <View style={styles.submit}>
-        <ActionButton onPress={submitPreview}>Preview send for review</ActionButton>
+        <ActionButton onPress={submitPreview}>Prepare submission preview</ActionButton>
       </View>
     </Screen>
   );

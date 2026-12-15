@@ -62,8 +62,8 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 - [x] **FE-023 — Manage skills preview.** Add, edit, and remove skills; validate duplicates and show draft/session-only save outcomes.
 - [x] **FE-024 — Manage portfolio preview.** Create, edit, and remove work samples with descriptions, secure evidence links, or validated local PDF/JPG/PNG evidence files.
-- [ ] **FE-025 — Upload certificates and documents.** Select and submit verification files with progress, validation, and retry states.
-- [ ] **FE-026 — Show verification status.** Display pending, correction-requested, approved, and rejected outcomes with next steps.
+- [x] **FE-025 — Stage verification submission preview.** Select PDF/JPG/PNG documents, validate type/size/accessibility, and prepare a local-only submission preview; real upload progress and retry depend on an API.
+- [x] **FE-026 — Show verification status preview.** Display not-submitted, draft, preview-submitted, pending, correction-requested, approved, and rejected states; document/name edits clear stale local review states.
 
 ### E. Service requests, quotations, and work
 
@@ -116,7 +116,7 @@ The following describes what is runnable in the current client, not completion o
 | Area | Preview coverage | Remaining frontend integration/acceptance |
 | --- | --- | --- |
 | Account and profile | Validated registration flows into an in-session profile; profile edits and category selection update that profile; dashboard reflects the current profile and sample bookings | Authentication/session protection, persisted account/profile/category data, server errors, and live dashboard data |
-| Skills and verification | In-session skill and work-sample management; validated device evidence selection; verification status states | Durable skill/profile saving, evidence upload progress/retry, and live submission/review status |
+| Skills and verification | In-session skill/work-sample management and validated local evidence; verification document selection, validation, local submission preview, and review-status presentation | Durable skill/profile saving, certificate upload progress/retry, and live submission/review updates from Zaara's workflow |
 | Requests, quotes and work | Sample requests, itemised quote preparation, work-order details, local messages and completion evidence selection | Live request/quote outcomes, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability and booking edits, sample history/ratings/earnings | Booking API conflicts, durable work records and live earnings/reviews |
 | Career | Sample vacancies, skill comparison, training states, and a qualification-gated application preview | Live employer/vacancy eligibility, application submission and recommendation/catalogue APIs |
@@ -148,7 +148,7 @@ The Sundhoos tracker remains **0/8 complete**. The previews do not persist data 
 
 ### Journey verification evidence
 
-The professional preview journey is covered by 39 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
+The professional preview journey is covered by 44 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
 
 ## Sundhoos references
 

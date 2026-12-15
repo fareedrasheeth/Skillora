@@ -9,6 +9,10 @@ const allowedExtensions = new Set(['pdf', 'jpg', 'jpeg', 'png']);
 export const MAX_VERIFICATION_FILE_SIZE = 10 * 1024 * 1024;
 
 export function validateVerificationDocument(asset) {
+  if (!asset || typeof asset.name !== 'string') {
+    return 'The selected file could not be accessed. Choose it again.';
+  }
+
   const extension = asset.name?.split('.').pop()?.toLowerCase();
   const mimeType = asset.mimeType?.toLowerCase() || '';
   const hasAllowedType = allowedMimeTypes.has(mimeType)
@@ -17,6 +21,10 @@ export function validateVerificationDocument(asset) {
 
   if (!hasAllowedType) {
     return 'Choose a PDF, JPG, or PNG document.';
+  }
+
+  if (typeof asset.uri !== 'string' || !asset.uri) {
+    return 'The selected file could not be accessed. Choose it again.';
   }
 
   if (typeof asset.size === 'number' && asset.size > MAX_VERIFICATION_FILE_SIZE) {
@@ -29,7 +37,7 @@ export function validateVerificationDocument(asset) {
 export function validateVerificationSubmission({ legalName, identityDocument, tradeCertificate }) {
   const errors = {};
 
-  if (!legalName.trim()) {
+  if (!legalName?.trim()) {
     errors.legalName = 'Enter your legal name as it appears on your documents.';
   }
   if (!identityDocument) {
@@ -40,6 +48,37 @@ export function validateVerificationSubmission({ legalName, identityDocument, tr
   }
 
   return errors;
+}
+
+export function updateVerificationDraft(verification, updates) {
+  const updated = { ...verification, ...updates };
+  const hasDocuments = Boolean(updated.identityDocument || updated.tradeCertificate);
+
+  return {
+    ...updated,
+    status: hasDocuments ? 'draft' : 'not_submitted',
+  };
+}
+
+export function createVerificationSubmissionPreview(verification, legalName) {
+  const errors = validateVerificationSubmission({
+    legalName,
+    identityDocument: verification.identityDocument,
+    tradeCertificate: verification.tradeCertificate,
+  });
+
+  if (Object.keys(errors).length > 0) {
+    return { ok: false, errors };
+  }
+
+  return {
+    ok: true,
+    verification: {
+      ...verification,
+      legalName: legalName.trim(),
+      status: 'preview_submitted',
+    },
+  };
 }
 
 export function getVerificationStatus(status) {
