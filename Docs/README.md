@@ -2,6 +2,8 @@
 
 Start with the [work distribution](workload/Work%20Distribution.md) for module owners and support-to-admin handoffs.
 
+Zaara's Administrator portal checklist is in [Frontend Work](workload/Zaara%20Frontend%20Work.md).
+
 ## Requirements
 
 - [Software requirements](requirements/Software%20Requirements.md)
