@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { ChevronRight, Search } from 'lucide-react';
 import SupportMetrics from '../components/SupportMetrics';
 import QueuePagination from '../components/QueuePagination';
-import { assignedTickets } from '../sampleConversations';
 import { sampleReferrals } from '../sampleReferrals';
 import { formatTime } from '../sampleTickets';
 import './TicketQueue.css';
@@ -20,7 +19,7 @@ const median = durations.length % 2
   ? durations[middle]
   : (durations[middle - 1] + durations[middle]) / 2;
 
-function Referrals({ searchInput, threads, onOpen }) {
+function Referrals({ searchInput, assignedTickets, threads, onOpen }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);

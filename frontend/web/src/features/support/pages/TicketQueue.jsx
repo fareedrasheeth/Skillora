@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
 import QueuePagination from '../components/QueuePagination';
-import { formatTime, sampleTickets } from '../sampleTickets';
+import { currentOfficer, formatTime, otherOfficers, priorities } from '../sampleTickets';
+import { canTriage } from '../ticketTriage';
 import './TicketQueue.css';
 
 const pageSize = 7;
 const emptyFilters = { search: '', priority: '', due: '', assignment: '' };
 
-function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
+function TicketQueue({ title, searchInput, onOpen, threads, initialFilters, queue, onTriage, notice }) {
   const assignedOnly = title === 'Assigned to me';
   const [filters, setFilters] = useState({ ...emptyFilters, ...initialFilters });
   const [showFilters, setShowFilters] = useState(true);
@@ -26,7 +27,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
   }
 
   const query = filters.search.trim().toLowerCase();
-  const results = sampleTickets.filter((ticket) => {
+  const results = queue.filter((ticket) => {
     const summary = `${ticket.id} ${ticket.category} ${ticket.reference}`;
     if (!summary.toLowerCase().includes(query)) return false;
     if (filters.priority && ticket.priority !== filters.priority) return false;
@@ -41,7 +42,8 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
     return true;
   });
 
-  const start = (page - 1) * pageSize;
+  const currentPage = Math.min(page, Math.ceil(results.length / pageSize) || 1);
+  const start = (currentPage - 1) * pageSize;
   const tickets = results.slice(start, start + pageSize);
   const filterCount = [filters.priority, filters.due, filters.assignment].filter(Boolean).length;
 
@@ -50,7 +52,9 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
       <div className="queue-header">
         <div>
           <h1>{title}</h1>
-          <p>Open an assigned ticket by selecting its ID. Other tickets show summaries only.</p>
+          <p>{assignedOnly
+            ? 'Select a ticket ID to open the conversation or edit its assignment below.'
+            : 'Claim an open ticket to read its conversation. Select an assignment to update triage.'}</p>
         </div>
         <button
           aria-expanded={showFilters}
@@ -78,10 +82,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
           <select aria-label="Priority" value={filters.priority}
             onChange={(event) => updateFilters({ priority: event.target.value })}>
             <option value="">Priority</option>
-            <option>Urgent</option>
-            <option>High</option>
-            <option>Medium</option>
-            <option>Low</option>
+            {priorities.map((priority) => <option key={priority}>{priority}</option>)}
           </select>
           <select aria-label="Due time" value={filters.due}
             onChange={(event) => updateFilters({ due: event.target.value })}>
@@ -95,6 +96,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
             <option value="">Assignment</option>
             <option>Unassigned</option>
             <option>You</option>
+            {otherOfficers.map((name) => <option key={name}>{name}</option>)}
             <option>Queue B</option>
           </select>
         </div>
@@ -103,6 +105,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
         </button>
       </div>
 
+      {notice && <p role="status" className="triage-result">{notice}</p>}
       <section className="ticket-table-container" aria-label="Ticket results">
         <div className="ticket-table-scroll">
           <table className="ticket-table" aria-label={title}>
@@ -127,7 +130,21 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
                   </th>
                   <td><strong>{ticket.category}</strong><small>{ticket.reference}</small></td>
                   <td><span className="priority" data-priority={ticket.priority}>{ticket.priority}</span></td>
-                  <td className="ticket-assignment">{ticket.assignment}</td>
+                  <td className="ticket-assignment">
+                    {canTriage(ticket, threads[ticket.id], currentOfficer) ? (
+                      <button
+                        className="triage-trigger"
+                        aria-label={ticket.assignment === 'Unassigned'
+                          ? `Claim or assign ${ticket.id}`
+                          : `Edit assignment for ${ticket.id}, assigned to ${ticket.assignment}`}
+                        aria-haspopup="dialog"
+                        onClick={() => onTriage(ticket)}
+                      >
+                        {ticket.assignment === 'Unassigned' ? 'Claim' : ticket.assignment}
+                        <ChevronDown size={16} />
+                      </button>
+                    ) : ticket.assignment}
+                  </td>
                   <td className="ticket-time">{timeRemaining(ticket)}</td>
                 </tr>
               ))}
@@ -137,7 +154,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters }) {
         {results.length === 0 && (
           <p className="queue-empty">No tickets match your search or filters.</p>
         )}
-        <QueuePagination page={page} pageSize={pageSize} total={results.length} onChange={setPage} />
+        <QueuePagination page={currentPage} pageSize={pageSize} total={results.length} onChange={setPage} />
       </section>
     </main>
   );

@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Clock, Image, Paperclip } from 'lucide-react';
 import { InsertTemplateDrawer } from './TemplateDrawer';
 
-function Conversation({ ticket, thread, templates, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
+function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
   const messages = useRef(null);
   const composer = useRef(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const { draft = '', replies = [], referral, resolution } = thread;
-  const status = resolution?.status ?? (referral ? 'Referred' : 'In progress');
+  const status = thread.awaitingStart ? 'Assigned' : resolution?.status ?? (referral ? 'Referred' : 'In progress');
   const recipient = ticket.role === 'Company' ? ticket.name : ticket.name.split(' ')[0];
 
   useEffect(() => {
@@ -82,7 +82,16 @@ function Conversation({ ticket, thread, templates, onDraft, onSend, onViewReferr
           </div>
         </section>
       )}
-      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(referral || resolution)}>
+      {thread.awaitingStart && (
+        <div className="ticket-status">
+          <strong>Assigned to you</strong>
+          <small>Start work to reply, refer the ticket or record a resolution.</small>
+          <div className="inbox-actions">
+            <button onClick={onStart}>Start work to reply</button>
+          </div>
+        </div>
+      )}
+      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(thread.awaitingStart || referral || resolution)}>
         <header>
           <label htmlFor="reply">Reply to {recipient}</label>
           <button type="button" aria-haspopup="dialog" onClick={() => setShowTemplates(true)}>

@@ -134,6 +134,12 @@ body:has(.ticket-drawer[open]) { overflow: hidden; }
 
 .drawer-notice { margin-top: max(24px, 5vh); }
 .drawer-notice svg { flex-shrink: 0; }
+.triage-notice { background: #fff2d7; color: #8c5300; }
+
+@media (prefers-color-scheme: dark) {
+  .triage-notice { background: #48351b; color: #ffd285; }
+}
+
 .ticket-drawer fieldset label { min-width: 0; }
 
 .ticket-drawer .referral-evidence {

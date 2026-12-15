@@ -1,6 +1,44 @@
-import { sampleTickets } from './sampleTickets';
-
 const conversations = {
+  'SK-2412': {
+    pendingReview: true,
+    name: 'Nadia Hassan', role: 'Professional', subject: 'Verification pending',
+    summary: 'VR-902 · Qualification review', time: '09:08',
+    message: 'My qualification was resubmitted yesterday. What happens next? The reference is VR-902.',
+    referralDefaults: { type: 'Verification', reference: 'VR-902' },
+    records: [{ title: 'Verification VR-902', detail: 'Under review' }],
+  },
+  'SK-2411': {
+    name: 'Kandy Electrical', role: 'Company', subject: 'Update company profile',
+    summary: 'Company contact details', time: '09:03',
+    message: 'Where can we update the phone number on our company profile?',
+    records: [{ title: 'Company profile', detail: 'Kandy Electrical' }],
+  },
+  'SK-2409': {
+    name: 'Malini Fernando', role: 'Customer', subject: 'Visit time changed',
+    summary: 'Booking BK-2024', time: '08:51',
+    message: 'I received two different arrival times for my booking. Which one is confirmed?',
+    records: [{ title: 'Booking BK-2024', detail: 'Plumbing visit' }],
+  },
+  'SK-2379': {
+    pendingReview: true,
+    name: 'Harini Silva', role: 'Professional', subject: 'Certificate review',
+    summary: 'VR-691 · Review status', time: '08:10',
+    message: 'How do I check the progress of my certificate review?',
+    referralDefaults: { type: 'Verification', reference: 'VR-691' },
+    records: [{ title: 'Verification VR-691', detail: 'Under review' }],
+  },
+  'SK-2371': {
+    name: 'Ashan Perera', role: 'Professional', subject: 'Edit service areas',
+    summary: 'Professional profile', time: '07:58',
+    message: 'I have moved to a new area. How can I change the locations I cover?',
+    records: [{ title: 'Professional profile', detail: 'Service areas' }],
+  },
+  'SK-2361': {
+    name: 'Imran Ali', role: 'Customer', subject: 'Reschedule a visit',
+    summary: 'Booking BK-1831', time: '07:12',
+    message: 'Can I request a different date for my booking?',
+    records: [{ title: 'Booking BK-1831', detail: 'Electrical inspection' }],
+  },
   'SK-2408': {
     pendingReview: true,
     name: 'Anjali Fernando', role: 'Customer', subject: 'Warranty follow-up',
@@ -81,6 +119,8 @@ const conversations = {
   },
 };
 
-export const assignedTickets = sampleTickets
-  .filter((ticket) => ticket.assignment === 'You')
-  .map((ticket) => ({ ...ticket, ...conversations[ticket.id] }));
+export function getAssignedTickets(tickets) {
+  return tickets
+    .filter((ticket) => ticket.assignment === 'You')
+    .map((ticket) => ({ ...ticket, ...conversations[ticket.id] }));
+}

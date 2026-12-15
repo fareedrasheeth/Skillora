@@ -4,6 +4,10 @@ export function formatTime(minutes) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }
 
+export const currentOfficer = { name: 'Sam Jayasinghe', canManageQueue: true };
+export const otherOfficers = ['Arun Silva', 'Maya Perera'];
+export const priorities = ['Urgent', 'High', 'Medium', 'Low'];
+
 export const sampleTickets = [
   { id: 'SK-2412', category: 'Verification', reference: 'VR-902', priority: 'Urgent', assignment: 'Unassigned', minutesLeft: -8 },
   { id: 'SK-2411', category: 'Profile update', reference: 'Company', priority: 'High', assignment: 'Unassigned', minutesLeft: 12 },
@@ -25,3 +29,5 @@ export const sampleTickets = [
   { id: 'SK-2307', category: 'Verification', reference: 'VR-650', priority: 'Medium', assignment: 'You', minutesLeft: 185 },
   { id: 'SK-2260', category: 'Suspicious activity', reference: 'CA-292', priority: 'High', assignment: 'You', minutesLeft: 65 },
 ];
+
+export const ticketCategories = [...new Set(sampleTickets.map((ticket) => ticket.category))].sort();

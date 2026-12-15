@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import SupportLayout from './features/support/components/SupportLayout.jsx';
+import TriageDrawer from './features/support/components/TriageDrawer.jsx';
 import Feedback from './features/support/pages/Feedback.jsx';
 import HelpCentre from './features/support/pages/HelpCentre.jsx';
 import Inbox from './features/support/pages/Inbox.jsx';
@@ -10,6 +11,9 @@ import TicketQueue from './features/support/pages/TicketQueue.jsx';
 import { sampleReferrals } from './features/support/sampleReferrals.js';
 import { sampleArticles } from './features/support/sampleArticles.js';
 import { sampleTemplates } from './features/support/sampleTemplates.js';
+import { currentOfficer, sampleTickets } from './features/support/sampleTickets.js';
+import { getAssignedTickets } from './features/support/sampleConversations.js';
+import { applyTriage } from './features/support/ticketTriage.js';
 
 const initialThreads = Object.fromEntries(
   sampleReferrals.map((referral) => [referral.ticketId, { read: true, referral }])
@@ -24,20 +28,46 @@ function App() {
   const [templates, setTemplates] = useState(sampleTemplates);
   const [queueFilters, setQueueFilters] = useState({});
   const [reportDays, setReportDays] = useState(14);
+  const [editing, setEditing] = useState(null);
+  const [queueNotice, setQueueNotice] = useState('');
+
+  const tickets = sampleTickets.map((ticket) => ({ ...ticket, ...threads[ticket.id]?.triage }));
+  const assignedTickets = getAssignedTickets(tickets);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
 
   function openTicket(id) {
+    if (!assignedTickets.some((ticket) => ticket.id === id)) return;
     setTicketId(id);
     setThreads({ ...threads, [id]: { ...threads[id], read: true } });
     setPage('Inbox');
   }
 
   function openQueue(filters) {
+    setQueueNotice('');
     setQueueFilters(filters);
     setPage('All tickets');
+  }
+
+  function saveTriage(changes) {
+    const ticket = tickets.find((item) => item.id === editing.id);
+    const { thread, message, error } = applyTriage(ticket, threads[ticket.id] ?? {}, changes, currentOfficer);
+    if (error) return error;
+
+    const takingOwnership = changes.assignment === 'You' && ticket.assignment !== 'You';
+    if (takingOwnership) {
+      setTicketId(ticket.id);
+      setPage('Inbox');
+    } else if (page === 'Inbox' && changes.assignment !== 'You') {
+      setTicketId(null);
+      openQueue({});
+      setQueueNotice(message);
+    } else if (page !== 'Inbox') {
+      setQueueNotice(message);
+    }
+    setThreads({ ...threads, [ticket.id]: thread });
   }
 
   return (
@@ -47,7 +77,7 @@ function App() {
       onNavigate={{
         Inbox: () => setPage('Inbox'),
         'All tickets': () => openQueue({}),
-        'Assigned to me': () => setPage('Assigned to me'),
+        'Assigned to me': () => { setQueueNotice(''); setPage('Assigned to me'); },
         Referrals: () => setPage('Referrals'),
         'Help centre': () => setPage('Help centre'),
         Templates: () => setPage('Templates'),
@@ -58,6 +88,8 @@ function App() {
       {page === 'Inbox' && (
         <Inbox
           searchInput={searchInput}
+          assignedTickets={assignedTickets}
+          onTriage={setEditing}
           ticketId={ticketId}
           onSelect={setTicketId}
           threads={threads}
@@ -66,7 +98,7 @@ function App() {
         />
       )}
       {page === 'Referrals' && (
-        <Referrals searchInput={searchInput} threads={threads} onOpen={openTicket} />
+        <Referrals searchInput={searchInput} assignedTickets={assignedTickets} threads={threads} onOpen={openTicket} />
       )}
       {page === 'Help centre' && (
         <HelpCentre searchInput={searchInput} articles={articles} onChange={setArticles} />
@@ -83,12 +115,18 @@ function App() {
       {(page === 'All tickets' || page === 'Assigned to me') && (
         <TicketQueue
           key={page}
+          queue={tickets}
+          onTriage={setEditing}
+          notice={queueNotice}
           initialFilters={page === 'All tickets' ? queueFilters : {}}
           searchInput={searchInput}
           title={page}
           onOpen={openTicket}
           threads={threads}
         />
+      )}
+      {editing && (
+        <TriageDrawer ticket={editing} onSave={saveTriage} onClose={() => setEditing(null)} />
       )}
     </SupportLayout>
   );

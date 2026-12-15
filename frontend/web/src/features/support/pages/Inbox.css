@@ -277,6 +277,8 @@
 
 .inbox-details dt, .inbox-details p { color: var(--muted); }
 .inbox-details time { margin-left: 0; }
+.inbox-details .edit-assignment { color: var(--color-primary); font-weight: 600; min-height: 36px; }
+.inbox-details .edit-assignment:hover { text-decoration: underline; }
 
 .inbox-record {
   align-items: center;

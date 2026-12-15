@@ -155,6 +155,19 @@
   min-height: 32px;
 }
 
+.ticket-assignment .triage-trigger {
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-primary);
+  background: color-mix(in srgb, currentColor 8%, var(--color-surface));
+}
+
+.ticket-assignment .triage-trigger:hover { background: var(--color-border); }
+.triage-result { color: var(--color-text-secondary); }
+
 .ticket-table small {
   display: block;
   margin-top: 5px;

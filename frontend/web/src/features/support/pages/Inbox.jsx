@@ -3,11 +3,11 @@ import { FileText, Search, ShieldCheck } from 'lucide-react';
 import Conversation from '../components/Conversation';
 import ReferralDrawer from '../components/ReferralDrawer';
 import ResolutionDrawer from '../components/ResolutionDrawer';
-import { assignedTickets } from '../sampleConversations';
-import { formatTime } from '../sampleTickets';
+import { currentOfficer, formatTime } from '../sampleTickets';
+import { canTriage } from '../ticketTriage';
 import './Inbox.css';
 
-function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }) {
+function Inbox({ searchInput, ticketId, assignedTickets, onSelect, threads, templates, onUpdate, onTriage }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
   const conversation = useRef(null);
@@ -31,6 +31,17 @@ function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }
   });
   const selected = tickets.find((ticket) => ticket.id === ticketId) ?? tickets[0];
   const thread = threads[selected?.id] ?? {};
+
+  function startWork() {
+    onUpdate(selected.id, {
+      ...thread,
+      awaitingStart: false,
+      read: true,
+      history: [...(thread.history ?? []), 'Started work'],
+    });
+    onSelect(selected.id);
+    setFilter('All');
+  }
 
   function submitReferral(details) {
     const referral = {
@@ -143,6 +154,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }
               ticket={selected}
               thread={thread}
               templates={templates}
+              onStart={startWork}
               onDraft={(draft) => onUpdate(selected.id, { ...thread, draft })}
               onSend={sendReply}
               onViewReferral={showReferral}
@@ -154,11 +166,12 @@ function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }
           <TicketDetails
             ticket={selected}
             thread={thread}
+            onTriage={() => onTriage(selected)}
             onRefer={showReferral}
             onResolve={() => resolutionDialog.current.showModal()}
             activityRef={activity}
           />
-          {!thread.resolution && (
+          {!thread.awaitingStart && !thread.resolution && (
             <ReferralDrawer
               key={`referral-${selected.id}`}
               dialogRef={referralDialog}
@@ -167,7 +180,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }
               onSubmit={submitReferral}
             />
           )}
-          {!thread.resolution && !thread.referral && (
+          {!thread.awaitingStart && !thread.resolution && !thread.referral && (
             <ResolutionDrawer
               key={`resolution-${selected.id}`}
               dialogRef={resolutionDialog}
@@ -186,17 +199,22 @@ function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }
   );
 }
 
-function TicketDetails({ ticket, thread, onRefer, onResolve, activityRef }) {
+function TicketDetails({ ticket, thread, onRefer, onResolve, onTriage, activityRef }) {
   const { referral, resolution, history = [] } = thread;
-  let timer = `Due in ${formatTime(ticket.minutesLeft)}`;
+  let timer = ticket.minutesLeft < 0 ? formatTime(ticket.minutesLeft) : `Due in ${formatTime(ticket.minutesLeft)}`;
   if (referral) timer = 'Paused';
   if (resolution && resolution.status !== 'Reopened') timer = 'Completed';
 
   return (
     <aside className="inbox-details">
-      <h2>Ticket details</h2>
+      <header>
+        <h2>Ticket details</h2>
+        {canTriage(ticket, thread, currentOfficer) && (
+          <button className="edit-assignment" onClick={onTriage} aria-haspopup="dialog">Edit assignment</button>
+        )}
+      </header>
       <dl>
-        <dt>Assigned to</dt><dd>Sam Jayasinghe</dd>
+        <dt>Assigned to</dt><dd>{currentOfficer.name}</dd>
         <dt>Category</dt><dd>{ticket.category}</dd>
         <dt>Priority</dt><dd>{ticket.priority}</dd>
         <dt>First reply</dt><dd>{ticket.firstReply ?? 'Pending'}</dd>
@@ -211,12 +229,12 @@ function TicketDetails({ ticket, thread, onRefer, onResolve, activityRef }) {
       ))}
       <section className="ticket-activity" ref={activityRef} tabIndex={-1} aria-label="Activity">
         <h2>Activity</h2>
-        <p><time>{ticket.claimed}</time> You claimed this ticket</p>
+        {ticket.claimed && <p><time>{ticket.claimed}</time> You claimed this ticket</p>}
         {ticket.repliedAt && <p><time>{ticket.repliedAt}</time> Replied to {ticket.name}</p>}
         {referral && <p>{referral.id} · Referred to Administration</p>}
         {history.map((entry, index) => <p key={index}>{entry}</p>)}
       </section>
-      {!referral && !resolution && (
+      {!thread.awaitingStart && !referral && !resolution && (
         <div className="inbox-actions">
           <button onClick={onRefer} aria-haspopup="dialog">Refer to Administration</button>
           <button onClick={onResolve} aria-haspopup="dialog">Resolve ticket</button>
