@@ -1,3 +1,5 @@
+import { feedbackSummary } from './sampleFeedback.js';
+
 // Completed reporting periods from the design preview, separate from the current queue.
 const dailyTickets = [14, 18, 21, 16, 26, 31, 21, 15, 24, 28, 20, 31, 22, 25];
 
@@ -14,7 +16,7 @@ export const sampleReports = {
     overdue: 7, urgentOverdue: 3,
     priorities: { Urgent: 19, High: 62, Medium: 149, Low: 82 },
     referrals: 26, signInIssues: 38, previousRating: 4.5,
-    satisfaction: 4.7, ratings: 182,
+    ...feedbackSummary(1),
     firstReply: { minutes: 26, count: 281 },
     queueWait: { minutes: 8, count: 300 },
     resolution: { minutes: 252, count: 240 },
@@ -31,7 +33,7 @@ export const sampleReports = {
     overdue: 4, urgentOverdue: 2,
     priorities: { Urgent: 10, High: 35, Medium: 79, Low: 41 },
     referrals: 14, signInIssues: 16, previousRating: 4.6,
-    satisfaction: 4.8, ratings: 96,
+    ...feedbackSummary(8),
     firstReply: { minutes: 23, count: 148 },
     queueWait: { minutes: 7, count: 158 },
     resolution: { minutes: 238, count: 125 },

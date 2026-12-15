@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import SupportLayout from './features/support/components/SupportLayout.jsx';
+import Feedback from './features/support/pages/Feedback.jsx';
 import HelpCentre from './features/support/pages/HelpCentre.jsx';
 import Inbox from './features/support/pages/Inbox.jsx';
 import Referrals from './features/support/pages/Referrals.jsx';
@@ -22,6 +23,7 @@ function App() {
   const [articles, setArticles] = useState(sampleArticles);
   const [templates, setTemplates] = useState(sampleTemplates);
   const [queueFilters, setQueueFilters] = useState({});
+  const [reportDays, setReportDays] = useState(14);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -50,6 +52,7 @@ function App() {
         'Help centre': () => setPage('Help centre'),
         Templates: () => setPage('Templates'),
         Reports: () => setPage('Reports'),
+        Feedback: () => setPage('Feedback'),
       }}
     >
       {page === 'Inbox' && (
@@ -72,7 +75,10 @@ function App() {
         <ReplyTemplates searchInput={searchInput} templates={templates} onChange={setTemplates} />
       )}
       {page === 'Reports' && (
-        <Reports searchInput={searchInput} onOpenQueue={openQueue} />
+        <Reports searchInput={searchInput} onOpenQueue={openQueue} days={reportDays} onPeriodChange={setReportDays} />
+      )}
+      {page === 'Feedback' && (
+        <Feedback searchInput={searchInput} days={reportDays} onPeriodChange={setReportDays} />
       )}
       {(page === 'All tickets' || page === 'Assigned to me') && (
         <TicketQueue

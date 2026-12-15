@@ -5,34 +5,6 @@
   --latest: #098f78;
 }
 
-.report-period {
-  position: relative;
-  width: 202px;
-  flex-shrink: 0;
-}
-
-.report-period select {
-  appearance: none;
-  width: 100%;
-  height: 46px;
-  padding: 0 36px;
-  text-align: center;
-  font-weight: 700;
-  color: var(--color-surface);
-  background: var(--color-primary);
-  border: 0;
-  border-radius: 12px;
-  cursor: pointer;
-}
-
-.report-period svg {
-  position: absolute;
-  right: 16px;
-  top: 14px;
-  color: var(--color-surface);
-  pointer-events: none;
-}
-
 .reports .support-metrics { margin: 26px 0 28px; }
 .reports .support-metrics > div { --accent: var(--positive); }
 .reports .support-metrics [data-status="Overdue"] { --accent: var(--negative); }
@@ -229,7 +201,6 @@
 }
 
 @media (max-width: 800px) {
-  .report-period { width: 100%; }
   .report-panel { padding: 16px; }
   .report-lifecycle ul, .report-lifecycle ul + ul { grid-template-columns: repeat(2, 1fr); }
   .report-queue { gap: 10px 16px; }

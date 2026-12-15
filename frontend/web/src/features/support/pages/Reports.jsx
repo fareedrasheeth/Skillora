@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { ArrowRight, ChevronDown, Search } from 'lucide-react';
+import { ArrowRight, Search } from 'lucide-react';
+import ReportPeriod from '../components/ReportPeriod';
 import SupportMetrics from '../components/SupportMetrics';
 import { recentActivity, sampleReports } from '../sampleReports';
 import { formatTime } from '../sampleTickets';
@@ -88,8 +88,7 @@ function CurrentQueue({ searchInput, onOpenQueue }) {
   );
 }
 
-function Reports({ searchInput, onOpenQueue }) {
-  const [days, setDays] = useState(14);
+function Reports({ searchInput, onOpenQueue, days, onPeriodChange }) {
   const report = sampleReports[days];
   const { statuses, daily, categories, firstReply, queueWait, resolution } = report;
   const total = daily.reduce((sum, count) => sum + count, 0);
@@ -109,13 +108,7 @@ function Reports({ searchInput, onOpenQueue }) {
           <h1>Support overview</h1>
           <p aria-live="polite">{report.dates} &nbsp; / &nbsp; Completed measurements only</p>
         </div>
-        <label className="report-period">
-          <select aria-label="Reporting period" value={days} onChange={(event) => setDays(Number(event.target.value))}>
-            <option value={7}>Last 7 days</option>
-            <option value={14}>Last 14 days</option>
-          </select>
-          <ChevronDown size={18} />
-        </label>
+        <ReportPeriod days={days} onChange={onPeriodChange} />
       </div>
 
       <SupportMetrics label="Support performance" metrics={metrics} />
