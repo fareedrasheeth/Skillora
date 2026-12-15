@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bell, BookOpen, ChartNoAxesCombined, ChevronRight, Inbox, Layers, ListChecks,
   MessageSquareText, PanelLeft, Search, Settings, Sparkles, Star, UserRoundCheck,
 } from 'lucide-react';
+import NotificationDrawer from './NotificationDrawer';
 import './SupportLayout.css';
 
 const navigation = [
@@ -18,8 +19,10 @@ const navigation = [
 
 const desktop = window.matchMedia('(min-width: 960px)');
 
-function SupportLayout({ children, title, searchInput, onNavigate }) {
+function SupportLayout({ children, title, searchInput, onNavigate, notifications, onMarkRead, onOpenTicket }) {
   const [showMenu, setShowMenu] = useState(desktop.matches);
+  const notificationDialog = useRef(null);
+  const unread = notifications.filter((item) => !item.read);
   const searchLabel = {
     'Help centre': 'Search content',
     Templates: 'Search content',
@@ -98,10 +101,28 @@ function SupportLayout({ children, title, searchInput, onNavigate }) {
           >
             <Search size={20} /><span>{searchLabel}</span><kbd>Ctrl K</kbd>
           </button>
-          <button disabled aria-label="Notifications"><Bell size={20} /></button>
+          <button
+            className="notification-bell"
+            aria-label={unread.length ? `Notifications, ${unread.length} unread` : 'Notifications'}
+            aria-haspopup="dialog"
+            onClick={() => {
+              if (!desktop.matches) setShowMenu(false);
+              notificationDialog.current.showModal();
+            }}
+          >
+            <Bell size={20} />
+            {unread.length > 0 && <span>{unread.length}</span>}
+          </button>
           <span className="officer-avatar">SJ</span>
         </header>
         {children}
+        <NotificationDrawer
+          dialogRef={notificationDialog}
+          notifications={notifications}
+          onMarkRead={onMarkRead}
+          onMarkAllRead={unread.length ? () => onMarkRead(unread) : null}
+          onOpenTicket={onOpenTicket}
+        />
       </div>
     </div>
   );

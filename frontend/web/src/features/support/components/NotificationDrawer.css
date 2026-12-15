@@ -1,0 +1,83 @@
+.notification-bell { position: relative; }
+
+.notification-bell span {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: 11px;
+  line-height: 18px;
+}
+
+.notification-list {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+  padding: 36px 0 0;
+  border-top: var(--line);
+  list-style: none;
+}
+
+.ticket-drawer .notification-list button {
+  width: 100%;
+  gap: 14px;
+  text-align: left;
+  border-radius: 12px;
+}
+
+.notification-list button:hover { background: var(--color-hover); }
+.notification-list button:active { background: var(--color-border); }
+
+.notification-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: #eaf0ff;
+  color: #254fdf;
+}
+
+.notification-icon[data-type="returned"] { background: #daf7ef; color: #006857; }
+.notification-icon[data-type="assignment"] { background: #ffe9e4; color: #b52e1d; }
+.notification-icon[data-type="message"] { background: #e1f2ff; color: #0061aa; }
+
+.notification-copy {
+  flex: 1;
+  padding: 15px 0;
+  font-size: 15px;
+  line-height: 22px;
+  border-bottom: var(--line);
+}
+
+.notification-copy small {
+  display: block;
+  margin-top: 1px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.notification-dot {
+  flex: 0 0 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+@media (prefers-color-scheme: dark) {
+  .notification-icon { background: #25385e; color: #9ebbff; }
+  .notification-icon[data-type="returned"] { background: #143e39; color: #83e3ce; }
+  .notification-icon[data-type="assignment"] { background: #492c2a; color: #ffafa1; }
+  .notification-icon[data-type="message"] { background: #173858; color: #93d2ff; }
+}
+
+@media (max-height: 800px), (max-width: 500px) {
+  .notification-list { margin: 8px 0 18px; padding-top: 10px; gap: 4px; }
+}

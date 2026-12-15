@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { X } from 'lucide-react';
 import './TicketDrawer.css';
 
-function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, keepOpen, onClose }) {
+function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, keepOpen, onClose, closedBy }) {
   const id = useId();
 
   function closeDrawer() {
@@ -21,6 +21,7 @@ function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, d
   return (
     <dialog
       ref={dialogRef}
+      closedby={closedBy}
       onClose={onClose}
       className="ticket-drawer"
       aria-labelledby={id}

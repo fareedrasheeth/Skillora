@@ -11,6 +11,7 @@ import TicketQueue from './features/support/pages/TicketQueue.jsx';
 import { sampleReferrals } from './features/support/sampleReferrals.js';
 import { sampleArticles } from './features/support/sampleArticles.js';
 import { sampleTemplates } from './features/support/sampleTemplates.js';
+import { sampleNotifications } from './features/support/sampleNotifications.js';
 import { currentOfficer, sampleTickets } from './features/support/sampleTickets.js';
 import { getAssignedTickets } from './features/support/sampleConversations.js';
 import { applyTriage } from './features/support/ticketTriage.js';
@@ -23,7 +24,9 @@ function App() {
   const searchInput = useRef(null);
   const [page, setPage] = useState('All tickets');
   const [ticketId, setTicketId] = useState(null);
+  const [inboxKey, setInboxKey] = useState(0);
   const [threads, setThreads] = useState(initialThreads);
+  const [notifications, setNotifications] = useState(sampleNotifications);
   const [articles, setArticles] = useState(sampleArticles);
   const [templates, setTemplates] = useState(sampleTemplates);
   const [queueFilters, setQueueFilters] = useState({});
@@ -37,6 +40,9 @@ function App() {
     version: threads[ticket.id]?.version ?? 0,
   }));
   const assignedTickets = getAssignedTickets(tickets);
+  const visibleNotifications = notifications.filter((item) =>
+    assignedTickets.some((ticket) => ticket.id === item.ticketId)
+  );
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -44,9 +50,18 @@ function App() {
 
   function openTicket(id) {
     if (!assignedTickets.some((ticket) => ticket.id === id)) return;
+    // A link from the toolbar can target a ticket hidden by the current Inbox filters.
+    setInboxKey((key) => key + 1);
     setTicketId(id);
     setThreads({ ...threads, [id]: { ...threads[id], read: true } });
     setPage('Inbox');
+  }
+
+  function markRead(items) {
+    const ids = new Set(items.map((item) => item.id));
+    setNotifications((previous) => previous.map((item) =>
+      ids.has(item.id) ? { ...item, read: true } : item
+    ));
   }
 
   function openQueue(filters) {
@@ -62,6 +77,14 @@ function App() {
 
     const takingOwnership = changes.assignment === 'You' && ticket.assignment !== 'You';
     if (takingOwnership) {
+      const notification = {
+        id: `${ticket.id}-assignment-${thread.version}`,
+        ticketId: ticket.id,
+        title: 'Ticket assigned to you',
+        type: 'assignment',
+        time: thread.history.at(-1).time,
+      };
+      setNotifications((previous) => [notification, ...previous]);
       setTicketId(ticket.id);
       setPage('Inbox');
     } else if (page === 'Inbox' && changes.assignment !== 'You') {
@@ -78,6 +101,9 @@ function App() {
     <SupportLayout
       title={page}
       searchInput={searchInput}
+      notifications={visibleNotifications}
+      onMarkRead={markRead}
+      onOpenTicket={openTicket}
       onNavigate={{
         Inbox: () => setPage('Inbox'),
         'All tickets': () => openQueue({}),
@@ -91,6 +117,7 @@ function App() {
     >
       {page === 'Inbox' && (
         <Inbox
+          key={inboxKey}
           searchInput={searchInput}
           assignedTickets={assignedTickets}
           onTriage={setEditing}
