@@ -39,7 +39,7 @@ function CompanyBottomNav({ activeTab }) {
       id: "more",
       label: "More",
       icon: Building2,
-      route: null,
+      route: "/company/more",
     },
   ];
   function handleNavigation(navItem) {

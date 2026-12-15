@@ -1,5 +1,5 @@
-import { View, Text, Pressable, StyleSheet } from "react-native";
 import { ChevronRight, UsersRound } from "lucide-react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 function ActionItem({
   title,
@@ -7,11 +7,13 @@ function ActionItem({
   variant,
   icon: Icon = UsersRound,
   compact = false,
-  onPress
+  onPress,
 }) {
   let variantColor;
   let iconColor;
-  const compactStyle = compact ? [styles.container, styles.compact] : [styles.container];
+  const compactStyle = compact
+    ? [styles.container, styles.compact]
+    : [styles.container];
   switch (variant) {
     case "green":
       variantColor = [styles.iconContainer, styles.green];
@@ -29,6 +31,10 @@ function ActionItem({
       variantColor = [styles.iconContainer, styles.amber];
       iconColor = "#885300";
       break;
+    case "neutral":
+      variantColor = [styles.iconContainer, styles.neutral];
+      iconColor = "#55617B";
+      break;
     default:
       variantColor = [styles.iconContainer, styles.blue];
       iconColor = "#254FDF";
@@ -41,7 +47,7 @@ function ActionItem({
       </View>
       <View style={styles.info}>
         <Text style={styles.title}>{title}</Text>
-        <Text style={styles.description}>{description}</Text>
+        {description && <Text style={styles.description}>{description}</Text>}
       </View>
       <View style={styles.divider}></View>
       <ChevronRight size={20} color="#55617B" strokeWidth={1.85} />
@@ -104,6 +110,9 @@ const styles = StyleSheet.create({
 
   amber: {
     backgroundColor: "#FFF2D7",
+  },
+  neutral: {
+    backgroundColor: "#F0F3F9",
   },
 
   divider: {

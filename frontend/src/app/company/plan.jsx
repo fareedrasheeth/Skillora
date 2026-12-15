@@ -159,7 +159,6 @@ function WorkforcePlanScreen() {
       )
     );
 
-    // Display the assigned visit on its new date.
     setSelectedDate(assignment.date);
 
     Alert.alert(
@@ -168,8 +167,6 @@ function WorkforcePlanScreen() {
     );
   }
 
-  // Include dates outside the original mock week
-  // when a visit is rescheduled to another date.
   const visibleDays = days.some(
     (day) => day.date === selectedDate
   )
