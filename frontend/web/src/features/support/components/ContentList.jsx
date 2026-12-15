@@ -9,9 +9,8 @@ const defaultFilters = { search: '', category: '', status: '', order: 'newest' }
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
 
 function ContentList({
-  title, description, createLabel, items, categories, statuses, searchInput, onSave, editor: Editor,
+  title, description, createLabel, items, categories, statuses, editing, onEdit, onSave, editor: Editor,
 }) {
-  const [editing, setEditing] = useState(null);
   const [filters, setFilters] = useState(defaultFilters);
   const [page, setPage] = useState(1);
   const [notice, setNotice] = useState('');
@@ -47,7 +46,7 @@ function ContentList({
           <h1>{title}</h1>
           <p>{description}</p>
         </div>
-        <button onClick={() => setEditing({ id: crypto.randomUUID() })}>{createLabel}</button>
+        <button onClick={() => onEdit({ id: crypto.randomUUID() })}>{createLabel}</button>
       </div>
 
       <div className="queue-controls">
@@ -55,7 +54,6 @@ function ContentList({
           <Search size={20} />
           <input
             type="search"
-            ref={searchInput}
             aria-label="Search content"
             placeholder="Search content"
             value={filters.search}
@@ -101,7 +99,7 @@ function ContentList({
               {rows.map((item) => (
                 <tr key={`${item.id}-${item.status}`}>
                   <th scope="row">
-                    <button onClick={() => setEditing(item)}>
+                    <button onClick={() => onEdit(item)}>
                       {item.title}
                       <ChevronRight size={17} />
                     </button>
@@ -120,7 +118,7 @@ function ContentList({
       </section>
 
       {editing && (
-        <Editor item={editing} items={items} onSave={saveItem} onClose={() => setEditing(null)} />
+        <Editor item={editing} items={items} onSave={saveItem} onClose={() => onEdit(null)} />
       )}
     </main>
   );

@@ -2,7 +2,7 @@ import ContentList from '../components/ContentList';
 import TemplateDrawer from '../components/TemplateDrawer';
 import { templateCategories } from '../sampleTemplates';
 
-function ReplyTemplates({ templates, onChange, searchInput }) {
+function ReplyTemplates({ templates, onChange, editing, onEdit }) {
   function saveTemplate(template) {
     const remaining = templates.filter((item) => item.id !== template.id);
     onChange([template, ...remaining]);
@@ -17,7 +17,8 @@ function ReplyTemplates({ templates, onChange, searchInput }) {
       items={templates}
       categories={templateCategories}
       statuses={['Active', 'Inactive']}
-      searchInput={searchInput}
+      editing={editing}
+      onEdit={onEdit}
       onSave={saveTemplate}
       editor={TemplateDrawer}
     />

@@ -369,7 +369,7 @@
   overflow-y: auto;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .inbox .referred, .inbox-badge:is([data-status="Referred"], [data-status="Waiting for user"]) {
     color: #ffd285;
     background: #48351b;

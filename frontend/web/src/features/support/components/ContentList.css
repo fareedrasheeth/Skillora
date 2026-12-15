@@ -72,7 +72,7 @@
   background: #fff2d7;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .content-list .article-feedback,
   .content-status:is([data-status="Published"], [data-status="Active"]) {
     color: #83e7cc;

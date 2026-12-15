@@ -21,6 +21,21 @@ const initialThreads = Object.fromEntries(
 );
 
 function App() {
+  const [signedOut, setSignedOut] = useState(false);
+
+  if (signedOut) {
+    return (
+      <main className="support-signed-out">
+        <h1>Signed out of Skillora Support</h1>
+        <button onClick={() => setSignedOut(false)}>Start a new demo session</button>
+      </main>
+    );
+  }
+
+  return <SupportWorkspace onSignOut={() => setSignedOut(true)} />;
+}
+
+function SupportWorkspace({ onSignOut }) {
   const searchInput = useRef(null);
   const [page, setPage] = useState('All tickets');
   const [ticketId, setTicketId] = useState(null);
@@ -30,6 +45,8 @@ function App() {
   const [articles, setArticles] = useState(sampleArticles);
   const [templates, setTemplates] = useState(sampleTemplates);
   const [queueFilters, setQueueFilters] = useState({});
+  const [queueKey, setQueueKey] = useState(0);
+  const [editingContent, setEditingContent] = useState(null);
   const [reportDays, setReportDays] = useState(14);
   const [editing, setEditing] = useState(null);
   const [queueNotice, setQueueNotice] = useState('');
@@ -66,8 +83,16 @@ function App() {
 
   function openQueue(filters) {
     setQueueNotice('');
+    setQueueKey((key) => key + 1);
     setQueueFilters(filters);
     setPage('All tickets');
+  }
+
+  function openSearchResult({ page, item }) {
+    if (page === 'Inbox') return openTicket(item.id);
+    if (page === 'All tickets') return openQueue({ search: item.id });
+    setPage(page);
+    setEditingContent(item);
   }
 
   function saveTriage(changes) {
@@ -100,7 +125,9 @@ function App() {
   return (
     <SupportLayout
       title={page}
-      searchInput={searchInput}
+      onSignOut={onSignOut}
+      searchData={{ tickets, assignedTickets, threads, articles, templates }}
+      onSearchResult={openSearchResult}
       notifications={visibleNotifications}
       onMarkRead={markRead}
       onOpenTicket={openTicket}
@@ -132,10 +159,10 @@ function App() {
         <Referrals searchInput={searchInput} assignedTickets={assignedTickets} threads={threads} onOpen={openTicket} />
       )}
       {page === 'Help centre' && (
-        <HelpCentre searchInput={searchInput} articles={articles} onChange={setArticles} />
+        <HelpCentre articles={articles} onChange={setArticles} editing={editingContent} onEdit={setEditingContent} />
       )}
       {page === 'Templates' && (
-        <ReplyTemplates searchInput={searchInput} templates={templates} onChange={setTemplates} />
+        <ReplyTemplates templates={templates} onChange={setTemplates} editing={editingContent} onEdit={setEditingContent} />
       )}
       {page === 'Reports' && (
         <Reports searchInput={searchInput} onOpenQueue={openQueue} days={reportDays} onPeriodChange={setReportDays} />
@@ -145,7 +172,7 @@ function App() {
       )}
       {(page === 'All tickets' || page === 'Assigned to me') && (
         <TicketQueue
-          key={page}
+          key={`${page}-${queueKey}`}
           queue={tickets}
           onTriage={setEditing}
           notice={queueNotice}

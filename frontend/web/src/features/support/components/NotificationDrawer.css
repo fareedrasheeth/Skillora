@@ -71,7 +71,7 @@
   background: var(--color-primary);
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .notification-icon { background: #25385e; color: #9ebbff; }
   .notification-icon[data-type="returned"] { background: #143e39; color: #83e3ce; }
   .notification-icon[data-type="assignment"] { background: #492c2a; color: #ffafa1; }

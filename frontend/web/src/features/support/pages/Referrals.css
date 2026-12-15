@@ -68,7 +68,7 @@
   color: var(--color-primary);
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .referrals {
     --intake: #7ee4c8;
     --linked: #99d4ff;

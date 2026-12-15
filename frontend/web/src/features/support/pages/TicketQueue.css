@@ -217,7 +217,7 @@
   color: #065eac;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .priority {
     background: #303b52;
     color: #d4ddf2;

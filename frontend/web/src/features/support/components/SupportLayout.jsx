@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Bell, BookOpen, ChartNoAxesCombined, ChevronRight, Inbox, Layers, ListChecks,
   MessageSquareText, PanelLeft, Search, Settings, Sparkles, Star, UserRoundCheck,
 } from 'lucide-react';
 import NotificationDrawer from './NotificationDrawer';
+import PreferencesDrawer from './PreferencesDrawer';
+import SupportSearch from './SupportSearch';
+import { useSupportPreferences } from '../useSupportPreferences';
 import './SupportLayout.css';
 
 const navigation = [
@@ -19,15 +22,22 @@ const navigation = [
 
 const desktop = window.matchMedia('(min-width: 960px)');
 
-function SupportLayout({ children, title, searchInput, onNavigate, notifications, onMarkRead, onOpenTicket }) {
+function SupportLayout({
+  children, title, searchData, onSearchResult, onNavigate, notifications, onMarkRead, onOpenTicket, onSignOut,
+}) {
   const [showMenu, setShowMenu] = useState(desktop.matches);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const { preferences, draft, setDraft, save, theme } = useSupportPreferences();
   const notificationDialog = useRef(null);
-  const unread = notifications.filter((item) => !item.read);
-  const searchLabel = {
-    'Help centre': 'Search content',
-    Templates: 'Search content',
-    Feedback: 'Search feedback',
-  }[title] ?? 'Search tickets';
+  const updates = preferences.reminders
+    ? notifications
+    : notifications.filter((item) => !['message', 'deadline'].includes(item.type));
+  const unread = updates.filter((item) => !item.read);
+
+  function openSearch() {
+    if (!desktop.matches) setShowMenu(false);
+    setSearchOpen(true);
+  }
 
   useEffect(() => {
     function handleResize() {
@@ -38,20 +48,21 @@ function SupportLayout({ children, title, searchInput, onNavigate, notifications
     return () => desktop.removeEventListener('change', handleResize);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     function handleShortcut(event) {
-      if (event.target.closest?.('dialog')) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        if (!desktop.matches) setShowMenu(false);
-        searchInput.current.focus();
+        // Keep Vite's command menu from opening over the support search.
+        event.stopImmediatePropagation();
+        if (!document.querySelector('dialog[open]')) openSearch();
       }
+      if (event.target.closest?.('dialog')) return;
       if (event.key === 'Escape' && !desktop.matches) setShowMenu(false);
     }
 
-    window.addEventListener('keydown', handleShortcut);
-    return () => window.removeEventListener('keydown', handleShortcut);
-  }, [searchInput]);
+    window.addEventListener('keydown', handleShortcut, true);
+    return () => window.removeEventListener('keydown', handleShortcut, true);
+  }, []);
 
   return (
     <div className="support-layout">
@@ -74,7 +85,15 @@ function SupportLayout({ children, title, searchInput, onNavigate, notifications
               </button>
             ))}
           </nav>
-          <button disabled><Settings size={19} /> Preferences</button>
+          <button
+            aria-haspopup="dialog"
+            onClick={() => {
+              setDraft(preferences);
+              if (!desktop.matches) setShowMenu(false);
+            }}
+          >
+            <Settings size={19} /> Preferences
+          </button>
           <div className="officer-profile">
             <span className="officer-avatar">SJ</span>
             <div>Sam Jayasinghe<small>Officer</small></div>
@@ -92,14 +111,12 @@ function SupportLayout({ children, title, searchInput, onNavigate, notifications
           <strong>{title}</strong>
           <button
             className="workspace-search"
-            onClick={() => {
-              if (!desktop.matches) setShowMenu(false);
-              searchInput.current.focus();
-            }}
-            aria-label={searchLabel}
+            onClick={openSearch}
+            aria-label="Search support"
+            aria-haspopup="dialog"
             aria-keyshortcuts="Control+k Meta+k"
           >
-            <Search size={20} /><span>{searchLabel}</span><kbd>Ctrl K</kbd>
+            <Search size={20} /><span>Search support</span><kbd>Ctrl K</kbd>
           </button>
           <button
             className="notification-bell"
@@ -116,13 +133,32 @@ function SupportLayout({ children, title, searchInput, onNavigate, notifications
           <span className="officer-avatar">SJ</span>
         </header>
         {children}
+        {searchOpen && (
+          <SupportSearch
+            navigation={navigation}
+            data={searchData}
+            onNavigate={onNavigate}
+            onResult={onSearchResult}
+            onClose={() => setSearchOpen(false)}
+          />
+        )}
         <NotificationDrawer
           dialogRef={notificationDialog}
-          notifications={notifications}
+          notifications={updates}
           onMarkRead={onMarkRead}
           onMarkAllRead={unread.length ? () => onMarkRead(unread) : null}
           onOpenTicket={onOpenTicket}
         />
+        {draft && (
+          <PreferencesDrawer
+            draft={draft}
+            theme={theme}
+            onChange={setDraft}
+            onSave={save}
+            onClose={() => setDraft(null)}
+            onSignOut={onSignOut}
+          />
+        )}
       </div>
     </div>
   );

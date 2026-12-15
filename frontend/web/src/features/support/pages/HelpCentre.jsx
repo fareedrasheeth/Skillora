@@ -3,7 +3,7 @@ import ContentList from '../components/ContentList';
 import { articleCategories } from '../sampleArticles';
 import './HelpCentre.css';
 
-function HelpCentre({ articles, onChange, searchInput }) {
+function HelpCentre({ articles, onChange, editing, onEdit }) {
   function saveArticle(article) {
     // A draft replaces only its previous draft. Publishing replaces both versions.
     const remaining = articles.filter((item) => {
@@ -25,7 +25,8 @@ function HelpCentre({ articles, onChange, searchInput }) {
       items={articles}
       categories={articleCategories}
       statuses={['Published', 'Draft', 'Archived']}
-      searchInput={searchInput}
+      editing={editing}
+      onEdit={onEdit}
       onSave={saveArticle}
       editor={ArticleDrawer}
     />

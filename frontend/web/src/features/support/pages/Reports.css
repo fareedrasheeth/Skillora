@@ -180,7 +180,7 @@
 .report-queue button { min-height: 40px; color: var(--color-primary); font-weight: 600; }
 .report-queue button:hover { text-decoration: underline; }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .reports {
     --positive: #7ee4c8;
     --negative: #ff9e99;

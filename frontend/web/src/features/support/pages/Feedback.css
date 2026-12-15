@@ -30,7 +30,7 @@
   color: var(--color-text-secondary);
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .feedback .support-metrics button { --accent: #7ee4c8; }
   .feedback .support-metrics [data-status="low"] { --accent: #ffd285; }
   .feedback .support-metrics [data-status="uploads"] { --accent: #99d4ff; }
