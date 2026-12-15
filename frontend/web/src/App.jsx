@@ -26,7 +26,7 @@ const initialThreads = Object.fromEntries(
 function App() {
   const path = window.location.pathname.replace(/\/+$/, '');
   if (path === '/support/appeal') return <SuspensionAppeal />;
-  if (path === '/company/support') return <CompanySupport />;
+  if (path === '/company/support' || path === '/company/applications') return <CompanySupport />;
 
   if (path === '/signed-out' || path === '/company/signed-out') {
     const startPath = path === '/company/signed-out' ? '/company/support' : '/';

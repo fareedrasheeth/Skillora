@@ -1,0 +1,133 @@
+.candidate-matches {
+  --line: 1px solid var(--color-border);
+  --muted: var(--color-text-secondary);
+}
+
+.candidate-controls,
+.candidate-tabs,
+.candidate-search,
+.candidate-info,
+.applicant-details section > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.candidate-controls {
+  justify-content: space-between;
+  margin: 30px 0 18px;
+  flex-wrap: wrap;
+}
+
+.candidate-tabs {
+  padding: 4px;
+  gap: 0;
+  border-radius: 14px;
+  background: var(--color-hover);
+}
+
+.candidate-tabs button {
+  flex: 1;
+  min-width: 160px;
+  min-height: 42px;
+  padding: 4px 14px;
+  border-radius: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.candidate-tabs button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-primary);
+  box-shadow: 0 4px 12px #101a3812;
+}
+
+.candidate-matches select,
+.candidate-matches .candidate-filter {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: inherit;
+  font-weight: 600;
+}
+
+.candidate-search { flex-wrap: wrap; }
+.candidate-search button { min-height: 44px; color: var(--color-primary); font-weight: 600; }
+.candidate-search .queue-search { min-width: min(100%, 230px); color: var(--muted); }
+
+.candidate-results {
+  margin-top: 20px;
+  border: var(--line);
+  border-radius: 16px;
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.candidate-results table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  color: var(--muted);
+}
+
+.candidate-results th,
+.candidate-results td {
+  padding: 16px 18px;
+  border-bottom: var(--line);
+}
+
+.candidate-results thead th { font-size: 13px; font-weight: 600; }
+.candidate-results tbody tr { position: relative; height: 82px; }
+.candidate-results tbody button { color: var(--color-text-primary); text-align: left; }
+.candidate-results tbody button::after { content: ''; position: absolute; inset: 0; }
+.candidate-results tbody svg { position: absolute; right: 16px; color: var(--muted); }
+.candidate-results tbody tr:hover,
+.candidate-results tbody tr:focus-within { background: var(--color-hover); }
+
+.candidate-results td:last-child { padding-right: 42px; }
+.candidate-results td span {
+  padding: 5px 10px;
+  background: var(--color-hover);
+  border-radius: 8px;
+  color: var(--color-primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.candidate-results p { margin: 0; padding: 20px 18px; color: var(--muted); }
+
+.candidate-info {
+  align-items: flex-start;
+  margin-top: 40px;
+  padding: 20px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-primary) 9%, var(--color-surface));
+  color: var(--color-primary);
+}
+
+.candidate-info p { margin: 6px 0 0; line-height: 1.5; color: var(--color-text-primary); }
+.applicant-details { border-top: var(--line); margin-bottom: 26px; }
+.applicant-details h3 { margin: 24px 0 0; font: 700 20px var(--font-heading); }
+.applicant-details p { margin: 6px 0 22px; }
+.applicant-details section > div { padding: 14px; border-radius: 12px; background: var(--color-hover); margin-bottom: 10px; }
+.applicant-details svg { color: var(--color-primary); }
+.applicant-details small { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-top: 4px; }
+
+@media (max-width: 850px) {
+  .candidate-tabs { width: 100%; }
+  .candidate-tabs button { min-width: 0; padding: 4px; font-size: 13px; }
+  .candidate-results thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .candidate-results tbody tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    height: auto;
+    gap: 10px;
+    padding: 20px 38px 20px 16px;
+    border-bottom: var(--line);
+  }
+  .candidate-results th, .candidate-results td, .candidate-results td:last-child { border: 0; padding: 0; }
+  .candidate-results td[data-group] { grid-column: 1 / -1; }
+  .candidate-results td[data-group]::before { content: attr(data-group) ' · '; }
+}

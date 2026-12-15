@@ -21,6 +21,7 @@ function ticketDetail(ticket) {
 
 export default function HelpCentre({
   role, tickets, topics, query, onQueryChange, hasDraft, onTicket, onTopic, onBack, onContact, onAppeal,
+  discoveryTitle, onDiscover,
 }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
@@ -106,6 +107,10 @@ export default function HelpCentre({
         {!search && (
           <SupportRow theme={theme} icon={Clock3} background={theme.honey} color={theme.amber}
             title="Appeal a suspension" detail="Request a review of restricted access" onPress={onAppeal} />
+        )}
+        {!search && onDiscover && (
+          <SupportRow theme={theme} icon={Search} background={theme.tint} color={theme.accent}
+            title={discoveryTitle} detail="Explore recommendations" onPress={onDiscover} />
         )}
       </ScrollView>
 

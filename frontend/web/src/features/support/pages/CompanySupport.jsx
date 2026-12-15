@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import SupportLayout from '../components/SupportLayout';
 import CompanySupportDrawer from '../components/CompanySupportDrawer';
+import CandidateMatches from '../../recommendations/CandidateMatches';
 import './TicketQueue.css';
 import './CompanySupport.css';
 
@@ -50,6 +51,8 @@ const profileTicket = {
 
 function CompanySupport() {
   const search = useRef(null);
+  const applicantSearch = useRef(null);
+  const [applications, setApplications] = useState(window.location.pathname.startsWith('/company/applications'));
   const conversation = useRef(null);
   const [query, setQuery] = useState('');
   const [tickets, setTickets] = useState([profileTicket]);
@@ -67,8 +70,24 @@ function CompanySupport() {
   );
 
   useEffect(() => {
+    function restorePage() {
+      setApplications(window.location.pathname.startsWith('/company/applications'));
+    }
+    window.addEventListener('popstate', restorePage);
+    return () => window.removeEventListener('popstate', restorePage);
+  }, []);
+
+  function navigate(showApplications) {
+    if (showApplications !== applications) {
+      window.history.pushState(null, '', showApplications ? '/company/applications' : '/company/support');
+      setApplications(showApplications);
+    }
+    window.scrollTo(0, 0);
+  }
+
+  useEffect(() => {
     conversation.current.scrollTop = conversation.current.scrollHeight;
-  }, [ticket]);
+  }, [ticket, applications]);
 
   useEffect(() => {
     if (tickets.length > 1) {
@@ -99,23 +118,25 @@ function CompanySupport() {
   }
 
   function openTicket(id) {
+    navigate(false);
     setActiveId(id);
-    conversation.current.focus();
+    requestAnimationFrame(() => conversation.current?.focus());
   }
 
   return (
     <SupportLayout
       workspace={company}
-      title="Get support"
-      onNavigate={{ 'Get support': () => window.scrollTo(0, 0) }}
-      searchLabel="Search company guides"
-      onSearch={() => search.current.focus()}
+      title={applications ? 'Applications' : 'Get support'}
+      onNavigate={{ 'Get support': () => navigate(false), Applications: () => navigate(true) }}
+      searchLabel={applications ? 'Search applicants' : 'Search company guides'}
+      onSearch={() => (applications ? applicantSearch : search).current.focus()}
       notifications={notifications}
       onMarkRead={(items) => setNotifications(notifications.map((item) => items.includes(item) ? { ...item, read: true } : item))}
       onOpenTicket={openTicket}
       onSignOut={() => window.location.replace('/company/signed-out')}
     >
-      <main className="ticket-queue company-support">
+      {applications && <CandidateMatches searchRef={applicantSearch} />}
+      <main className="ticket-queue company-support" hidden={applications}>
         <header className="queue-header">
           <div>
             <h1>Company support</h1>

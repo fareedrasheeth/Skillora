@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
 import { DMSans_400Regular } from '@expo-google-fonts/dm-sans/400Regular';
@@ -12,10 +12,19 @@ import HelpArticleDetails from './features/support/HelpArticleDetails';
 import ContactSupport from './features/support/ContactSupport';
 import TicketConversation from './features/support/TicketConversation';
 import SuspensionAppeal from './features/support/SuspensionAppeal';
+import { helpTheme } from './features/support/helpTheme';
+import CandidateMatches from './features/recommendations/CandidateMatches';
+import Career from './features/recommendations/Career';
+import ProviderResults from './features/recommendations/ProviderResults';
 import { requesterMessage, requesters, sampleTickets, sampleTopics, ticketCategories } from './features/support/sampleHelp';
 
 const previewRole = process.env.EXPO_PUBLIC_SUPPORT_ROLE;
 const role = ['professional', 'company'].includes(previewRole) ? previewRole : 'customer';
+const discovery = {
+  customer: { title: 'Find a professional', screen: ProviderResults },
+  professional: { title: 'Career', screen: Career },
+  company: { title: 'Candidate matches', screen: CandidateMatches },
+};
 const emptyDraft = { categoryId: '', subject: '', description: '', attachment: '' };
 
 function isFinished(ticket) {
@@ -38,6 +47,8 @@ export default function App() {
 }
 
 function SupportWorkspace() {
+  const theme = helpTheme(role, useColorScheme() === 'dark');
+  const DiscoveryScreen = discovery[role].screen;
   const [tickets, setTickets] = useState(() => sampleTickets(role));
   const [page, setPage] = useState('help');
   const [ticketId, setTicketId] = useState(null);
@@ -58,7 +69,7 @@ function SupportWorkspace() {
   }, [page, article, selected]);
 
   useEffect(() => {
-    if (page === 'help') return;
+    if (page === 'help' || page === 'discovery') return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       goBack();
       return true;
@@ -95,6 +106,7 @@ function SupportWorkspace() {
 
   return (
     <>
+      {page === 'discovery' && <DiscoveryScreen theme={theme} onBack={goBack} />}
       {page === 'appeal' && <SuspensionAppeal role={role} onBack={goBack} />}
       {page === 'article' && article && (
         <HelpArticleDetails
@@ -138,6 +150,8 @@ function SupportWorkspace() {
           onBack={() => BackHandler.exitApp()}
           onContact={() => setPage('contact')}
           onAppeal={() => setPage('appeal')}
+          discoveryTitle={discovery[role].title}
+          onDiscover={() => setPage('discovery')}
           onTicket={openTicket}
           onTopic={(topic) => { setArticle(topic); setPage('article'); }}
         />
