@@ -11,6 +11,7 @@ const initialProfile = {
   experience: '6 years',
   serviceCategory: 'Air conditioning',
   skills: ['AC servicing', 'Leak testing'],
+  skillIds: ['ac_servicing', 'leak_testing'],
   portfolioSamples: [
     {
       id: 'preview-inverter-installation',

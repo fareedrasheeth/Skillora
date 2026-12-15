@@ -156,6 +156,7 @@ export function ProfessionalTabs({ active }) {
     { id: 'today', label: 'Today', href: '/professional' },
     { id: 'jobs', label: 'Jobs', href: '/professional/jobs' },
     { id: 'schedule', label: 'Schedule', href: '/professional/schedule' },
+    { id: 'career', label: 'Career', href: '/professional/career' },
     { id: 'profile', label: 'Profile', href: '/professional/profile' },
   ];
 

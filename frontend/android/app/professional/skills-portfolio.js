@@ -23,6 +23,7 @@ import {
   validatePortfolioSample,
   validateSkillName,
 } from '../../src/features/professional/portfolio.js';
+import { getProfileSkillIds } from '../../src/features/professional/career.js';
 
 const emptySample = {
   title: '',
@@ -131,6 +132,7 @@ export default function SkillsPortfolioScreen() {
       ...current,
       serviceCategory,
       skills,
+      skillIds: getProfileSkillIds(skills),
       portfolioSamples,
     }));
     setMessage('Preview changes are active in this session only; nothing was uploaded or saved to a server.');
