@@ -12,6 +12,7 @@ import {
 import {
   calculateEarningsSummary,
   getRecentDailyEarnings,
+  isValidCustomerRating,
   sampleCompletedJobs,
 } from '../../src/features/professional/completedJobs.js';
 import { formatLkr } from '../../src/features/professional/quotes.js';
@@ -23,6 +24,7 @@ export default function ProfessionalHistoryScreen() {
   const dailyEarnings = getRecentDailyEarnings(sampleCompletedJobs);
   const maxDailyEarnings = Math.max(...dailyEarnings.map((day) => day.amount), 1);
   const visibleJobs = showAllJobs ? sampleCompletedJobs : sampleCompletedJobs.slice(0, 2);
+  const [expandedJobId, setExpandedJobId] = useState(null);
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
@@ -43,37 +45,46 @@ export default function ProfessionalHistoryScreen() {
       </Surface>
 
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Earnings by day</Text>
-      <Surface style={styles.chartCard}>
-        <View style={styles.chart}>
-          {dailyEarnings.map((day) => {
-            const height = day.amount
-              ? Math.max(9, (day.amount / maxDailyEarnings) * 84)
-              : 6;
-            return (
-              <View key={day.day} style={styles.barColumn}>
-                <View
-                  accessibilityLabel={`${day.day} December: ${formatLkr(day.amount)}`}
-                  style={[
-                    styles.bar,
-                    {
-                      height,
-                      backgroundColor: day.amount ? theme.primary : theme.surfaceMuted,
-                    },
-                  ]}
-                />
-              </View>
-            );
-          })}
-        </View>
-        <View style={styles.chartLabels}>
-          <Text style={[styles.chartLabel, { color: theme.textMuted }]}>
-            {dailyEarnings[0]?.day} Dec
+      {dailyEarnings.length ? (
+        <Surface style={styles.chartCard}>
+          <View style={styles.chart}>
+            {dailyEarnings.map((day) => {
+              const height = day.amount
+                ? Math.max(9, (day.amount / maxDailyEarnings) * 84)
+                : 6;
+              return (
+                <View key={day.day} style={styles.barColumn}>
+                  <View
+                    accessibilityLabel={`${day.day} December: ${formatLkr(day.amount)}`}
+                    style={[
+                      styles.bar,
+                      {
+                        height,
+                        backgroundColor: day.amount ? theme.primary : theme.surfaceMuted,
+                      },
+                    ]}
+                  />
+                </View>
+              );
+            })}
+          </View>
+          <View style={styles.chartLabels}>
+            <Text style={[styles.chartLabel, { color: theme.textMuted }]}>
+              {dailyEarnings[0].day} Dec
+            </Text>
+            <Text style={[styles.chartLabel, { color: theme.textMuted }]}>
+              {dailyEarnings[dailyEarnings.length - 1].day} Dec
+            </Text>
+          </View>
+        </Surface>
+      ) : (
+        <Surface style={styles.emptyState}>
+          <Text style={[styles.jobTitle, { color: theme.text }]}>No December earnings yet</Text>
+          <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
+            Earnings from completed work will appear here.
           </Text>
-          <Text style={[styles.chartLabel, { color: theme.textMuted }]}>
-            {dailyEarnings[dailyEarnings.length - 1]?.day} Dec
-          </Text>
-        </View>
-      </Surface>
+        </Surface>
+      )}
 
       <View style={styles.completedHeading}>
         <Text style={[styles.sectionTitle, styles.headingTitle, { color: theme.text }]}>
@@ -86,23 +97,57 @@ export default function ProfessionalHistoryScreen() {
       <View style={styles.jobList}>
         {visibleJobs.map((job) => (
           <Surface key={job.id} style={styles.jobCard}>
-            <View style={[styles.jobIcon, { backgroundColor: theme.surfaceMuted }]}>
-              <Text style={[styles.jobInitial, { color: theme.primary }]}>
-                {job.title.charAt(0)}
-              </Text>
+            <View style={styles.jobSummary}>
+              <View style={[styles.jobIcon, { backgroundColor: theme.surfaceMuted }]}>
+                <Text style={[styles.jobInitial, { color: theme.primary }]}>
+                  {job.title.charAt(0)}
+                </Text>
+              </View>
+              <View style={styles.jobDetails}>
+                <Text style={[styles.jobTitle, { color: theme.text }]}>{job.title}</Text>
+                <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
+                  {job.customer}  ·  {job.day} {job.month}
+                </Text>
+                <Text style={[styles.jobRating, { color: theme.primary }]}>
+                  {isValidCustomerRating(job.rating)
+                    ? `${job.rating}/5 customer rating`
+                    : 'No rating yet'}
+                </Text>
+              </View>
+              <Text style={[styles.jobAmount, { color: theme.primary }]}>{formatLkr(job.amount)}</Text>
             </View>
-            <View style={styles.jobDetails}>
-              <Text style={[styles.jobTitle, { color: theme.text }]}>{job.title}</Text>
-              <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
-                {job.customer}  ·  {job.day} {job.month}
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ expanded: expandedJobId === job.id }}
+              onPress={() => setExpandedJobId((current) => current === job.id ? null : job.id)}
+              style={styles.detailsToggle}
+            >
+              <Text style={[styles.toggleText, { color: theme.primary }]}>
+                {expandedJobId === job.id ? 'Hide details' : 'View details'}
               </Text>
-              <Text style={[styles.jobRating, { color: theme.primary }]}>
-                {job.rating ? `${job.rating}/5 customer rating` : 'No rating yet'}
-              </Text>
-            </View>
-            <Text style={[styles.jobAmount, { color: theme.primary }]}>{formatLkr(job.amount)}</Text>
+            </Pressable>
+            {expandedJobId === job.id ? (
+              <View style={[styles.jobExpanded, { borderTopColor: theme.border }]}>
+                <Text style={[styles.jobMeta, { color: theme.textMuted }]}>Reference · {job.id}</Text>
+                <Text style={[styles.jobMeta, { color: theme.textMuted }]}>Status · Completed</Text>
+                <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
+                  Earnings · {formatLkr(job.amount)}
+                </Text>
+                <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
+                  Rating · {isValidCustomerRating(job.rating) ? `${job.rating}/5` : 'Not rated'}
+                </Text>
+              </View>
+            ) : null}
           </Surface>
         ))}
+        {visibleJobs.length === 0 ? (
+          <Surface style={styles.emptyState}>
+            <Text style={[styles.jobTitle, { color: theme.text }]}>No completed jobs yet</Text>
+            <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
+              Completed work will appear here after it is confirmed.
+            </Text>
+          </Surface>
+        ) : null}
       </View>
 
       {sampleCompletedJobs.length > 2 ? (
@@ -118,7 +163,7 @@ export default function ProfessionalHistoryScreen() {
         </Pressable>
       ) : null}
 
-      {summary.ratingCount === 0 ? (
+      {summary.jobCount > 0 && summary.ratingCount === 0 ? (
         <Surface style={styles.emptyRating}>
           <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
             Customer ratings will appear here after completed work is reviewed.
@@ -207,10 +252,13 @@ const styles = StyleSheet.create({
     gap: 9,
   },
   jobCard: {
+    gap: 8,
+    padding: 12,
+  },
+  jobSummary: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    padding: 12,
   },
   jobIcon: {
     width: 40,
@@ -242,6 +290,20 @@ const styles = StyleSheet.create({
   jobAmount: {
     fontSize: 12,
     fontWeight: '800',
+  },
+  detailsToggle: {
+    minHeight: 36,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    paddingHorizontal: 2,
+  },
+  jobExpanded: {
+    gap: 6,
+    paddingTop: 9,
+    borderTopWidth: 1,
+  },
+  emptyState: {
+    gap: 5,
   },
   toggle: {
     minHeight: 48,

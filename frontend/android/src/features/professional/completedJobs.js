@@ -19,11 +19,13 @@ export const sampleCompletedJobs = [
   { id: 'JOB-884', title: 'Inverter repair', customer: 'Dilani Fernando', day: 11, month: 'Dec', amount: 5250, rating: 5 },
 ];
 
+export function isValidCustomerRating(rating) {
+  return Number.isInteger(rating) && rating >= 1 && rating <= 5;
+}
+
 export function calculateEarningsSummary(completedJobs) {
   const total = completedJobs.reduce((sum, job) => sum + job.amount, 0);
-  const ratedJobs = completedJobs.filter((job) => (
-    Number.isInteger(job.rating) && job.rating >= 1 && job.rating <= 5
-  ));
+  const ratedJobs = completedJobs.filter((job) => isValidCustomerRating(job.rating));
   const ratingTotal = ratedJobs.reduce((sum, job) => sum + job.rating, 0);
 
   return {
@@ -41,15 +43,23 @@ export function getRecentDailyEarnings(completedJobs, dayCount = 12) {
     throw new RangeError('The day count must be a positive integer.');
   }
 
-  const latestDay = completedJobs.reduce(
-    (latest, job) => job.month === 'Dec' ? Math.max(latest, job.day) : latest,
+  const decemberJobs = completedJobs.filter((job) => (
+    job.month === 'Dec'
+    && Number.isInteger(job.day)
+    && job.day >= 1
+    && job.day <= 31
+  ));
+  if (decemberJobs.length === 0) {
+    return [];
+  }
+
+  const latestDay = decemberJobs.reduce(
+    (latest, job) => Math.max(latest, job.day),
     0,
   );
   const byDay = new Map();
-  for (const job of completedJobs) {
-    if (job.month === 'Dec') {
-      byDay.set(job.day, (byDay.get(job.day) || 0) + job.amount);
-    }
+  for (const job of decemberJobs) {
+    byDay.set(job.day, (byDay.get(job.day) || 0) + job.amount);
   }
 
   return Array.from({ length: dayCount }, (_, index) => {

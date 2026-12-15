@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateEarningsSummary,
   getRecentDailyEarnings,
+  isValidCustomerRating,
   sampleCompletedJobs,
 } from './completedJobs.js';
 
@@ -28,6 +29,10 @@ test('earnings summary handles empty and unrated job lists', () => {
     averageRating: null,
     ratingCount: 0,
   });
+  assert.equal(isValidCustomerRating(1), true);
+  assert.equal(isValidCustomerRating(5), true);
+  assert.equal(isValidCustomerRating(0), false);
+  assert.equal(isValidCustomerRating(5.5), false);
 });
 
 test('daily earnings aggregate multiple jobs and retain days with no jobs', () => {
@@ -36,4 +41,13 @@ test('daily earnings aggregate multiple jobs and retain days with no jobs', () =
     { day: 13, amount: 6500 },
     { day: 14, amount: 14500 },
   ]);
+});
+
+test('daily earnings return an empty result without valid December entries', () => {
+  assert.deepEqual(getRecentDailyEarnings([]), []);
+  assert.deepEqual(getRecentDailyEarnings([
+    { day: 32, month: 'Dec', amount: 1000 },
+    { day: 14, month: 'Nov', amount: 2000 },
+  ]), []);
+  assert.throws(() => getRecentDailyEarnings([], 0), RangeError);
 });
