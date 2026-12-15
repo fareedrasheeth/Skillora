@@ -49,6 +49,36 @@ const conversations = {
     message: 'I changed my phone number and can no longer access my profile. What should I do next?',
     records: [{ title: 'Customer profile', detail: 'Account access' }],
   },
+  'SK-2398': {
+    name: 'Ravi Silva', role: 'Customer', subject: 'Warranty rework',
+    summary: 'CA-317 · Tap repair', time: '09:22', claimed: '09:27',
+    message: 'The kitchen tap is dripping again. Is the repair still covered?',
+    records: [{ title: 'Case CA-317', detail: 'Under review' }],
+  },
+  'SK-2378': {
+    name: 'Ayesha Ali', role: 'Professional', subject: 'Suspension appeal',
+    summary: 'AP-115 · Appeal update', time: '03:01', claimed: '03:08',
+    message: 'Could you let me know if the team needs anything else for my appeal?',
+    records: [{ title: 'Appeal AP-115', detail: 'Additional information requested' }],
+  },
+  'SK-2362': {
+    name: 'Tharindu Perera', role: 'Customer', subject: 'Disputed charge',
+    summary: 'BK-1870 · Invoice query', time: '15:14', claimed: '15:20',
+    message: 'My invoice includes an extra visit. Can you check the amount against my booking?',
+    records: [{ title: 'Booking BK-1870', detail: 'Invoice query' }],
+  },
+  'SK-2307': {
+    name: 'Sara Nazeer', role: 'Professional', subject: 'Verification delay',
+    summary: 'VR-650 · Certificate review', time: '08:15', claimed: '08:22',
+    message: 'Has my trade certificate been reviewed yet?',
+    records: [{ title: 'Verification VR-650', detail: 'Review complete' }],
+  },
+  'SK-2260': {
+    name: 'Lanka Electrical', role: 'Company', subject: 'Suspicious activity',
+    summary: 'CA-292 · Account activity', time: '11:12', claimed: '11:15',
+    message: 'We noticed a change to our company profile that nobody on our team recognises.',
+    records: [{ title: 'Case CA-292', detail: 'Under review' }],
+  },
 };
 
 export const assignedTickets = sampleTickets

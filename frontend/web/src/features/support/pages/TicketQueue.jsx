@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw, Search, SlidersHorizontal } from 'lucide-react';
+import QueuePagination from '../components/QueuePagination';
 import { formatTime, sampleTickets } from '../sampleTickets';
 import './TicketQueue.css';
 
@@ -136,20 +137,7 @@ function TicketQueue({ title, searchInput, onOpen, threads }) {
         {results.length === 0 && (
           <p className="queue-empty">No tickets match your search or filters.</p>
         )}
-        <footer className="queue-pages">
-          <span role="status">{tickets.length} {tickets.length === 1 ? 'record' : 'records'} shown</span>
-          {results.length > 0 && (
-            <>
-              <button disabled={page === 1} aria-label="Previous page" onClick={() => setPage(page - 1)}>
-                <ChevronLeft size={18} />
-              </button>
-              <strong>{start + 1}–{start + tickets.length} of {results.length}</strong>
-              <button disabled={start + pageSize >= results.length} aria-label="Next page" onClick={() => setPage(page + 1)}>
-                <ChevronRight size={18} />
-              </button>
-            </>
-          )}
-        </footer>
+        <QueuePagination page={page} pageSize={pageSize} total={results.length} onChange={setPage} />
       </section>
     </main>
   );

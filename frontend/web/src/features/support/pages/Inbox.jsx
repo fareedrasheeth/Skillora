@@ -33,7 +33,15 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
   const thread = threads[selected?.id] ?? {};
 
   function submitReferral(details) {
-    const referral = { ...details, id: selected.id.replace('SK-', 'REF-') };
+    const referral = {
+      ...details,
+      id: selected.id.replace('SK-', 'REF-'),
+      ticketId: selected.id,
+      status: 'Intake',
+      sentToday: true,
+      submittedAt: Date.now(),
+      updated: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
+    };
     onUpdate(selected.id, { ...thread, read: true, referral });
     onSelect(selected.id);
     setFilter('All');
@@ -41,6 +49,17 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
 
   function showReferral() {
     referralDialog.current.showModal();
+  }
+
+  function resumeReferral() {
+    const { referral, history = [] } = thread;
+    if (referral?.status !== 'Returned') return;
+    onUpdate(selected.id, {
+      ...thread,
+      referral: null,
+      history: [...history, `${referral.id} · Resumed work. ${referral.summary}`],
+    });
+    onSelect(selected.id);
   }
 
   function updateResolution(resolution, event) {
@@ -126,6 +145,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
               onDraft={(draft) => onUpdate(selected.id, { ...thread, draft })}
               onSend={sendReply}
               onViewReferral={showReferral}
+              onResumeReferral={resumeReferral}
               onViewHistory={() => activity.current.focus()}
               onUpdateResolution={updateResolution}
             />

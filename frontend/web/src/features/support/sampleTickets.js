@@ -19,4 +19,9 @@ export const sampleTickets = [
   { id: 'SK-2368', category: 'Scheduling', reference: 'Availability', priority: 'Medium', assignment: 'Queue B', minutesLeft: 347 },
   { id: 'SK-2366', category: 'Profile access', reference: 'Customer', priority: 'Low', assignment: 'You', minutesLeft: 380 },
   { id: 'SK-2361', category: 'Bookings', reference: 'Reschedule', priority: 'Low', assignment: 'Unassigned', minutesLeft: 430 },
+  { id: 'SK-2398', category: 'Warranty', reference: 'CA-317', priority: 'High', assignment: 'You', minutesLeft: 90 },
+  { id: 'SK-2378', category: 'Suspension appeal', reference: 'AP-115', priority: 'High', assignment: 'You', minutesLeft: 54 },
+  { id: 'SK-2362', category: 'Dispute', reference: 'BK-1870', priority: 'Medium', assignment: 'You', minutesLeft: 115 },
+  { id: 'SK-2307', category: 'Verification', reference: 'VR-650', priority: 'Medium', assignment: 'You', minutesLeft: 185 },
+  { id: 'SK-2260', category: 'Suspicious activity', reference: 'CA-292', priority: 'High', assignment: 'You', minutesLeft: 65 },
 ];

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Clock, Image, Paperclip } from 'lucide-react';
 
-function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewHistory, onUpdateResolution }) {
+function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
   const messages = useRef(null);
   const composer = useRef(null);
   const { draft = '', replies = [], referral, resolution } = thread;
@@ -69,13 +69,14 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onViewH
           <div className="referred" role="status">
             <Clock size={19} />
             <div>
-              <strong>Referred to Administration</strong>
-              <small>{referral.id} · Awaiting review. The resolution clock is paused.</small>
+              <strong>{referral.status === 'Returned' ? 'Returned by Administration' : 'Referred to Administration'}</strong>
+              <small>{referral.id} · {referral.summary ?? 'Awaiting review. The resolution clock is paused.'}</small>
             </div>
           </div>
           <div className="inbox-actions">
+            {referral.status === 'Returned' && <button onClick={onResumeReferral}>Resume work</button>}
             <button onClick={onViewReferral} aria-haspopup="dialog">View referral</button>
-            <button onClick={onViewHistory}>View history</button>
+            {referral.status !== 'Returned' && <button onClick={onViewHistory}>View history</button>}
           </div>
         </section>
       )}

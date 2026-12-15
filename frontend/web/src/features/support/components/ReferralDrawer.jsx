@@ -19,7 +19,7 @@ function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
   }
 
   const instructions = referral
-    ? 'Awaiting review.'
+    ? `Status is ${referral.status.toLowerCase()}.`
     : 'Send only the evidence needed to link or open the case.';
 
   return (
@@ -34,6 +34,7 @@ function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
         <dl>
           <dt>Referral</dt><dd>{referral.id}</dd>
           <dt>Case type</dt><dd>{referral.type}</dd>
+          {referral.summary && <><dt>Approved summary</dt><dd>{referral.summary}</dd></>}
           <dt>Reason</dt><dd>{referral.reason}</dd>
           <dt>Existing reference</dt><dd>{referral.reference || 'None provided'}</dd>
           <dt>Evidence included</dt><dd>{referral.attachment || 'No attachments'}</dd>
