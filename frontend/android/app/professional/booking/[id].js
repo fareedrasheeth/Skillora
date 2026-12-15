@@ -151,6 +151,18 @@ export default function ProfessionalBookingScreen() {
         </Text>
       </Surface>
 
+      <View style={styles.supportAction}>
+        <ActionButton
+          href={{
+            pathname: '/professional/support/contact',
+            params: { bookingId: booking.id },
+          }}
+          secondary
+        >
+          Get help with this booking
+        </ActionButton>
+      </View>
+
       {booking.status === 'requested' ? (
         <View style={styles.actions}>
           <ActionButton onPress={() => updateBooking('confirmed')}>Confirm preview booking</ActionButton>
@@ -247,6 +259,9 @@ const styles = StyleSheet.create({
   details: {
     gap: 7,
     marginTop: 16,
+  },
+  supportAction: {
+    marginTop: 12,
   },
   detailLabel: {
     marginTop: 6,

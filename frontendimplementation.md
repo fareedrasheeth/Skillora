@@ -6,7 +6,7 @@ This task list covers only Sundhoos's **Professional Management** frontend work 
 
 The professional client is Android (React Native with JSX and Expo); platform-independent client utilities belong in the shared JavaScript package. A task marked complete below refers only to the existing workspace foundation. The Sundhoos contribution tracker remains **0/8 complete** because none of its professional business deliverables is implemented.
 
-The current worktree also has a registration-form preview with client-side validation, an editable in-memory profile preview, a sample Today dashboard, searchable sample categories, in-memory skills/portfolio editing, local document selection/status preview, sample request/itemised-quote screens, preview availability/calendar/booking actions, a sample completed-work/earnings/rating view, and career/vacancy/skill-comparison/training preview screens. Because the backend and these API contracts are absent, account creation, profile persistence, document upload/review, quote delivery, booking updates, earnings/rating records, live vacancy matches, and catalogue-backed training results are not connected.
+The current worktree also has a registration-form preview with client-side validation, an editable in-memory profile preview, a sample Today dashboard, searchable sample categories, in-memory skills/portfolio editing, local document selection/status preview, sample request/itemised-quote screens, preview availability/calendar/booking actions, a sample completed-work/earnings/rating view, career/vacancy/skill-comparison/training preview screens, and a Help Centre with sample articles, local support tickets, booking-reference handoff, replies, and feedback. Because the backend and these API contracts are absent, account creation, profile persistence, document upload/review, quote delivery, booking updates, earnings/rating records, live vacancy matches, catalogue-backed training, support delivery, and durable ticket history are not connected.
 
 ## Sundhoos deliverables
 
@@ -126,10 +126,14 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 | Sundhoos area | Design evidence | Runnable frontend evidence |
 | --- | --- | --- |
-| Professional Android | Profile, skills, verification, request/quote, schedule, history/earnings, career, training, and support designs | Registration/profile/dashboard/category, skills/portfolio, verification, quote, schedule/availability, history/earnings, and career recommendation previews are present; account creation, document upload/review, quote delivery, booking persistence, and live vacancy/training data remain open |
+| Professional Android | Profile, skills, verification, request/quote, schedule, history/earnings, career, training, and support designs | Registration/profile/dashboard/category, skills/portfolio, verification, quote, schedule/availability, history/earnings, career, and support previews are present; account creation, document upload/review, quote delivery, booking persistence, live vacancy/training data, and support-service integration remain open |
 | Shared foundation | Work theme, components, interaction, responsive, and recovery-state references | Workspace shell, shared API/theme utilities, connection hook, and unit tests |
 
-The Sundhoos tracker remains **0/8 complete**. The current previews do not persist data or complete the registration/profile/dashboard/category, skills/portfolio, certificate verification, request quotation, availability/booking, completed-work/ratings/earnings, or vacancy recommendation/training business deliverables.
+The Sundhoos tracker remains **0/8 complete**. The current previews do not persist data or complete the registration/profile/dashboard/category, skills/portfolio, certificate verification, request quotation, availability/booking, completed-work/ratings/earnings, vacancy recommendation/training, or support business deliverables.
+
+### Journey verification evidence
+
+The professional preview journey is covered by feature-level automated tests, the workspace lint command, and an Android Expo export. These checks verify the client code and navigation bundle, not a live end-to-end service journey: there is no support backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
 
 ## Sundhoos references
 
@@ -142,5 +146,7 @@ The Sundhoos tracker remains **0/8 complete**. The current previews do not persi
 - [Software requirements](Docs/requirements/Software%20Requirements.md)
 - [Work distribution and handoffs](Docs/workload/Work%20Distribution.md)
 - [Recommendation implementation plan](Docs/design/Recommendation%20Implementation%20Plan.md)
+- [Support screen inventory](Docs/design/Support-Screen-Inventory.md)
+- [Support acceptance and traceability](Docs/requirements/Support%20Acceptance%20and%20Traceability.md)
 - [API conventions](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md)
 - [Local setup and verification commands](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md)

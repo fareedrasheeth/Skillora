@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  appendSupportPreviewReply,
+  createSupportPreviewTicket,
+  sampleSupportArticles,
+  sampleSupportTickets,
+  searchSupportArticles,
+  submitSupportPreviewFeedback,
+  validateSupportTicketDraft,
+} from './support.js';
+
+test('help search matches article titles and body text without case sensitivity', () => {
+  assert.deepEqual(
+    searchSupportArticles(sampleSupportArticles, 'IDENTITY DOCUMENTS').map((article) => article.id),
+    ['verification-help'],
+  );
+  assert.deepEqual(
+    searchSupportArticles(sampleSupportArticles, '').map((article) => article.id),
+    sampleSupportArticles.map((article) => article.id),
+  );
+});
+
+test('ticket validation requires a supported category and bounded subject and description', () => {
+  assert.deepEqual(validateSupportTicketDraft({
+    subject: 'Hi',
+    category: 'Unknown',
+    description: 'Short',
+  }), {
+    subject: 'Enter a subject with at least 3 characters.',
+    category: 'Choose a support category.',
+    description: 'Describe the issue in at least 10 characters.',
+  });
+  assert.deepEqual(validateSupportTicketDraft({
+    subject: 'Booking issue',
+    category: 'Bookings',
+    description: 'I need help with a booking.',
+  }), {});
+});
+
+test('professional support journey creates a linked ticket and replies to a waiting ticket', () => {
+  const result = createSupportPreviewTicket({
+    subject: 'Booking time question',
+    category: 'Bookings',
+    description: 'I need help checking this visit time.',
+  }, {
+    id: 'SUP-3001',
+    createdAt: '2026-12-15T10:00:00.000Z',
+    bookingId: 'BOOK-101',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.ticket.status, 'OPEN');
+  assert.equal(result.ticket.bookingId, 'BOOK-101');
+  assert.equal(result.ticket.messages[0].body, result.ticket.description);
+
+  const waitingTicket = sampleSupportTickets.find((ticket) => ticket.status === 'WAITING_FOR_USER');
+  const reply = appendSupportPreviewReply(
+    waitingTicket,
+    'The reference is VR-708.',
+    { id: 'SUP-2405-M3', createdAt: '2026-12-15T10:10:00.000Z' },
+  );
+  assert.equal(reply.ok, true);
+  assert.equal(reply.ticket.status, 'IN_PROGRESS');
+  assert.equal(reply.ticket.messages.at(-1).body, 'The reference is VR-708.');
+});
+
+test('ticket feedback is available once only after resolution', () => {
+  const resolvedTicket = sampleSupportTickets.find((ticket) => ticket.status === 'RESOLVED');
+  const result = submitSupportPreviewFeedback(resolvedTicket, {
+    rating: 5,
+    comment: 'Clear guidance.',
+    submittedAt: '2026-12-15T10:20:00.000Z',
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.ticket.feedback.rating, 5);
+  assert.equal(submitSupportPreviewFeedback(result.ticket, {
+    rating: 4,
+    submittedAt: '2026-12-15T10:21:00.000Z',
+  }).ok, false);
+  assert.equal(submitSupportPreviewFeedback(sampleSupportTickets[0], {
+    rating: 5,
+    submittedAt: '2026-12-15T10:21:00.000Z',
+  }).ok, false);
+});
