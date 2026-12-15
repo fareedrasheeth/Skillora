@@ -155,7 +155,7 @@ export function ProfessionalTabs({ active }) {
   const tabs = [
     { id: 'today', label: 'Today', href: '/professional' },
     { id: 'jobs', label: 'Jobs', href: '/professional/jobs' },
-    { id: 'categories', label: 'Categories', href: '/professional/categories' },
+    { id: 'schedule', label: 'Schedule', href: '/professional/schedule' },
     { id: 'profile', label: 'Profile', href: '/professional/profile' },
   ];
 

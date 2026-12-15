@@ -10,15 +10,12 @@ import {
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
-const schedule = [
-  { time: '10:00', title: 'AC repair', detail: '18 Temple Road · Confirmed', color: '#4656B5' },
-  { time: '13:30', title: 'Inverter inspection', detail: 'Delkanda · Confirmed', color: '#168A83' },
-  { time: '16:00', title: 'Available for requests', detail: '2 hours available', color: '#7A8498' },
-];
-
 export default function ProfessionalTodayScreen() {
   const theme = useProfessionalTheme();
-  const { profile } = useProfessionalProfile();
+  const { profile, scheduleEvents } = useProfessionalProfile();
+  const todayEvents = scheduleEvents
+    .filter((event) => event.day === 'wed')
+    .sort((left, right) => left.start.localeCompare(right.start));
 
   return (
     <Screen contentStyle={styles.content} footer={<ProfessionalTabs active="today" />}>
@@ -43,16 +40,23 @@ export default function ProfessionalTodayScreen() {
         <Text style={[styles.sectionHint, { color: theme.textMuted }]}>Sample schedule</Text>
       </View>
       <Surface style={styles.scheduleCard}>
-        {schedule.map((item, index) => (
-          <View key={item.time} style={[
+        {todayEvents.map((item, index) => (
+          <View key={item.id} style={[
             styles.scheduleRow,
-            index < schedule.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
+            index < todayEvents.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
           ]}>
-            <Text style={[styles.scheduleTime, { color: theme.textMuted }]}>{item.time}</Text>
-            <View style={[styles.scheduleMarker, { backgroundColor: item.color }]} />
+            <Text style={[styles.scheduleTime, { color: theme.textMuted }]}>{item.start}</Text>
+            <View style={[
+              styles.scheduleMarker,
+              { backgroundColor: item.kind === 'blocked' ? theme.textMuted : theme.primary },
+            ]} />
             <View style={styles.scheduleCopy}>
               <Text style={[styles.scheduleTitle, { color: theme.text }]}>{item.title}</Text>
-              <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>{item.detail}</Text>
+              <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>
+                {item.kind === 'blocked'
+                  ? item.detail
+                  : `${item.location} · ${item.status}`}
+              </Text>
             </View>
           </View>
         ))}
@@ -68,6 +72,7 @@ export default function ProfessionalTodayScreen() {
 
       <View style={styles.actions}>
         <ActionButton href="/professional/jobs">View service requests</ActionButton>
+        <ActionButton href="/professional/schedule" secondary>Open schedule</ActionButton>
         <ActionButton href="/professional/categories">Browse service categories</ActionButton>
         <ActionButton href="/professional/register" secondary>Create a professional account</ActionButton>
       </View>

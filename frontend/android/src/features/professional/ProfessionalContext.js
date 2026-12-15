@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import { initialServiceRequests } from './serviceRequests.js';
+import { initialAvailability, initialScheduleEvents } from './schedule.js';
 
 const initialProfile = {
   fullName: 'Nimal Perera',
@@ -32,6 +33,8 @@ export function ProfessionalProvider({ children }) {
   const [profile, setProfile] = useState(initialProfile);
   const [verification, setVerification] = useState(initialProfile.verification);
   const [serviceRequests, setServiceRequests] = useState(initialServiceRequests);
+  const [availability, setAvailability] = useState(initialAvailability);
+  const [scheduleEvents, setScheduleEvents] = useState(initialScheduleEvents);
   const value = useMemo(
     () => ({
       profile,
@@ -40,8 +43,12 @@ export function ProfessionalProvider({ children }) {
       setVerification,
       serviceRequests,
       setServiceRequests,
+      availability,
+      setAvailability,
+      scheduleEvents,
+      setScheduleEvents,
     }),
-    [profile, verification, serviceRequests],
+    [profile, verification, serviceRequests, availability, scheduleEvents],
   );
 
   return (

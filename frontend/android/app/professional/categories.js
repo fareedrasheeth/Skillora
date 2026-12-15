@@ -23,7 +23,7 @@ export default function ProfessionalCategoriesScreen() {
   }, [query]);
 
   return (
-    <Screen footer={<ProfessionalTabs active="categories" />}>
+    <Screen footer={<ProfessionalTabs />}>
       <ScreenTitle
         eyebrow="Professional services"
         title="Service categories"
