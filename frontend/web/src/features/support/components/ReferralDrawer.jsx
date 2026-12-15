@@ -8,7 +8,7 @@ const caseTypes = [
   'Account suspension or appeal',
 ];
 
-function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
+function ReferralDrawer({ dialogRef, ticket, referral, onSubmit, onClose }) {
   function submitReferral(form) {
     onSubmit({
       type: form.get('type'),
@@ -25,6 +25,7 @@ function ReferralDrawer({ dialogRef, ticket, referral, onSubmit }) {
   return (
     <TicketDrawer
       dialogRef={dialogRef}
+      onClose={onClose}
       title={referral ? 'Referral details' : 'Refer to Administration'}
       context={`${ticket.id} / ${ticket.subject}. ${instructions}`}
       action={referral ? null : 'Submit referral'}

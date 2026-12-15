@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Clock, Image, Paperclip } from 'lucide-react';
+import { ticketStatus } from '../ticketLifecycle';
 import { InsertTemplateDrawer } from './TemplateDrawer';
 
-function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
+function Conversation({ ticket, thread, templates, onDraft, onAction, onOpen }) {
   const messages = useRef(null);
   const composer = useRef(null);
   const [showTemplates, setShowTemplates] = useState(false);
   const { draft = '', replies = [], referral, resolution } = thread;
-  const status = thread.awaitingStart ? 'Assigned' : resolution?.status ?? (referral ? 'Referred' : 'In progress');
+  const status = ticketStatus(thread);
   const recipient = ticket.role === 'Company' ? ticket.name : ticket.name.split(' ')[0];
 
   useEffect(() => {
@@ -22,7 +23,7 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
   function sendReply(event) {
     event.preventDefault();
     if (!draft.trim()) return;
-    onSend(draft.trim());
+    onAction({ type: 'reply', message: draft });
   }
 
   return (
@@ -55,16 +56,29 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
             <small>{ticket.repliedAt} · Read</small>
           </div>
         )}
-        {replies.map((reply, index) => (
-          <div className="outgoing-message" key={index}>
-            {reply}
-            <small>Local preview</small>
+        {replies.map(({ message, time, incoming }, index) => (
+          <div className={incoming ? 'requester-reply' : 'outgoing-message'} key={index}>
+            {message}
+            <small>{time} · {incoming ? ticket.name : 'Local preview'}</small>
           </div>
         ))}
       </div>
 
-      {resolution && (
-        <ResolutionStatus resolution={resolution} onUpdate={onUpdateResolution} onViewHistory={onViewHistory} />
+      {resolution && <ResolutionStatus resolution={resolution} onAction={onAction} onOpen={onOpen} />}
+      {thread.waitingFor && (
+        <section className="ticket-status">
+          <div className="referred" role="status">
+            <Clock size={19} />
+            <div>
+              <strong>Waiting for user</strong>
+              <small>{thread.waitingFor} · Resolution clock paused</small>
+            </div>
+          </div>
+          <div className="inbox-actions">
+            <button onClick={() => onOpen('resume')} aria-haspopup="dialog">Resume work</button>
+            <button onClick={() => onOpen('history')} aria-haspopup="dialog">View history</button>
+          </div>
+        </section>
       )}
       {referral && (
         <section className="ticket-status">
@@ -76,9 +90,9 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
             </div>
           </div>
           <div className="inbox-actions">
-            {referral.status === 'Returned' && <button onClick={onResumeReferral}>Resume work</button>}
-            <button onClick={onViewReferral} aria-haspopup="dialog">View referral</button>
-            {referral.status !== 'Returned' && <button onClick={onViewHistory}>View history</button>}
+            {referral.status === 'Returned' && <button onClick={() => onAction({ type: 'resume' })}>Resume work</button>}
+            <button onClick={() => onOpen('refer')} aria-haspopup="dialog">View referral</button>
+            {referral.status !== 'Returned' && <button onClick={() => onOpen('history')} aria-haspopup="dialog">View history</button>}
           </div>
         </section>
       )}
@@ -87,11 +101,11 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
           <strong>Assigned to you</strong>
           <small>Start work to reply, refer the ticket or record a resolution.</small>
           <div className="inbox-actions">
-            <button onClick={onStart}>Start work to reply</button>
+            <button onClick={() => onOpen('start')} aria-haspopup="dialog">Start work to reply</button>
           </div>
         </div>
       )}
-      <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(thread.awaitingStart || referral || resolution)}>
+      <form className="reply-composer" onSubmit={sendReply} hidden={status !== 'In progress'}>
         <header>
           <label htmlFor="reply">Reply to {recipient}</label>
           <button type="button" aria-haspopup="dialog" onClick={() => setShowTemplates(true)}>
@@ -106,7 +120,7 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
           placeholder="Write a reply..."
         />
         <div className="reply-actions">
-          <button type="button" onClick={() => insertText('Could you share more details about the issue?')}>
+          <button type="button" onClick={() => onOpen('request')} aria-haspopup="dialog">
             Request info
           </button>
           <button type="submit" disabled={!draft.trim()}>Send reply</button>
@@ -125,17 +139,8 @@ function Conversation({ ticket, thread, templates, onStart, onDraft, onSend, onV
   );
 }
 
-function ResolutionStatus({ resolution, onUpdate, onViewHistory }) {
-  const [showReason, setShowReason] = useState(false);
+function ResolutionStatus({ resolution, onAction, onOpen }) {
   const { status, summary, followUp } = resolution;
-
-  function reopen(event) {
-    event.preventDefault();
-    const reason = new FormData(event.currentTarget).get('reason').trim();
-    if (!reason) return;
-    setShowReason(false);
-    onUpdate({ ...resolution, status: 'Reopened' }, `Reopened — ${reason}`);
-  }
 
   return (
     <section className="ticket-status">
@@ -147,24 +152,18 @@ function ResolutionStatus({ resolution, onUpdate, onViewHistory }) {
           <small>{followUp} · Local preview</small>
         </div>
       </div>
-      {showReason ? (
-        <form onSubmit={reopen}>
-          <input name="reason" aria-label="Reason for reopening" placeholder="Reason for reopening" required pattern=".*\S.*" />
-          <div className="inbox-actions">
-            <button type="submit">Reopen ticket</button>
-            <button type="button" onClick={() => setShowReason(false)}>Cancel</button>
-          </div>
-        </form>
-      ) : (
-        <div className="inbox-actions">
-          {status === 'Resolved' && (
-            <button onClick={() => onUpdate({ ...resolution, status: 'Closed' }, 'Closed ticket')}>Close ticket</button>
-          )}
-          {status === 'Reopened' && <button onClick={() => onUpdate(null, 'Resumed work')}>Resume work</button>}
-          {status !== 'Resolved' && <button onClick={onViewHistory}>View history</button>}
-          {status !== 'Reopened' && <button onClick={() => setShowReason(true)}>Reopen with reason</button>}
-        </div>
-      )}
+      <div className="inbox-actions">
+        {status === 'Resolved' && (
+          <button onClick={() => onAction({ type: 'close' })}>Close ticket</button>
+        )}
+        {status === 'Reopened' && <button onClick={() => onAction({ type: 'resume' })}>Resume work</button>}
+        {status !== 'Resolved' && (
+          <button onClick={() => onOpen('history')} aria-haspopup="dialog">View history</button>
+        )}
+        {status !== 'Reopened' && (
+          <button onClick={() => onOpen('reopen')} aria-haspopup="dialog">Reopen with reason</button>
+        )}
+      </div>
     </section>
   );
 }

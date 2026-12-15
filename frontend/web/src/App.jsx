@@ -31,7 +31,11 @@ function App() {
   const [editing, setEditing] = useState(null);
   const [queueNotice, setQueueNotice] = useState('');
 
-  const tickets = sampleTickets.map((ticket) => ({ ...ticket, ...threads[ticket.id]?.triage }));
+  const tickets = sampleTickets.map((ticket) => ({
+    ...ticket,
+    ...threads[ticket.id]?.triage,
+    version: threads[ticket.id]?.version ?? 0,
+  }));
   const assignedTickets = getAssignedTickets(tickets);
 
   useEffect(() => {

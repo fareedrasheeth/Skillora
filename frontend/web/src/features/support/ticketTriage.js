@@ -1,4 +1,5 @@
 import { otherOfficers, priorities, ticketCategories } from './sampleTickets.js';
+import { recordActivity } from './ticketLifecycle.js';
 
 export function canTriage(ticket, thread, officer) {
   if (ticket.assignment === 'Queue B') return false;
@@ -8,7 +9,7 @@ export function canTriage(ticket, thread, officer) {
 
 export function applyTriage(ticket, thread, changes, officer) {
   const { assignment, priority, category, reason, expectedVersion } = changes;
-  if (expectedVersion !== (ticket.version ?? 0)) {
+  if (expectedVersion !== (thread.version ?? ticket.version ?? 0)) {
     return { error: 'This ticket was claimed or updated by another officer. Close the drawer and check the latest assignment.' };
   }
 
@@ -35,16 +36,14 @@ export function applyTriage(ticket, thread, changes, officer) {
   if (priority !== ticket.priority) events.push(`Priority ${ticket.priority} → ${priority}`);
   if (!events.length) return { error: 'Change a field before saving.' };
 
-  const time = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  const entry = `${time} · ${events.join(' · ')}${reason ? ' — ' + reason : ''}`;
+  const title = events.join(' · ');
+  const updates = {
+    read: assignment === 'You' && ticket.assignment !== 'You' ? true : thread.read,
+    triage: { assignment, priority, category },
+    awaitingStart: open ? assignment !== 'Unassigned' : thread.awaitingStart,
+  };
   return {
-    thread: {
-      ...thread,
-      read: assignment === 'You' && ticket.assignment !== 'You' ? true : thread.read,
-      triage: { assignment, priority, category, version: expectedVersion + 1 },
-      awaitingStart: open ? assignment !== 'Unassigned' : thread.awaitingStart,
-      history: [...(thread.history ?? []), entry],
-    },
-    message: `${ticket.id} · ${events.join(' · ')}`,
+    thread: recordActivity(ticket, thread, updates, title, reason, officer.name),
+    message: `${ticket.id} · ${title}`,
   };
 }

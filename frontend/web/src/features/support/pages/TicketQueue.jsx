@@ -3,6 +3,7 @@ import { ChevronDown, RotateCcw, Search, SlidersHorizontal } from 'lucide-react'
 import QueuePagination from '../components/QueuePagination';
 import { currentOfficer, formatTime, otherOfficers, priorities } from '../sampleTickets';
 import { canTriage } from '../ticketTriage';
+import { isPaused } from '../ticketLifecycle';
 import './TicketQueue.css';
 
 const pageSize = 7;
@@ -16,6 +17,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters, queu
 
   function timeRemaining(ticket) {
     const thread = threads[ticket.id];
+    if (thread?.waitingFor) return 'Waiting for user';
     if (thread?.referral) return 'Paused';
     if (thread?.resolution) return thread.resolution.status;
     return formatTime(ticket.minutesLeft);
@@ -35,7 +37,7 @@ function TicketQueue({ title, searchInput, onOpen, threads, initialFilters, queu
     if (filters.assignment && ticket.assignment !== filters.assignment) return false;
     const thread = threads[ticket.id];
     const status = thread?.resolution?.status;
-    if (filters.due && (thread?.referral || status === 'Resolved' || status === 'Closed')) return false;
+    if (filters.due && (isPaused(thread) || status === 'Resolved' || status === 'Closed')) return false;
     if (filters.due === 'overdue') return ticket.minutesLeft < 0;
     if (filters.due === 'soon') return ticket.minutesLeft >= 0 && ticket.minutesLeft <= 60;
     if (filters.due === 'later') return ticket.minutesLeft > 60;

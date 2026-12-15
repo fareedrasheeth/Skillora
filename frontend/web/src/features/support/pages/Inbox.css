@@ -197,6 +197,11 @@
 .message-file svg:first-child { color: var(--color-primary); }
 .message-file svg:last-child { margin-left: auto; }
 
+.requester-reply {
+  margin-top: 24px;
+  white-space: pre-wrap;
+}
+
 .outgoing-message {
   margin: 24px 0 0 auto;
   width: fit-content;
@@ -294,13 +299,43 @@
   border-radius: 12px;
 }
 
-.ticket-activity h2 { margin: 24px 0 10px; }
-.ticket-activity:focus { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+.ticket-activity header { margin-top: 16px; }
+.ticket-error { margin: 12px var(--panel-padding); color: var(--muted); }
+
+.activity-timeline {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 10px 0;
+  border-top: var(--line);
+}
+
+.activity-timeline li {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  margin-top: 22px;
+}
+
+.activity-timeline svg {
+  box-sizing: content-box;
+  padding: 11px;
+  border-radius: 14px;
+  color: var(--color-primary);
+  background: var(--tint);
+}
+
+.activity-timeline li div {
+  flex: 1;
+  border-bottom: var(--line);
+  padding-bottom: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .inbox-actions { display: grid; gap: 12px; margin-top: auto; padding-top: 16px; }
 .inbox-empty { grid-column: 2 / -1; margin: auto; text-align: center; }
 .inbox-empty button { margin-top: 16px; }
 
-.inbox .referred, .inbox-badge[data-status="Referred"] {
+.inbox .referred, .inbox-badge:is([data-status="Referred"], [data-status="Waiting for user"]) {
   color: #895100;
   background: #fff2d7;
 }
@@ -322,16 +357,6 @@
 .ticket-status .inbox-actions { grid-template-columns: 1fr 1fr; }
 .ticket-activity, .ticket-status { overflow-wrap: anywhere; }
 
-.ticket-status input {
-  width: 100%;
-  padding: 12px;
-  margin-top: 16px;
-  border: 1px solid var(--muted);
-  border-radius: 10px;
-  background: var(--color-surface);
-  color: inherit;
-}
-
 .resolution-summary, .inbox-badge[data-status="Resolved"], .inbox-badge[data-status="Closed"] {
   background: #daf7ef;
   color: #006757;
@@ -345,7 +370,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  .inbox .referred, .inbox-badge[data-status="Referred"] {
+  .inbox .referred, .inbox-badge:is([data-status="Referred"], [data-status="Waiting for user"]) {
     color: #ffd285;
     background: #48351b;
   }
@@ -373,7 +398,7 @@
   .inbox-details { padding: 18px; }
   .inbox-details dl { margin: 16px 0; padding: 16px 0; row-gap: 10px; }
   .inbox-record { padding: 10px 0; }
-  .ticket-activity h2 { margin: 14px 0 6px; }
+  .ticket-activity header { margin-top: 10px; }
   .inbox-details p { margin: 8px 0; }
   .conversation-title { padding-block: 16px; }
   .conversation-date { margin-bottom: 16px; }

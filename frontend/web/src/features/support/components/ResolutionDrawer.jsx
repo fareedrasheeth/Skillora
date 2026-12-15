@@ -1,7 +1,7 @@
 import { Info } from 'lucide-react';
 import TicketDrawer from './TicketDrawer';
 
-function ResolutionDrawer({ dialogRef, ticket, onResolve }) {
+function ResolutionDrawer({ dialogRef, ticket, onResolve, onClose }) {
   function submitResolution(form) {
     onResolve({
       type: form.get('type'),
@@ -13,6 +13,7 @@ function ResolutionDrawer({ dialogRef, ticket, onResolve }) {
   return (
     <TicketDrawer
       dialogRef={dialogRef}
+      onClose={onClose}
       title="Record a resolution"
       context={`${ticket.id} / ${ticket.subject}. Explain what changed in terms the requester can understand.`}
       action="Resolve ticket"
