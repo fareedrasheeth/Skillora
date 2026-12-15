@@ -1,3 +1,27 @@
+export const requesters = {
+  customer: {
+    name: 'Anjali Fernando', roleLabel: 'Customer',
+    subject: 'Warranty follow-up', description: 'Any updates on case CA-318?',
+  },
+  professional: {
+    name: 'Nimal Perera', roleLabel: 'Professional',
+    subject: 'Verification pending', description: 'Could you check submission VR-708?',
+  },
+  company: {
+    name: 'Serendib Services', roleLabel: 'Authorised rep', companyId: 'serendib',
+    subject: 'Company profile access', description: 'Can I update our business profile?',
+  },
+};
+
+export const ticketCategories = [
+  { id: 'reference', name: 'Support with a reference' },
+  { id: 'account', name: 'Account and profile' },
+  { id: 'verification', name: 'Verification' },
+  { id: 'bookings', name: 'Bookings and quotes' },
+  { id: 'warranty', name: 'Warranty and rework' },
+  { id: 'other', name: 'Other' },
+];
+
 const activeTickets = {
   customer: {
     id: 'SK-2408', subject: 'Warranty follow-up',
