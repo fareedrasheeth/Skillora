@@ -131,6 +131,22 @@ export function compareSkills(recordedSkillIds, requiredSkills, preferredSkills)
   };
 }
 
+export function getMatchedVacancies(vacancies, recordedSkillIds) {
+  if (!Array.isArray(vacancies)) {
+    return [];
+  }
+
+  return vacancies.filter((vacancy) => {
+    const comparison = compareSkills(
+      recordedSkillIds,
+      vacancy.requiredSkills,
+      vacancy.preferredSkills,
+    );
+    return comparison.dataStatus === 'AVAILABLE'
+      && comparison.required.matched.length + comparison.preferred.matched.length > 0;
+  });
+}
+
 export function getMatchingTrainingResources(resources, comparison) {
   if (!Array.isArray(resources) || comparison.dataStatus !== 'AVAILABLE') {
     return [];

@@ -12,6 +12,7 @@ import {
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
   compareSkills,
+  getMatchedVacancies,
   sampleVacancies,
 } from '../../src/features/professional/career.js';
 
@@ -26,8 +27,9 @@ export default function ProfessionalCareerScreen() {
   const [filter, setFilter] = useState('for-you');
   const [recommendationsAvailable, setRecommendationsAvailable] = useState(true);
   const activeVacancies = sampleVacancies;
+  const matchedVacancies = getMatchedVacancies(activeVacancies, profile.skillIds);
   const visibleVacancies = filter === 'for-you' && recommendationsAvailable
-    ? activeVacancies.filter((vacancy) => vacancy.id === 'VAC-204')
+    ? matchedVacancies
     : activeVacancies;
   const roleComparisons = useMemo(() => new Map(
     activeVacancies.map((vacancy) => [
@@ -149,10 +151,25 @@ export default function ProfessionalCareerScreen() {
 
         {visibleVacancies.length === 0 ? (
           <Surface style={styles.stateCard}>
-            <Text style={[styles.stateTitle, { color: theme.text }]}>No sample vacancies</Text>
-            <Text style={[styles.stateDetail, { color: theme.textMuted }]}>
-              Check all vacancies or try again later.
+            <Text style={[styles.stateTitle, { color: theme.text }]}>
+              {activeVacancies.length === 0
+                ? 'No sample vacancies'
+                : 'No matches for your recorded skills'}
             </Text>
+            <Text style={[styles.stateDetail, { color: theme.textMuted }]}>
+              {activeVacancies.length === 0
+                ? 'Check all vacancies or try again later.'
+                : 'Browse all open vacancies, or add supported skills to your profile for a new comparison.'}
+            </Text>
+            {activeVacancies.length > 0 && filter === 'for-you' ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setFilter('all')}
+                style={styles.browseAll}
+              >
+                <Text style={[styles.cardLink, { color: theme.primary }]}>Browse all vacancies</Text>
+              </Pressable>
+            ) : null}
           </Surface>
         ) : null}
       </View>
@@ -290,5 +307,10 @@ const styles = StyleSheet.create({
   previewToggleText: {
     fontSize: 11,
     fontWeight: '600',
+  },
+  browseAll: {
+    minHeight: 40,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
   },
 });

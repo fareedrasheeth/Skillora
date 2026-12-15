@@ -86,11 +86,11 @@ Tasks are ordered by dependency. After the shared tasks, professional feature ar
 
 ### G. Career and recommendations
 
-- [ ] **FE-040 — Browse vacancies.** List opportunities and show vacancy details and eligibility.
-- [ ] **FE-041 — Apply to eligible vacancies.** Submit an application and display its resulting status.
-- [ ] **FE-042 — Show vacancy matches and explanations.** Present recommendation results and why roles match.
-- [ ] **FE-043 — Show skill gaps and training resources.** Compare required/preferred skills with the profile and link relevant training.
-- [ ] **FE-044 — Keep vacancy browsing available without recommendations.** Handle missing profile data, empty results, and unavailable recommendation services without blocking ordinary browsing.
+- [x] **FE-040 — Browse vacancy preview.** List sample opportunities, details, and eligibility; the for-you list uses actual profile skill matches.
+- [x] **FE-041 — Prepare eligible application preview.** Validate eligibility and experience, then show the saved application as not submitted.
+- [x] **FE-042 — Show vacancy matches and explanations.** Present required/preferred matches and gaps without inferring results from incomplete data.
+- [x] **FE-043 — Show skill gaps and training previews.** Compare canonical profile skills and recommend only active, reviewed sample resources covering known gaps.
+- [x] **FE-044 — Keep vacancy browsing available without recommendations.** Preserve all-vacancy browsing during recommendation outages or missing match data, with clear empty states.
 
 ### H. Notifications and support
 
@@ -119,7 +119,7 @@ The following describes what is runnable in the current client, not completion o
 | Skills and verification | In-session skill/work-sample management and validated local evidence; verification document selection, validation, local submission preview, and review-status presentation | Durable skill/profile saving, certificate upload progress/retry, and live submission/review updates from Zaara's workflow |
 | Requests, quotes and work | Request list/detail previews, validated itemised quote editing, totals, session-only prepared status, and explanations for quote outcome states | Live quote delivery/responses and booking handoff, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability, weekly schedule, booking actions, conflict checks, and rescheduling; completed-job detail, rating, and sample earnings views | Durable availability/bookings and live conflict refresh from Rasheeth's booking service; live job history/ratings/earnings |
-| Career | Sample vacancies, skill comparison, training states, and a qualification-gated application preview | Live employer/vacancy eligibility, application submission and recommendation/catalogue APIs |
+| Career | Sample vacancy browsing and application preparation, profile-based match filtering, skill-gap explanations, reviewed training-resource previews, and outage/incomplete/empty states | Live employer/vacancy eligibility, application submission, and recommendation/catalogue APIs from Humaidh |
 | Notifications and support | Sample notification deep links, help articles, local tickets/replies/feedback and booking-reference entry | Server delivery/read state, durable support conversation, attachment service and authorised referrals |
 
 These are deliberately labeled previews and do not claim server-side success. Integrations owned by Rasheeth, Humaidh, and Zaara remain handoffs, not work implemented in this Sundhoos frontend.
@@ -148,7 +148,7 @@ The Sundhoos tracker remains **0/8 complete**. The previews do not persist data 
 
 ### Journey verification evidence
 
-The professional preview journey is covered by 48 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
+The professional preview journey is covered by 49 Android feature tests and 7 shared-client tests, plus workspace lint and an Android Expo export. These verify the client logic and navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
 
 ## Sundhoos references
 

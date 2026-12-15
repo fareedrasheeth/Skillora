@@ -47,7 +47,7 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 | 4 | Itemised quotations for service requests | Request-to-quote preview supports validated itemised LKR quotes, safe totals, session-only preparation, and outcome/next-step presentation; customer delivery and booking handoff not implemented |
 | 5 | Availability, calendar, booking management, and scheduling | Session preview supports working-hour updates, calendar view, booking actions, and availability/overlap conflict checks; booking-service integration and persistence not implemented |
 | 6 | Completed-job history, ratings, and earnings | Session preview includes expandable completed-job details, validated rating summaries, daily earnings, and empty states; live work/review/earnings data not implemented |
-| 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Sample career preview present; live recommendation/catalogue integration not implemented |
+| 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Session preview filters vacancies by recorded skills, explains gaps, shows reviewed sample training and eligibility-gated application preparation; live recommendation/catalogue integration not implemented |
 | 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Local support preview and feature tests present; live support and end-to-end acceptance not implemented |
 
 The planned handoffs are:
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 48 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
+| Frontend verification | 49 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |

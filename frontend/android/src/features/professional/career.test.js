@@ -4,7 +4,9 @@ import {
   compareSkills,
   createVacancyApplicationPreview,
   getProfileSkillIds,
+  getMatchedVacancies,
   getMatchingTrainingResources,
+  sampleVacancies,
   sampleTrainingResources,
 } from './career.js';
 
@@ -66,6 +68,17 @@ test('skill comparison gives required skills precedence and does not invent gaps
     'ac_servicing',
     'leak_testing',
   ]);
+});
+
+test('matched vacancies require usable skill data and at least one recorded match', () => {
+  assert.deepEqual(
+    getMatchedVacancies(sampleVacancies, ['ac_servicing', 'leak_testing'])
+      .map((vacancy) => vacancy.id),
+    ['VAC-204'],
+  );
+  assert.deepEqual(getMatchedVacancies(sampleVacancies, []), []);
+  assert.deepEqual(getMatchedVacancies(sampleVacancies, null), []);
+  assert.deepEqual(getMatchedVacancies(null, ['ac_servicing']), []);
 });
 
 test('training results include only active resources covering known gaps and rank required/free English resources first', () => {
