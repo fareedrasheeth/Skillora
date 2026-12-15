@@ -1,0 +1,165 @@
+.support-signed-out a {
+  margin-top: 22px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.appeal-page {
+  --accent: #6336da;
+  --ink: #1c1933;
+  --muted: #615f76;
+  --edge: #89859d;
+  --tint: #efe9ff;
+  --paper: #fff;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 32px 20px;
+  background: #f6f5fb;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.appeal-card {
+  width: min(100%, 540px);
+  min-width: 0;
+  padding: 24px 36px 32px;
+  background: var(--paper);
+  border-radius: 22px;
+  box-shadow: 0 6px 32px #2416480d;
+  overflow-wrap: anywhere;
+}
+
+.appeal-card header, .appeal-preview h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.appeal-card header a, .appeal-evidence button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+
+.appeal-card header a { margin-left: -12px; }
+.appeal-card header a:hover, .appeal-evidence button:hover { background: var(--tint); }
+.appeal-card h1 { margin: 0; font: 700 20px/28px var(--font-heading); letter-spacing: -0.6px; }
+.appeal-card svg { flex-shrink: 0; stroke-width: 1.8; }
+
+.appeal-notice {
+  display: flex;
+  gap: 10px;
+  margin: 24px 0 30px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff2d7;
+  color: #885300;
+}
+
+.appeal-notice svg { margin-top: 1px; }
+.appeal-notice p { margin: 3px 0 0; color: var(--ink); font-size: 13px; line-height: 18px; }
+
+.appeal-card form > label, .appeal-preview dt {
+  display: grid;
+  gap: 6px;
+  margin-top: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.appeal-card form > label :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--edge);
+  padding: 13px 16px;
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 22px;
+  resize: vertical;
+}
+
+.appeal-card :is(button, a, input, textarea):focus-visible, .appeal-evidence label:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.appeal-card h1:focus { outline: none; }
+
+.appeal-evidence, .appeal-evidence label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.appeal-evidence {
+  margin-top: 16px;
+  border-bottom: 1px solid var(--tint);
+}
+
+.appeal-evidence label {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 72px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.appeal-evidence input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.appeal-evidence label > span:first-of-type {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: var(--accent);
+  background: var(--tint);
+}
+
+.appeal-evidence label > svg { margin-left: auto; color: var(--muted); }
+.appeal-evidence small, .appeal-hint { display: block; font-size: 13px; color: var(--muted); font-weight: 500; }
+.appeal-hint { margin: 28px 0 10px; text-align: center; }
+.appeal-action {
+  width: 100%;
+  min-height: 52px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--paper);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.appeal-action:hover { filter: brightness(0.92); }
+.appeal-preview h2 { font: 700 18px var(--font-heading); color: var(--accent); }
+.appeal-preview dd { margin: 6px 0 0; white-space: pre-wrap; }
+
+@media (max-width: 560px) {
+  .appeal-page { padding: 0; align-items: start; background: var(--paper); }
+  .appeal-card { padding: 18px 20px 26px; box-shadow: none; }
+}
+
+@media (prefers-color-scheme: dark) {
+  .appeal-page {
+    color-scheme: dark;
+    --accent: #c5b0ff;
+    --ink: #f4f1ff;
+    --muted: #c7c3d9;
+    --tint: #382c55;
+    --paper: #201d31;
+    background: #151322;
+  }
+  .appeal-notice { background: #48351b; color: #ffd285; }
+}

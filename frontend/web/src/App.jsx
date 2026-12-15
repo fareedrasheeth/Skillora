@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import SupportLayout from './features/support/components/SupportLayout.jsx';
 import TriageDrawer from './features/support/components/TriageDrawer.jsx';
+import AssignedTicket from './features/support/pages/AssignedTicket.jsx';
 import Feedback from './features/support/pages/Feedback.jsx';
 import HelpCentre from './features/support/pages/HelpCentre.jsx';
 import Inbox from './features/support/pages/Inbox.jsx';
 import Referrals from './features/support/pages/Referrals.jsx';
 import ReplyTemplates from './features/support/pages/ReplyTemplates.jsx';
 import Reports from './features/support/pages/Reports.jsx';
+import SuspensionAppeal from './features/support/pages/SuspensionAppeal.jsx';
 import TicketQueue from './features/support/pages/TicketQueue.jsx';
 import { sampleReferrals } from './features/support/sampleReferrals.js';
 import { sampleArticles } from './features/support/sampleArticles.js';
@@ -21,18 +23,20 @@ const initialThreads = Object.fromEntries(
 );
 
 function App() {
-  const [signedOut, setSignedOut] = useState(false);
+  const path = window.location.pathname.replace(/\/+$/, '');
+  if (path === '/support/appeal') return <SuspensionAppeal />;
 
-  if (signedOut) {
+  if (path === '/signed-out') {
     return (
       <main className="support-signed-out">
         <h1>Signed out of Skillora Support</h1>
-        <button onClick={() => setSignedOut(false)}>Start a new demo session</button>
+        <button onClick={() => window.location.replace('/')}>Start a new demo session</button>
+        <a href="/support/appeal">Appeal a suspension</a>
       </main>
     );
   }
 
-  return <SupportWorkspace onSignOut={() => setSignedOut(true)} />;
+  return <SupportWorkspace onSignOut={() => window.location.replace('/signed-out')} />;
 }
 
 function SupportWorkspace({ onSignOut }) {
@@ -57,6 +61,7 @@ function SupportWorkspace({ onSignOut }) {
     version: threads[ticket.id]?.version ?? 0,
   }));
   const assignedTickets = getAssignedTickets(tickets);
+  const assignedTicket = assignedTickets.find((ticket) => ticket.id === ticketId);
   const visibleNotifications = notifications.filter((item) =>
     assignedTickets.some((ticket) => ticket.id === item.ticketId)
   );
@@ -67,11 +72,15 @@ function SupportWorkspace({ onSignOut }) {
 
   function openTicket(id) {
     if (!assignedTickets.some((ticket) => ticket.id === id)) return;
+    showTicket(id, threads[id]);
+  }
+
+  function showTicket(id, thread) {
     // A link from the toolbar can target a ticket hidden by the current Inbox filters.
     setInboxKey((key) => key + 1);
     setTicketId(id);
-    setThreads({ ...threads, [id]: { ...threads[id], read: true } });
-    setPage('Inbox');
+    setThreads({ ...threads, [id]: { ...thread, read: true } });
+    setPage(thread?.awaitingStart ? 'Assigned ticket' : 'Inbox');
   }
 
   function markRead(items) {
@@ -110,13 +119,16 @@ function SupportWorkspace({ onSignOut }) {
         time: thread.history.at(-1).time,
       };
       setNotifications((previous) => [notification, ...previous]);
-      setTicketId(ticket.id);
-      setPage('Inbox');
-    } else if (page === 'Inbox' && changes.assignment !== 'You') {
+      showTicket(ticket.id, thread);
+      return;
+    }
+
+    const viewingTicket = page === 'Inbox' || page === 'Assigned ticket';
+    if (viewingTicket && changes.assignment !== 'You') {
       setTicketId(null);
       openQueue({});
       setQueueNotice(message);
-    } else if (page !== 'Inbox') {
+    } else if (!viewingTicket) {
       setQueueNotice(message);
     }
     setThreads({ ...threads, [ticket.id]: thread });
@@ -124,7 +136,7 @@ function SupportWorkspace({ onSignOut }) {
 
   return (
     <SupportLayout
-      title={page}
+      title={page === 'Assigned ticket' ? 'Assigned to me' : page}
       onSignOut={onSignOut}
       searchData={{ tickets, assignedTickets, threads, articles, templates }}
       onSearchResult={openSearchResult}
@@ -142,6 +154,15 @@ function SupportWorkspace({ onSignOut }) {
         Feedback: () => setPage('Feedback'),
       }}
     >
+      {page === 'Assigned ticket' && assignedTicket && (
+        <AssignedTicket
+          key={ticketId}
+          ticket={assignedTicket}
+          thread={threads[ticketId]}
+          onTriage={setEditing}
+          onStarted={(thread) => showTicket(ticketId, thread)}
+        />
+      )}
       {page === 'Inbox' && (
         <Inbox
           key={inboxKey}
