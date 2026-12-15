@@ -164,3 +164,45 @@ export function getMatchingTrainingResources(resources, comparison) {
       || left.id.localeCompare(right.id)
     ));
 }
+
+export function createVacancyApplicationPreview(vacancy, profile, applicationDraft, options) {
+    const errors = {};
+    const motivation = typeof applicationDraft?.motivation === 'string'
+      ? applicationDraft.motivation.trim()
+      : '';
+
+    if (!vacancy || vacancy.mandatoryQualificationStatus !== 'MEETS') {
+      errors.eligibility = 'Eligibility is not confirmed for this vacancy.';
+    }
+    if (typeof profile?.fullName !== 'string' || !profile.fullName.trim()) {
+      errors.profile = 'Complete your professional name before preparing an application.';
+    }
+    if (motivation.length < 10) {
+      errors.motivation = 'Add at least 10 characters about your experience.';
+    } else if (motivation.length > 1000) {
+      errors.motivation = 'Keep the experience summary to 1,000 characters or fewer.';
+    }
+    if (typeof options?.id !== 'string' || !options.id.trim()) {
+      errors.form = 'An application reference could not be created.';
+    }
+    if (!options?.createdAt || Number.isNaN(Date.parse(options.createdAt))) {
+      errors.form = 'A valid application time is required.';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      return { ok: false, errors };
+    }
+
+    return {
+      ok: true,
+      application: {
+        id: options.id,
+        vacancyId: vacancy.id,
+        vacancyTitle: vacancy.title,
+        professionalName: profile.fullName.trim(),
+        motivation,
+        status: 'PREVIEW_NOT_SUBMITTED',
+        createdAt: options.createdAt,
+      },
+    };
+}

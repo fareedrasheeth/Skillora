@@ -6,6 +6,8 @@
 
 Check off completed work and add a commit, pull request, or test reference when available.
 
+> The Android professional screens currently include session-only previews. A checklist item is complete only after its assigned workflow is connected to its required services and has acceptance evidence.
+
 - [ ] Deliver professional registration, profiles, the dashboard, and service-category browsing.
 - [ ] Build skills and portfolio management.
 - [ ] Deliver certificate uploads, professional verification submissions, and status views.

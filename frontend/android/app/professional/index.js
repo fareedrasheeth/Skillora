@@ -76,8 +76,11 @@ export default function ProfessionalTodayScreen() {
         <ActionButton href="/professional/history" secondary>History & earnings</ActionButton>
         <ActionButton href="/professional/career" secondary>Explore career opportunities</ActionButton>
         <ActionButton href="/professional/support" secondary>Help & support</ActionButton>
+        <ActionButton href="/professional/work-orders" secondary>View work orders</ActionButton>
+        <ActionButton href="/professional/notifications" secondary>Notifications</ActionButton>
         <ActionButton href="/professional/categories">Browse service categories</ActionButton>
         <ActionButton href="/professional/register" secondary>Create a professional account</ActionButton>
+        <ActionButton href="/professional/sign-in" secondary>Sign in</ActionButton>
       </View>
     </Screen>
   );

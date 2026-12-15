@@ -110,6 +110,11 @@ export default function ProfessionalRegistrationScreen() {
           </Text>
         ) : null}
         <ActionButton onPress={handleSubmit}>Continue</ActionButton>
+        <Link href="/professional/sign-in" asChild>
+          <Pressable accessibilityRole="button" style={styles.signInLink}>
+            <Text style={[styles.backText, { color: theme.primary }]}>Already have an account? Sign in</Text>
+          </Pressable>
+        </Link>
       </View>
     </Screen>
   );
@@ -134,5 +139,11 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
     fontWeight: '600',
+  },
+  signInLink: {
+    minHeight: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 8,
   },
 });

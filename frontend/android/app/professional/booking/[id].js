@@ -33,6 +33,7 @@ export default function ProfessionalBookingScreen() {
     availability,
     scheduleEvents,
     setScheduleEvents,
+    workOrders,
   } = useProfessionalProfile();
   const booking = typeof id === 'string'
     ? scheduleEvents.find((event) => event.id === id && event.kind === 'booking')
@@ -162,6 +163,16 @@ export default function ProfessionalBookingScreen() {
           Get help with this booking
         </ActionButton>
       </View>
+      {workOrders.some((workOrder) => workOrder.id === booking.id) ? (
+        <View style={styles.supportAction}>
+          <ActionButton
+            href={{ pathname: '/professional/work-order/[id]', params: { id: booking.id } }}
+            secondary
+          >
+            Open work order
+          </ActionButton>
+        </View>
+      ) : null}
 
       {booking.status === 'requested' ? (
         <View style={styles.actions}>

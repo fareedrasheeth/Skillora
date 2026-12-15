@@ -94,6 +94,11 @@ export default function ProfessionalProfileScreen() {
           Help & support
         </ActionButton>
       </View>
+      <View style={styles.manageSkills}>
+        <ActionButton href="/professional/notifications" secondary>
+          Notifications
+        </ActionButton>
+      </View>
 
       {editing ? (
         <View style={styles.form}>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
+  ActionButton,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -34,6 +35,9 @@ export default function ProfessionalJobsScreen() {
       <PreviewNotice>
         Example requests only. They are not live customer requests, and quote actions do not contact customers.
       </PreviewNotice>
+      <View style={styles.workOrdersAction}>
+        <ActionButton href="/professional/work-orders" secondary>View work orders</ActionButton>
+      </View>
 
       <View style={[styles.filters, { backgroundColor: theme.surfaceMuted }]}>
         {filters.map((item) => {
@@ -113,6 +117,9 @@ export default function ProfessionalJobsScreen() {
 }
 
 const styles = StyleSheet.create({
+  workOrdersAction: {
+    marginTop: 13,
+  },
   filters: {
     flexDirection: 'row',
     gap: 5,

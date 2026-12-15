@@ -4,7 +4,7 @@
 
 This report describes the `sundhoos` branch, its project documentation, and the current worktree. The latest committed branch snapshot reviewed is `2248e98`.
 
-**Sundhoos professional-management deliverables marked complete: 0 of 8 (0%).** All eight items in the [Sundhoos contribution tracker](README.md) remain unchecked, and none of the professional business workflows are implemented. The current worktree now contains a frontend foundation with role previews and shared API/theme utilities; this starter does not complete a professional feature. No backend source or migrations are present. This percentage measures only the tracker's feature deliverables and does not account for work outside the repository.
+**Sundhoos professional-management deliverables marked complete: 0 of 8 (0%).** All eight items in the [Sundhoos contribution tracker](README.md) remain unchecked. The worktree contains local-only previews for the professional workflows, but no live authentication, persistence, or backend integration. No backend source or migrations are present. This percentage measures only the tracker's end-to-end feature deliverables and does not account for work outside the repository.
 
 The branch does contain substantial requirements, architecture, API, data-model, UI, setup, and acceptance-test planning. Those plans are not evidence that the planned software has been built. A meaningful overall-project completion percentage cannot be calculated from this repository because it has no project-wide completion tracker or implementation artifacts.
 
@@ -41,14 +41,14 @@ The tracker assigns Sundhoos the Professional Management module. Every item belo
 
 | # | Planned deliverable | Repository status |
 | --- | --- | --- |
-| 1 | Professional registration, profiles, dashboard, and service-category browsing | Not implemented / unchecked |
-| 2 | Skills and portfolio management | Not implemented / unchecked |
-| 3 | Certificate uploads, professional verification submissions, and status views | Not implemented / unchecked |
-| 4 | Itemised quotations for service requests | Not implemented / unchecked |
-| 5 | Availability, calendar, booking management, and scheduling | Not implemented / unchecked |
-| 6 | Completed-job history, ratings, and earnings | Not implemented / unchecked |
-| 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Not implemented / unchecked |
-| 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Not implemented / unchecked |
+| 1 | Professional registration, profiles, dashboard, and service-category browsing | Local previews present; live account/profile integration not implemented |
+| 2 | Skills and portfolio management | In-session preview present; persistent records not implemented |
+| 3 | Certificate uploads, professional verification submissions, and status views | Local file-selection/status preview present; upload and administrative review handoff not implemented |
+| 4 | Itemised quotations for service requests | Quote-preparation preview present; delivery/outcome integration not implemented |
+| 5 | Availability, calendar, booking management, and scheduling | In-session preview present; booking-service handoff/persistence not implemented |
+| 6 | Completed-job history, ratings, and earnings | Sample history preview present; live work/review/earnings data not implemented |
+| 7 | Vacancy matches, skill gaps, and training recommendations in the professional portal | Sample career preview present; live recommendation/catalogue integration not implemented |
+| 8 | Professional-portal support entry point and verification of the end-to-end professional journey | Local support preview and feature tests present; live support and end-to-end acceptance not implemented |
 
 The planned handoffs are:
 
@@ -70,7 +70,7 @@ The repository includes documentation and design material, including:
 - Support screen inventory, recommendation plan, editable diagrams, and UI design references.
 - **27 proposed acceptance scenarios** covering authorization, support workflows, recommendations, and accessibility. They are criteria for future implementation, not test results.
 
-The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and development role previews. It has no authenticated or business workflows. The frontend changes are currently uncommitted.
+The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and professional session-only previews for the listed workflows. These previews are not authenticated or connected to business APIs.
 
 The two commits on `sundhoos` that are not in `origin/main` are documentation commits: `25fea60` adds the Sundhoos contribution tracker, and `2248e98` syncs the `Docs` folder. The latter is a documentation sync, not a professional-portal implementation.
 
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 7 shared tests, Web lint/build, Android bundle, and Expo Doctor passed |
+| Frontend verification | 39 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |

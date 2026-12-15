@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
+  ActionButton,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -13,7 +14,7 @@ import { compareSkills, sampleVacancies } from '../../../src/features/profession
 export default function ProfessionalVacancyDetailsScreen() {
   const theme = useProfessionalTheme();
   const { id, recommendationState } = useLocalSearchParams();
-  const { profile } = useProfessionalProfile();
+  const { applications, profile } = useProfessionalProfile();
   const vacancy = typeof id === 'string'
     ? sampleVacancies.find((item) => item.id === id)
     : undefined;
@@ -25,6 +26,7 @@ export default function ProfessionalVacancyDetailsScreen() {
     id: vacancy?.id || '',
     recommendationState: recommendationsAvailable ? 'available' : 'unavailable',
   };
+  const application = applications.find((item) => item.vacancyId === vacancy?.id);
 
   return (
     <Screen>
@@ -140,6 +142,31 @@ export default function ProfessionalVacancyDetailsScreen() {
               </Pressable>
             </Link>
           </View>
+          <View style={styles.applicationAction}>
+            {application ? (
+              <ActionButton
+                href={{ pathname: '/professional/vacancy/[id]/apply', params: { id: vacancy.id } }}
+                secondary
+              >
+                Application preview saved · not submitted
+              </ActionButton>
+            ) : vacancy.mandatoryQualificationStatus === 'MEETS' ? (
+              <ActionButton
+                href={{ pathname: '/professional/vacancy/[id]/apply', params: { id: vacancy.id } }}
+              >
+                Apply · preview only
+              </ActionButton>
+            ) : (
+              <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
+                <Text style={[styles.stateTitle, { color: theme.warning }]}>
+                  Eligibility is not confirmed
+                </Text>
+                <Text style={[styles.description, { color: theme.textMuted }]}>
+                  This preview cannot confirm mandatory qualifications, so it does not offer an application action.
+                </Text>
+              </Surface>
+            )}
+          </View>
         </>
       )}
     </Screen>
@@ -236,6 +263,10 @@ const styles = StyleSheet.create({
   },
   trainingAction: {
     marginTop: 10,
+  },
+  applicationAction: {
+    marginTop: 8,
+    marginBottom: 20,
   },
   trainingButton: {
     minHeight: 48,

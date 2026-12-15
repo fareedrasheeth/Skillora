@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   compareSkills,
+  createVacancyApplicationPreview,
   getProfileSkillIds,
   getMatchingTrainingResources,
   sampleTrainingResources,
@@ -124,4 +125,37 @@ test('training recommendations return an empty list for known gaps without catal
   assert.deepEqual(getMatchingTrainingResources(sampleTrainingResources, {
     dataStatus: 'INSUFFICIENT_DATA',
   }), []);
+});
+
+test('vacancy application preview requires confirmed eligibility and a complete motivation summary', () => {
+  const vacancy = {
+    id: 'VAC-204',
+    title: 'HVAC technician',
+    mandatoryQualificationStatus: 'MEETS',
+  };
+  const profile = { fullName: 'Nimal Perera' };
+  const options = {
+    id: 'APP-1',
+    createdAt: '2026-12-15T10:00:00.000Z',
+  };
+  const result = createVacancyApplicationPreview(
+    vacancy,
+    profile,
+    { motivation: 'Six years of HVAC service experience.' },
+    options,
+  );
+  assert.equal(result.ok, true);
+  assert.equal(result.application.status, 'PREVIEW_NOT_SUBMITTED');
+  assert.equal(createVacancyApplicationPreview(
+    { ...vacancy, mandatoryQualificationStatus: 'UNKNOWN' },
+    profile,
+    { motivation: 'Six years of HVAC service experience.' },
+    options,
+  ).ok, false);
+  assert.equal(createVacancyApplicationPreview(
+    vacancy,
+    profile,
+    { motivation: 'Too short' },
+    options,
+  ).ok, false);
 });
