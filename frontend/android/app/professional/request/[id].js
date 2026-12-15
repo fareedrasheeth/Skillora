@@ -9,6 +9,7 @@ import {
   useProfessionalTheme,
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
+import { getQuoteStatus } from '../../../src/features/professional/quotes.js';
 
 export default function ServiceRequestDetailsScreen() {
   const theme = useProfessionalTheme();
@@ -17,6 +18,15 @@ export default function ServiceRequestDetailsScreen() {
   const request = typeof id === 'string'
     ? serviceRequests.find((item) => item.id === id)
     : undefined;
+  const quoteStatus = request?.quote ? getQuoteStatus(request.quote.status) : null;
+  const quoteStatusColor = quoteStatus
+    ? {
+      warning: theme.warning,
+      primary: theme.primary,
+      success: theme.success,
+      danger: theme.danger,
+    }[quoteStatus.tone]
+    : theme.primary;
 
   return (
     <Screen>
@@ -80,9 +90,14 @@ export default function ServiceRequestDetailsScreen() {
 
           {request.quote ? (
             <Surface style={[styles.quoteStatus, { backgroundColor: theme.surfaceMuted }]}>
-              <Text style={[styles.quoteStatusTitle, { color: theme.primary }]}>Preview quote prepared</Text>
+              <Text style={[styles.quoteStatusTitle, { color: quoteStatusColor }]}>
+                {quoteStatus.label}
+              </Text>
               <Text style={[styles.body, { color: theme.text }]}>
                 Total: {request.quote.formattedTotal}
+              </Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>
+                {quoteStatus.description}
               </Text>
             </Surface>
           ) : null}

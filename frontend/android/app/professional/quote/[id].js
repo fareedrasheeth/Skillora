@@ -14,6 +14,8 @@ import { useProfessionalProfile } from '../../../src/features/professional/Profe
 import {
   calculateQuoteTotal,
   formatLkr,
+  getQuoteStatus,
+  parseQuoteAmount,
   validateQuote,
 } from '../../../src/features/professional/quotes.js';
 
@@ -57,6 +59,15 @@ export default function ItemisedQuoteScreen() {
   }
 
   const total = calculateQuoteTotal(quote.items);
+  const quoteStatus = request.quote ? getQuoteStatus(request.quote.status) : null;
+  const quoteStatusColor = quoteStatus
+    ? {
+      warning: theme.warning,
+      primary: theme.primary,
+      success: theme.success,
+      danger: theme.danger,
+    }[quoteStatus.tone]
+    : theme.primary;
 
   function updateItem(idValue, field, value) {
     setQuote((current) => ({
@@ -212,16 +223,25 @@ export default function ItemisedQuoteScreen() {
       ) : (
         <>
           <Surface style={[styles.savedNotice, { backgroundColor: theme.surfaceMuted }]}>
-            <Text style={[styles.savedTitle, { color: theme.warning }]}>Preview quote prepared</Text>
+            <Text style={[styles.savedTitle, { color: quoteStatusColor }]}>
+              {quoteStatus.label}
+            </Text>
             <Text style={[styles.detail, { color: theme.text }]}>
-              It is saved in this app session only. The customer has not received it.
+              {quoteStatus.description}
+            </Text>
+            <Text style={[styles.detail, { color: theme.textMuted }]}>
+              Next: {quoteStatus.nextAction}
             </Text>
           </Surface>
           <View style={styles.savedItems}>
             {request.quote.items.map((item) => (
               <View key={item.id} style={[styles.savedRow, { borderBottomColor: theme.border }]}>
                 <Text style={[styles.savedDescription, { color: theme.text }]}>{item.description}</Text>
-                <Text style={[styles.savedAmount, { color: theme.text }]}>{formatLkr(Number(item.amount.replace(/,/g, '')))}</Text>
+                <Text style={[styles.savedAmount, { color: theme.text }]}>
+                  {parseQuoteAmount(item.amount) === null
+                    ? 'Amount unavailable'
+                    : formatLkr(parseQuoteAmount(item.amount))}
+                </Text>
               </View>
             ))}
             <View style={styles.savedRow}>
@@ -234,7 +254,13 @@ export default function ItemisedQuoteScreen() {
               Warranty: {request.quote.warranty}
             </Text>
           </View>
-          <ActionButton onPress={() => setEditing(true)} secondary>Edit preview quote</ActionButton>
+          {request.quote.status === 'accepted' ? null : (
+            <ActionButton onPress={() => setEditing(true)} secondary>
+              {['sent', 'declined', 'revised'].includes(request.quote.status)
+                ? 'Prepare a revised quote preview'
+                : 'Edit preview quote'}
+            </ActionButton>
+          )}
         </>
       )}
     </Screen>

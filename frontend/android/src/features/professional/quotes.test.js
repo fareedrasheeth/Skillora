@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateQuoteTotal,
   formatLkr,
+  getQuoteStatus,
   parseQuoteAmount,
   validateQuote,
 } from './quotes.js';
@@ -22,6 +23,7 @@ test('calculates safe itemised totals and formats LKR', () => {
   ]), 4500);
   assert.equal(formatLkr(4500), 'LKR 4,500');
   assert.equal(calculateQuoteTotal([{ amount: 'bad' }]), null);
+  assert.equal(calculateQuoteTotal([]), null);
 });
 
 test('requires a description, positive whole amount, and warranty term for every quote', () => {
@@ -39,4 +41,20 @@ test('requires a description, positive whole amount, and warranty term for every
     items: [{ description: 'Labour', amount: '3,000' }],
     warranty: '30 days',
   }), {});
+  assert.deepEqual(validateQuote({ items: [], warranty: 'No warranty offered' }), {
+    form: 'Add at least one quote item.',
+  });
+  assert.deepEqual(validateQuote({ items: undefined, warranty: '' }), {
+    form: 'Add at least one quote item.',
+    warranty: 'Enter a warranty term or state that no warranty is offered.',
+  });
+});
+
+test('quote statuses explain outcomes and the next available action', () => {
+  assert.match(getQuoteStatus('preview_prepared').description, /customer has not received/i);
+  assert.equal(getQuoteStatus('sent').label, 'Sent to customer');
+  assert.equal(getQuoteStatus('accepted').tone, 'success');
+  assert.match(getQuoteStatus('declined').nextAction, /prepare a revision/i);
+  assert.equal(getQuoteStatus('revised').label, 'Revised quote sent');
+  assert.equal(getQuoteStatus('unknown').label, 'Status unavailable');
 });
