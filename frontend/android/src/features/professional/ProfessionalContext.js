@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState } from 'react';
+import { initialServiceRequests } from './serviceRequests.js';
 
 const initialProfile = {
   fullName: 'Nimal Perera',
@@ -30,9 +31,17 @@ const ProfessionalContext = createContext(null);
 export function ProfessionalProvider({ children }) {
   const [profile, setProfile] = useState(initialProfile);
   const [verification, setVerification] = useState(initialProfile.verification);
+  const [serviceRequests, setServiceRequests] = useState(initialServiceRequests);
   const value = useMemo(
-    () => ({ profile, setProfile, verification, setVerification }),
-    [profile, verification],
+    () => ({
+      profile,
+      setProfile,
+      verification,
+      setVerification,
+      serviceRequests,
+      setServiceRequests,
+    }),
+    [profile, verification, serviceRequests],
   );
 
   return (
