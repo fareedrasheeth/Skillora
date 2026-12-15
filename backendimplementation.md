@@ -1,0 +1,192 @@
+# Skillora Backend Implementation Inventory
+
+## Status and scope
+
+This document consolidates backend work described by the `sundhoos` branch's requirements, architecture, API contracts, data model, and acceptance scenarios. It covers shared backend responsibilities across the project, not only Sundhoos's professional module.
+
+**Current repository evidence:** this branch contains no tracked backend source, build manifest, database migration, or backend test. The backend items below are the documented implementation scope; they are not completed code. The architecture document describes a scaffold health check, but no backend source is present in this checkout to confirm or run it.
+
+## Planned backend architecture
+
+- **Runtime:** Java 21 and Spring Boot in one modular API server.
+- **Database:** PostgreSQL, with schema changes managed by Flyway versioned SQL migrations.
+- **API:** JSON REST endpoints under `/api/v1`.
+- **Authentication and authorization:** JWT identity plus role, capability, company-membership, and record-level access checks.
+- **Realtime and delivery:** shared authorized messaging, notifications, and durable delivery events.
+- **Files:** protected file metadata and downloads, authorized against the owning business record.
+- **Module boundaries:** customer service, professional management, company/workforce, support, recommendations, administration, and shared platform services in one backend.
+
+The [system architecture](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md), [API conventions](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), and [database model](Docs/architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) describe the design. Some architectural choices remain proposals and require team/supervisor approval.
+
+## Backend work by domain
+
+### Platform foundation and identity
+
+- [ ] Create the Spring Boot service, module/package structure, configuration, health endpoint, and error handling.
+- [ ] Configure PostgreSQL connectivity and Flyway migrations; provide repeatable local development setup.
+- [ ] Implement account registration for eligible public roles, email verification, password hashing, sign-in, recovery, and profile management from the approved baseline.
+- [ ] Implement JWT authentication and resolve the acting account for every protected request.
+- [ ] Enforce role and capability grants, including Administrator-controlled creation and provisioning of Customer Support Officer permissions.
+- [ ] Validate company membership and acting-company context from server-side records; never trust a company ID supplied by the client without checking membership.
+- [ ] Return a consistent error response with code, message, field errors, and request ID.
+- [ ] Seed role names only where specified; do not create default login accounts.
+
+### Customer service
+
+- [ ] Manage customer profiles and service-category discovery.
+- [ ] Search professionals using category, area, verification, rating, and optional confirmed availability.
+- [ ] Create service requests with the required details, urgency, attachments, and lifecycle.
+- [ ] Accept and persist itemised quotations; support comparison and selection.
+- [ ] Manage booking creation, availability rechecks, duplicate reservation prevention, cancellation, rescheduling, repeat service, and project workflows retained in the approved baseline.
+- [ ] Track job status, work evidence, customer/provider communications, reviews, and notifications.
+- [ ] Process direct warranty and after-service requests through the administrative case workflow.
+- [ ] Maintain the loyalty ledger, earning/redemption rules, and authorized wallet reads/writes.
+
+### Professional management (Sundhoos)
+
+- [ ] Create professional profiles, service categories, canonical skills, and portfolio records.
+- [ ] Support certificate/document uploads and professional verification submissions/status; keep approval authority with Administration.
+- [ ] Create and update itemised quotations for eligible customer requests.
+- [ ] Store availability and schedule data; support bookings and work-order lifecycle while preventing conflicting reservations.
+- [ ] Record job progress, completion evidence, and completed-job history.
+- [ ] Supply ratings/review summaries and earnings data to authorized professional views.
+- [ ] Provide the authenticated professional profile and canonical skills to optional career APIs.
+- [ ] Integrate vacancy matches, skill-gap results, and training resources while allowing ordinary vacancy browsing when recommendations are disabled or unavailable.
+- [ ] Provide support-ticket entry and access to the professional's own tickets through the shared support APIs.
+
+The [work distribution](Docs/workload/Work%20Distribution.md) assigns professional profile, skills, portfolio, certificate and verification submissions, quotations, availability, booking management, completed jobs, ratings, and earnings to Sundhoos. Handoffs include availability/quotations to Rasheeth's booking flow, verification to Zaara's governance workflow, and career/support integrations with Humaidh.
+
+### Company and workforce
+
+- [ ] Manage company accounts, profiles, and verification submissions/status.
+- [ ] Restrict vacancy publication to active, verified companies.
+- [ ] Manage vacancies, required/preferred skills, applications, and application status.
+- [ ] Manage company employees, teams, worker assignments, workforce calendars, and schedules.
+- [ ] Enforce company ownership and membership for vacancy, workforce, and candidate reads/writes.
+- [ ] Provide company analytics and candidate-match integration, without making hiring decisions on the company's behalf.
+- [ ] Provide authorized company representatives with support-ticket context and access.
+
+### Customer Support Officer
+
+- [ ] Create and list tickets for customers, professionals, and authorized company representatives.
+- [ ] Implement queue summaries, assigned-ticket access, claim/assignment/reassignment, category and priority triage.
+- [ ] Enforce the ticket lifecycle: OPEN, ASSIGNED, IN_PROGRESS, WAITING_FOR_USER, REFERRED_TO_ADMIN, RESOLVED, CLOSED, and REOPENED.
+- [ ] Persist ticket status/assignment/category/priority history, actor, reason, timestamp, and version.
+- [ ] Implement ticket conversations, durable messages, attachments, read markers, reconnect history, and authorized realtime delivery.
+- [ ] Implement case referrals with minimum necessary context, selected evidence, checked case links, and safe status projections. Keep case decisions with Administration.
+- [ ] Manage Help Centre categories and article revisions, including draft, publish, archive, public search, and article feedback.
+- [ ] Manage categorized response templates and preserve the edited reply as the sent message.
+- [ ] Track first-response, queue-wait, resolution, pause, reopen-cycle, and overdue metrics from ordered status events.
+- [ ] Send deduplicated notifications for creation, assignment, replies, state changes, referrals, resolution, feedback requests, and deadlines.
+- [ ] Provide scoped support dashboard/analytics for volume, status, priority, category, response/resolution, overdue work, referrals, and satisfaction.
+- [ ] Restrict support officers to general guidance and referrals; deny administrative verification, dispute, warranty, rework, account, role, fraud, and trust decisions.
+
+### Administration, trust, and governance
+
+- [ ] Manage accounts, role grants, support permissions, and audited access.
+- [ ] Review professional, company, and certificate verification submissions.
+- [ ] Own administrative dispute, warranty, rework, fraud, suspicious-activity, trust, and suspension/appeal decisions.
+- [ ] Validate support referrals and provide officers/requesters with only authorized status summaries.
+- [ ] Manage service categories, loyalty rules, administrative data, and platform analytics.
+- [ ] Record audit events for role changes, verification decisions, case decisions, referrals, and exceptional ticket oversight.
+
+## Shared backend contracts and data behavior
+
+### API conventions
+
+- [ ] Use UUID identifiers and UTC ISO-8601 timestamps; paginate list responses with stable ordering.
+- [ ] Authenticate protected routes with the approved JWT bearer scheme.
+- [ ] Apply authorization to REST, realtime subscriptions, message history, and every file download.
+- [ ] Return 404 for records outside the viewer's permitted scope where existence should not be disclosed; use 403 for a known role/capability denial.
+- [ ] Use common HTTP semantics for invalid input, unauthenticated/unauthorized access, hidden records, conflicts, and unexpected failures.
+- [ ] Require `expectedVersion` on concurrency-sensitive support mutations and return conflict responses for stale updates.
+- [ ] Use actor- and operation-scoped idempotency for retry-sensitive creates and messages.
+- [ ] Keep list/detail DTOs role-projected; never return private administrative case notes in support or requester responses.
+- [ ] Translate reviewed contracts into OpenAPI before implementation.
+
+### Persistence, consistency, and audit
+
+- [ ] Use migrations and database constraints for foreign keys, uniqueness, valid enums/ranges, and one active record where required.
+- [ ] Keep ticket state, event history, message/read state, and durable notification events transactionally consistent.
+- [ ] Use optimistic versioning or conditional writes for claims and state changes; concurrent claims must have one winner.
+- [ ] Keep service conversations and support conversations separate by purpose and authorization policy.
+- [ ] Enforce file purpose and parent-record access for uploads, attachments, and downloads.
+- [ ] Keep referral lifecycle separate from the administrative case lifecycle; use validated case references and preserve auditable handoffs.
+- [ ] Audit actor, action, target, time, reason where required, and request ID.
+- [ ] Deduplicate notifications by source event, recipient, and channel; delivery retries must not create duplicates.
+- [ ] Confirm retention, deletion/reference behavior, case-link schema, approved SLA targets, and catalogue permissions before migrations.
+
+### Recommendation services
+
+- [ ] Implement feature 6 provider recommendations: up to ten active, verified professionals filtered by category/area and optional confirmed availability; deterministic rated/unrated ordering and empty results.
+- [ ] Implement feature 7 vacancy/candidate matching with published/open vacancy, verified company, mandatory eligibility, and candidate visibility rules.
+- [ ] Implement feature 10 skill-gap analysis using canonical skill IDs and separate required/preferred matched and missing sets.
+- [ ] Return an explicit insufficient-data state rather than inventing gaps or match confidence.
+- [ ] Implement feature 11 training recommendations from active, reviewed catalogue entries mapped to canonical skills; include reviewed URL, provider, language, cost, date, and covered skills.
+- [ ] Use deterministic ordering and explain match reasons; exclude ineligible records before ranking.
+- [ ] Make recommendation features independently disableable and return an explicit unavailable state; core service, career, and workforce workflows must continue.
+- [ ] Add and govern the training-resource catalogue, including active state, review date, and skill mappings.
+
+The recommendation implementation plan proposes deterministic Spring Boot/PostgreSQL rules instead of the earlier separate Python AI service. This change, candidate visibility rules, and the final eligibility policy remain subject to approval.
+
+## Data entities described by the design
+
+The proposed schema reuses shared `account`, `account_role`, company authorization, conversations, participants, messages, file assets, notifications, and administrative cases. It uses professional profiles/skills, vacancies/vacancy skills, canonical skills, and aliases for recommendations.
+
+Support-specific proposed entities include:
+
+- `ticket_category`, `support_ticket`, and ordered `support_ticket_event`.
+- Ticket-linked conversation/message membership, read markers, typed attachment links.
+- `ticket_referral` with checked administrative-case linkage and safe status.
+- `support_feedback`, article categories, knowledge articles/revisions/feedback, and response templates.
+- `training_resource` and `training_resource_skill`.
+
+The design proposes UUID primary keys, UTC timestamps, foreign keys, version checks, unique constraints, and indexes for queue/creator/status queries. These are logical proposals; exact migration design must follow the approved baseline and database engine.
+
+## Backend verification work
+
+- [ ] Unit-test domain rules, DTO validation, state transitions, and deterministic recommendation ranking.
+- [ ] Run Spring integration tests for HTTP status/error contracts, authorization, and transaction boundaries.
+- [ ] Run PostgreSQL-backed tests for migrations, constraints, concurrent claims, state updates, referral uniqueness, and report queries.
+- [ ] Test negative access for other users, unassigned officers, revoked company membership, former assignees, attachments, realtime subscriptions, and administrative boundaries.
+- [ ] Test retry/idempotency behavior, notification deduplication, and delivery after commit.
+- [ ] Test SLA calculation using fixed UTC fixtures, paused intervals, priority changes, referrals, and reopened cycles.
+- [ ] Test recommendation eligibility, deterministic ties, missing data, empty results, inactive records, and graceful unavailability.
+- [ ] Complete the 27 proposed scenarios in [Support Acceptance and Traceability](Docs/requirements/Support%20Acceptance%20and%20Traceability.md) and add baseline domain scenarios as their APIs are implemented.
+
+The acceptance scenarios are proposed test cases, not test evidence. The setup guide lists intended frontend/backend verification commands, but they cannot be executed against this checkout because the backend source and Maven wrapper are absent.
+
+## Implementation sequence
+
+1. **Resolve decisions:** approve baseline vs proposed requirements, module ownership, role/capability matrix, realtime transport, recommendation approach, candidate visibility, referral/retention policy, SLA targets, and reopen window.
+2. **Build the service foundation:** Spring Boot project, configuration, health check, migrations, error contract, and PostgreSQL test setup.
+3. **Implement identity and shared services:** accounts, JWT, RBAC, company authorization, file service, notifications, and shared conversation primitives.
+4. **Deliver vertical marketplace modules:** customer requests/bookings and professional profile/skills/verification/availability/quotations, then company hiring/workforce and administration.
+5. **Deliver support:** ticket and conversation slice first, then referrals, Help Centre, templates, notifications, deadlines, feedback, and analytics.
+6. **Integrate recommendations:** implement the four optional routes/catalogue and connect authorized client workflows.
+7. **Verify and release:** migrations, PostgreSQL integration, access-denial tests, concurrency/retry tests, cross-module acceptance flows, and deployment documentation.
+
+## Current progress
+
+| Backend area | Specification evidence | Runnable implementation in this branch |
+| --- | --- | --- |
+| Platform/API foundation | Architecture, setup, and API contract | None found |
+| Customer/professional/company domains | Baseline requirements, ownership, and handoffs | None found |
+| Support and referrals | CS-01 through CS-12, API/data model, and acceptance scenarios | None found |
+| Recommendations | REC-06/07/10/11/12 and implementation plan | None found |
+| Administration/governance | Role boundaries, requirements, and handoffs | None found |
+| Database and tests | Logical schema and proposed acceptance coverage | None found |
+
+No backend completion percentage is claimed: the branch provides no executable backend artifacts or project-wide completion measure. Treat every checklist item as open until code exists and verification evidence is recorded.
+
+## Backend references
+
+- [System architecture](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md)
+- [API conventions and DTOs](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md)
+- [Database models and entities](Docs/architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md)
+- [Software requirements](Docs/requirements/Software%20Requirements.md)
+- [Interim Report amendments and open decisions](Docs/requirements/Interim%20Report%20Amendments.md)
+- [Work distribution and handoffs](Docs/workload/Work%20Distribution.md)
+- [Recommendation implementation plan](Docs/design/Recommendation%20Implementation%20Plan.md)
+- [Support acceptance and traceability](Docs/requirements/Support%20Acceptance%20and%20Traceability.md)
+- [Local setup and delivery sequence](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md)

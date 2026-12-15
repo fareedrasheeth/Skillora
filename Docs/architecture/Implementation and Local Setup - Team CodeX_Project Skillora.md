@@ -1,6 +1,6 @@
 # Skillora implementation and local setup
 
-The scaffold has a Web app, an Android app, shared JavaScript and one Spring Boot API. Both apps have development previews for their roles and a live API connection check. Selecting a preview grants no permissions. Authentication and business workflows are future work.
+The current working tree has Web and Android frontend workspace shells with shared JavaScript, development role previews, and a live API connection check. Selecting a preview grants no permissions. Authentication and business workflows are future work. The Spring Boot backend described here is not present in this checkout, so the API health check remains disconnected until a backend is added and started.
 
 ## Project map
 
@@ -9,12 +9,12 @@ The scaffold has a Web app, an Android app, shared JavaScript and one Spring Boo
 | [frontend/web](../../frontend/web) | React with JSX and Vite for Support Officer, Administrator and Company |
 | [frontend/android](../../frontend/android) | React Native with JSX and Expo for Customer, Professional and Company |
 | [frontend/shared](../../frontend/shared) | Platform-independent API code, connection hook, theme tokens and tests |
-| [backend](../../backend) | Spring Boot, Maven wrapper, PostgreSQL and Flyway |
+| `backend` (planned) | Spring Boot, Maven wrapper, PostgreSQL and Flyway; not present in this checkout |
 | [Design references](../design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/README.md) | Figma links, PNG exports, role journeys and handoff notes |
 
 Add screens under each client's `src/features` folder and reusable platform controls under `src/components`. Put shared JavaScript in `frontend/shared/src` and expose new entry points in its package manifest. Keep DOM and React Native components in their own apps.
 
-Backend packages under `backend/src/main/java/lk/skillora` follow the [work distribution](../workload/Work%20Distribution.md). Customer, professional, company, support, recommendations and administration are independent areas of the same server. Group controllers, DTOs, services and repositories by feature as functionality is added. Platform contains the health check. Add versioned SQL migrations under `backend/src/main/resources/db/migration`. The first migration seeds five role names without creating login accounts.
+When the backend is added, packages under `backend/src/main/java/lk/skillora` should follow the [work distribution](../workload/Work%20Distribution.md). Customer, professional, company, support, recommendations and administration are independent areas of the same server. Group controllers, DTOs, services and repositories by feature as functionality is added. Platform should contain the health check. Add versioned SQL migrations under `backend/src/main/resources/db/migration`. The first migration seeds five role names without creating login accounts.
 
 ## Prerequisites
 

@@ -1,0 +1,19 @@
+{
+  "name": "@skillora/shared",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./api": "./src/api.js",
+    "./theme": "./src/theme.js",
+    "./react": "./src/useApiConnection.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "peerDependencies": {
+    "react": ">=19.0.0"
+  }
+}

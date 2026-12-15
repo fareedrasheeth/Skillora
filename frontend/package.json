@@ -1,0 +1,23 @@
+{
+  "name": "skillora-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "web",
+    "android",
+    "shared"
+  ],
+  "scripts": {
+    "web": "npm run dev --workspace @skillora/web",
+    "android": "npm run start --workspace @skillora/android",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "oxlint web shared android",
+    "build:web": "npm run build --workspace @skillora/web",
+    "bundle:android": "npm run bundle --workspace @skillora/android"
+  },
+  "devDependencies": {
+    "oxlint": "^1.97.0",
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}

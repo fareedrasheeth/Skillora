@@ -1,0 +1,146 @@
+# Sundhoos Frontend Implementation Tasks
+
+## Scope
+
+This task list covers only Sundhoos's **Professional Management** frontend work on the `sundhoos` branch. It includes the shared Android/client foundation needed for the professional portal and its named team handoffs. It does not list other owners' role workflows or general Web workspace work.
+
+The professional client is Android (React Native with JSX and Expo); platform-independent client utilities belong in the shared JavaScript package. A task marked complete below refers only to the existing workspace foundation. The Sundhoos contribution tracker remains **0/8 complete** because none of its professional business deliverables is implemented.
+
+The current worktree has Android and shared workspace shells, a professional role preview, shared API/theme utilities, an API health check, and baseline test/build commands. These are foundation work, not completed professional features.
+
+## Sundhoos deliverables
+
+The eight tracker items are:
+
+1. Professional registration, profile, dashboard, and service-category browsing.
+2. Skills and portfolio management.
+3. Certificate uploads and verification submission/status.
+4. Itemised quotations for service requests.
+5. Availability, calendar, booking management, and scheduling.
+6. Completed-job history, ratings, and earnings.
+7. Vacancy matches, skill gaps, and training recommendations.
+8. Professional support entry point and end-to-end journey verification.
+
+**Handoffs:** provide availability and quotation data to Rasheeth's booking flow; provide recorded skills and integrate career results/support workflow with Humaidh; coordinate verification submission/status with Zaara's administration workflow. These are integration tasks for the professional portal, not implementation of those other owners' systems.
+
+## Small task breakdown
+
+Tasks are ordered by dependency. After the shared tasks, professional feature areas can be developed in parallel where their API and design dependencies are ready. Each task includes its relevant loading, empty, error, and success states. Mark it complete only when implementation and applicable verification evidence exist.
+
+### A. Existing Android and shared foundation
+
+- [x] **FE-001 — Set up the frontend workspace.** Keep Android and shared JavaScript packages runnable with workspace scripts.
+- [x] **FE-002 — Add the Android app shell.** Provide the Expo Router entry point and professional role-preview route.
+- [x] **FE-003 — Add shared API and theme utilities.** Provide the shared API client, starter Work theme tokens, and connection hook.
+- [x] **FE-004 — Add API availability feedback.** Show health-check status and a retry path in the development preview.
+- [x] **FE-005 — Add baseline shared tests and Android build commands.** Verify shared utilities and export the Android app.
+
+### B. Shared tasks required by the professional portal
+
+- [ ] **FE-006 — Define professional routes.** Map each professional screen to a route and identify the post-sign-in landing route.
+- [ ] **FE-007 — Build professional Android navigation.** Add the role's primary navigation and route transitions.
+- [ ] **FE-008 — Add route fallback states.** Handle loading, invalid routes, and recoverable navigation errors.
+- [ ] **FE-009 — Add protected-route presentation.** Show appropriate sign-in, expired-session, and revoked-access states; keep authorization on the server.
+- [ ] **FE-010 — Complete the Work theme.** Apply light/dark theme tokens to professional screens and verify readable contrast.
+- [ ] **FE-011 — Build shared form controls.** Provide labeled inputs, buttons, validation messages, and submission/loading behavior.
+- [ ] **FE-012 — Build shared content and feedback controls.** Provide status labels, cards, lists, and consistent empty/error/success states.
+- [ ] **FE-013 — Add Android sheets and dialogs.** Implement platform-appropriate overlays with clear dismissal and action feedback.
+- [ ] **FE-014 — Check Android responsive layouts.** Verify professional screens at the documented mobile/tablet dimensions and text zoom.
+- [ ] **FE-015 — Check Android accessibility.** Verify readable labels, control state, focus/interaction behavior, and status announcements.
+- [ ] **FE-016 — Complete shared API interaction patterns.** Support configured API URLs, authentication, uploads, pagination, and consistent API errors.
+- [ ] **FE-017 — Handle form/API errors safely.** Show server field errors and preserve valid user input where possible.
+
+### C. Professional account and profile
+
+- [ ] **FE-018 — Build professional registration.** Collect registration details and show validation and submission outcomes.
+- [ ] **FE-019 — Build sign-in and recovery.** Support sign-in, password recovery, and expired/invalid credential states.
+- [ ] **FE-020 — Build profile setup and editing.** View and update professional details with save, cancel, and error states.
+- [ ] **FE-021 — Build the Today dashboard.** Show professional summary and relevant next actions.
+- [ ] **FE-022 — Add service-category browsing.** Let professionals view and manage categories relevant to their work.
+
+### D. Skills, portfolio, and verification
+
+- [ ] **FE-023 — Manage skills.** Add, edit, and remove recorded skills and show save outcomes.
+- [ ] **FE-024 — Manage portfolio entries.** Create and edit portfolio items with supporting work evidence.
+- [ ] **FE-025 — Upload certificates and documents.** Select and submit verification files with progress, validation, and retry states.
+- [ ] **FE-026 — Show verification status.** Display pending, correction-requested, approved, and rejected outcomes with next steps.
+
+### E. Service requests, quotations, and work
+
+- [ ] **FE-027 — Browse incoming service requests.** Show request summaries and relevant status/empty/error states.
+- [ ] **FE-028 — View request details.** Present customer-provided details and permitted attachments.
+- [ ] **FE-029 — Create itemised quotations.** Enter quote items, review totals, validate, and submit.
+- [ ] **FE-030 — Show quotation outcomes.** Display sent, accepted, declined, or revised status and the next available action.
+- [ ] **FE-031 — View work orders.** List and open assigned work with clear booking and job details.
+- [ ] **FE-032 — Open customer communication.** Provide the authorized conversation entry for a work order.
+- [ ] **FE-033 — Submit completed work and evidence.** Attach completion evidence and show submission/review status and correction requests.
+
+### F. Availability, calendar, and work history
+
+- [ ] **FE-034 — Set professional availability.** View and update available working times.
+- [ ] **FE-035 — Build the professional calendar.** Display scheduled work and availability in a usable calendar view.
+- [ ] **FE-036 — Manage booking actions.** Confirm or decline eligible actions and show the result.
+- [ ] **FE-037 — Recover from scheduling conflicts.** Explain unavailable slots and offer a way to refresh or select another time.
+- [ ] **FE-038 — Show completed-job history.** List completed work with useful status and detail views.
+- [ ] **FE-039 — Show ratings and earnings.** Display job ratings and earnings summaries with loading/empty/error states.
+
+### G. Career and recommendations
+
+- [ ] **FE-040 — Browse vacancies.** List opportunities and show vacancy details and eligibility.
+- [ ] **FE-041 — Apply to eligible vacancies.** Submit an application and display its resulting status.
+- [ ] **FE-042 — Show vacancy matches and explanations.** Present recommendation results and why roles match.
+- [ ] **FE-043 — Show skill gaps and training resources.** Compare required/preferred skills with the profile and link relevant training.
+- [ ] **FE-044 — Keep vacancy browsing available without recommendations.** Handle missing profile data, empty results, and unavailable recommendation services without blocking ordinary browsing.
+
+### H. Notifications and support
+
+- [ ] **FE-045 — Build professional notifications.** List and open notifications with safe navigation to relevant professional screens.
+- [ ] **FE-046 — Add the professional support entry point.** Link to Help Centre and create a support ticket.
+- [ ] **FE-047 — Build the ticket conversation and feedback path.** Show the professional's ticket thread and allow support feedback.
+- [ ] **FE-048 — Hand off booking issues to support.** Include only authorized booking context and show the ticket/case status safely.
+
+### I. Handoffs, end-to-end verification, and release
+
+- [ ] **FE-049 — Confirm professional API contracts.** Agree request/response shapes with backend owners before live integration.
+- [ ] **FE-050 — Integrate quotations and availability with booking.** Verify that slot changes/conflicts and quote updates are reflected in the professional UI and booking handoff.
+- [ ] **FE-051 — Integrate certificate verification status.** Connect submission and review outcomes with Zaara's administration workflow.
+- [ ] **FE-052 — Integrate career recommendations.** Send recorded skills and display Humaidh's vacancy, skill-gap, and training results.
+- [ ] **FE-053 — Integrate the professional support workflow.** Connect the portal's support entry with Humaidh's workflow while preserving role scope.
+- [ ] **FE-054 — Walk through the professional journey.** Verify registration/profile through verification, request/quotation, booking/work, career, and support handoffs.
+- [ ] **FE-055 — Complete release checks and tracker evidence.** Run shared tests, lint, Android export, and applicable acceptance scenarios; update a tracker item only when its deliverable is verified.
+
+## Sundhoos acceptance checklist
+
+- [ ] A professional can register/sign in, complete a profile, reach the dashboard, and browse service categories.
+- [ ] A professional can manage skills and portfolio evidence.
+- [ ] A professional can submit certificates and understand verification outcomes and requested corrections.
+- [ ] A professional can inspect a service request, submit an itemised quotation, and see its status.
+- [ ] Availability and calendar actions handle booking changes and unavailable-slot conflicts.
+- [ ] Completed work, ratings, and earnings are visible in appropriate states.
+- [ ] Vacancy matches explain results; missing or unavailable recommendation data does not block ordinary vacancy browsing.
+- [ ] The professional can access support, follow a ticket, and hand off a booking issue without seeing unauthorized case details.
+- [ ] Android navigation, forms, overlays, responsive layouts, and accessibility behavior are verified.
+- [ ] Shared tests, Android build/export, and end-to-end professional acceptance checks pass.
+
+## Current progress
+
+| Sundhoos area | Design evidence | Runnable frontend evidence |
+| --- | --- | --- |
+| Professional Android | Profile, skills, verification, schedule, career, training, and support designs | Role preview and navigation placeholder; professional workflows remain open |
+| Shared foundation | Work theme, components, interaction, responsive, and recovery-state references | Workspace shell, shared API/theme utilities, connection hook, and unit tests |
+
+The Sundhoos tracker remains **0/8 complete**. The role preview and shared foundation do not complete any of the eight professional business deliverables.
+
+## Sundhoos references
+
+- [Sundhoos contribution tracker](README.md)
+- [Professional Android design index](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/05-android-field/README.md)
+- [Component library](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/03-library/README.md)
+- [Interaction patterns](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/07-interactions/README.md)
+- [Responsive layouts](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/08-responsive/README.md)
+- [States and recovery](Docs/design/reference/UI%20Design%20-%20Team%20CodeX_Project%20Skillora/09-states/README.md)
+- [Software requirements](Docs/requirements/Software%20Requirements.md)
+- [Work distribution and handoffs](Docs/workload/Work%20Distribution.md)
+- [Recommendation implementation plan](Docs/design/Recommendation%20Implementation%20Plan.md)
+- [API conventions](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md)
+- [Local setup and verification commands](Docs/architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md)
