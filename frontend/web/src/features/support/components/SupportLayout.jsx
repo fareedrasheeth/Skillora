@@ -20,7 +20,7 @@ const desktop = window.matchMedia('(min-width: 960px)');
 
 function SupportLayout({ children, title, searchInput, onNavigate }) {
   const [showMenu, setShowMenu] = useState(desktop.matches);
-  const searchLabel = title === 'Help centre' ? 'Search content' : 'Search tickets';
+  const searchLabel = ['Help centre', 'Templates'].includes(title) ? 'Search content' : 'Search tickets';
 
   useEffect(() => {
     function handleResize() {

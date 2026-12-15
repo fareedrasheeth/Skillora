@@ -114,20 +114,27 @@ body:has(.ticket-drawer[open]) { overflow: hidden; }
   line-height: 1.5;
 }
 
-.resolution-notice {
+.resolution-notice, .drawer-notice {
   display: flex;
   gap: 10px;
   margin: auto 0 24px;
   padding: 16px;
   border-radius: 16px;
-  background: var(--tint);
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-surface));
   color: var(--color-primary);
 }
 
-.resolution-notice small {
+.resolution-notice small, .drawer-notice small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
   color: var(--color-text-primary);
   line-height: 1.5;
 }
+
+.drawer-notice { margin-top: max(24px, 5vh); }
+.drawer-notice svg { flex-shrink: 0; }
+.ticket-drawer fieldset label { min-width: 0; }
 
 .ticket-drawer .referral-evidence {
   display: flex;

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { CircleCheck, Clock, Image, Paperclip } from 'lucide-react';
+import { InsertTemplateDrawer } from './TemplateDrawer';
 
-function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
+function Conversation({ ticket, thread, templates, onDraft, onSend, onViewReferral, onResumeReferral, onViewHistory, onUpdateResolution }) {
   const messages = useRef(null);
   const composer = useRef(null);
+  const [showTemplates, setShowTemplates] = useState(false);
   const { draft = '', replies = [], referral, resolution } = thread;
   const status = resolution?.status ?? (referral ? 'Referred' : 'In progress');
   const recipient = ticket.role === 'Company' ? ticket.name : ticket.name.split(' ')[0];
@@ -83,7 +85,7 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onResum
       <form className="reply-composer" onSubmit={sendReply} hidden={Boolean(referral || resolution)}>
         <header>
           <label htmlFor="reply">Reply to {recipient}</label>
-          <button type="button" onClick={() => insertText(`Hi ${recipient}, thanks for reaching out. I’ll check this and update you here.`)}>
+          <button type="button" aria-haspopup="dialog" onClick={() => setShowTemplates(true)}>
             Insert template
           </button>
         </header>
@@ -101,6 +103,15 @@ function Conversation({ ticket, thread, onDraft, onSend, onViewReferral, onResum
           <button type="submit" disabled={!draft.trim()}>Send reply</button>
         </div>
       </form>
+      {showTemplates && (
+        <InsertTemplateDrawer
+          templates={templates}
+          category={ticket.category}
+          recipient={recipient}
+          onInsert={insertText}
+          onClose={() => setShowTemplates(false)}
+        />
+      )}
     </>
   );
 }

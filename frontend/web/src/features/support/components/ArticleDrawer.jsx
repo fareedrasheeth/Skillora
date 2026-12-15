@@ -3,8 +3,9 @@ import { CircleCheck } from 'lucide-react';
 import TicketDrawer from './TicketDrawer';
 import { articleCategories } from '../sampleArticles';
 
-function ArticleDrawer({ article, revisions, onSave, onClose }) {
+function ArticleDrawer({ item: article, items, onSave, onClose }) {
   const dialog = useRef(null);
+  const revisions = items.filter((item) => item.id === article.id);
   const current = revisions.find((item) => item.status !== 'Draft');
   const savedDraft = revisions.find((item) => item.status === 'Draft');
   const source = savedDraft ?? article;

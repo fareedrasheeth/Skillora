@@ -1,66 +1,3 @@
-.help-centre .queue-controls {
-  margin: 32px 0 36px;
-}
-
-.help-centre .ticket-table tbody tr {
-  position: relative;
-}
-
-.help-centre .ticket-table th:first-child {
-  width: 32%;
-}
-
-.help-centre .ticket-table th:nth-child(2) {
-  width: 16%;
-}
-
-.help-centre .ticket-table th button {
-  text-align: left;
-  overflow-wrap: anywhere;
-}
-
-.help-centre .ticket-table th button::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-
-.help-centre .ticket-table th svg {
-  position: absolute;
-  right: 24px;
-  top: calc(50% - 8px);
-  color: var(--color-text-secondary);
-}
-
-.help-centre .ticket-table tbody tr:focus-within {
-  background: var(--color-hover);
-}
-
-.article-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 12px;
-  background: var(--color-hover);
-}
-
-.article-status::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.article-notice {
-  margin-top: -12px;
-  color: var(--color-text-secondary);
-  overflow-wrap: anywhere;
-}
-
 .article-actions {
   display: flex;
   gap: 12px;
@@ -116,39 +53,6 @@
   white-space: pre-wrap;
 }
 
-.article-feedback, .article-status[data-status="Published"] {
-  color: #006757;
-  background: #daf7ef;
-}
-
-.article-status[data-status="Draft"] {
-  color: #8c5300;
-  background: #fff2d7;
-}
-
-@media (prefers-color-scheme: dark) {
-  .article-feedback, .article-status[data-status="Published"] {
-    color: #83e7cc;
-    background: #123c36;
-  }
-
-  .article-status[data-status="Draft"] {
-    color: #ffd285;
-    background: #48351b;
-  }
-}
-
-@media (max-width: 1100px) {
-  .help-centre .ticket-table th svg { right: 8px; }
-}
-
 @media (max-width: 800px) {
-  .help-centre .queue-controls { margin: 24px 0; }
-  .help-centre .ticket-table th:first-child { width: auto; }
-  .help-centre .ticket-table th svg { display: none; }
-  .help-centre .ticket-table td:nth-child(3) { grid-area: 3 / 1; justify-self: start; }
-  .help-centre .ticket-table td:nth-child(3)::before { content: 'Edited by '; }
-  .help-centre .ticket-table td:nth-child(4) { grid-area: 2 / 2; justify-self: end; }
-  .help-centre .ticket-table td:nth-child(5) { grid-area: 1 / 2; justify-self: end; }
   .article-actions button { padding: 0 12px; }
 }

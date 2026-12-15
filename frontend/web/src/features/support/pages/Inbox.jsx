@@ -7,7 +7,7 @@ import { assignedTickets } from '../sampleConversations';
 import { formatTime } from '../sampleTickets';
 import './Inbox.css';
 
-function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
+function Inbox({ searchInput, ticketId, onSelect, threads, templates, onUpdate }) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All');
   const conversation = useRef(null);
@@ -142,6 +142,7 @@ function Inbox({ searchInput, ticketId, onSelect, threads, onUpdate }) {
               key={selected.id}
               ticket={selected}
               thread={thread}
+              templates={templates}
               onDraft={(draft) => onUpdate(selected.id, { ...thread, draft })}
               onSend={sendReply}
               onViewReferral={showReferral}

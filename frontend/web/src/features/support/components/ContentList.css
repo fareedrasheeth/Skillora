@@ -1,0 +1,100 @@
+.content-list .queue-controls {
+  margin: 32px 0 36px;
+}
+
+.content-list .ticket-table tbody tr {
+  position: relative;
+}
+
+.content-list .ticket-table th:first-child {
+  width: 32%;
+}
+
+.content-list .ticket-table th:nth-child(2) {
+  width: 16%;
+}
+
+.content-list .ticket-table th button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.content-list .ticket-table th button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.content-list .ticket-table th svg {
+  position: absolute;
+  right: 24px;
+  top: calc(50% - 8px);
+  color: var(--color-text-secondary);
+}
+
+.content-list .ticket-table tbody tr:focus-within {
+  background: var(--color-hover);
+}
+
+.content-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 12px;
+  background: var(--color-hover);
+}
+
+.content-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.content-notice {
+  margin-top: -12px;
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.content-list .article-feedback,
+.content-status:is([data-status="Published"], [data-status="Active"]) {
+  color: #006757;
+  background: #daf7ef;
+}
+
+.content-status:is([data-status="Draft"], [data-status="Inactive"]) {
+  color: #8c5300;
+  background: #fff2d7;
+}
+
+@media (prefers-color-scheme: dark) {
+  .content-list .article-feedback,
+  .content-status:is([data-status="Published"], [data-status="Active"]) {
+    color: #83e7cc;
+    background: #123c36;
+  }
+
+  .content-status:is([data-status="Draft"], [data-status="Inactive"]) {
+    color: #ffd285;
+    background: #48351b;
+  }
+}
+
+@media (max-width: 1100px) {
+  .content-list .ticket-table th svg { right: 8px; }
+}
+
+@media (max-width: 800px) {
+  .content-list .queue-controls { margin: 24px 0; }
+  .content-list .ticket-table th:first-child { width: auto; }
+  .content-list .ticket-table th svg { display: none; }
+  .content-list .ticket-table td:nth-child(3) { grid-area: 3 / 1; justify-self: start; }
+  .content-list .ticket-table td:nth-child(3)::before { content: 'Edited by '; }
+  .content-list .ticket-table td:nth-child(4) { grid-area: 2 / 2; justify-self: end; }
+  .content-list .ticket-table td:nth-child(5) { grid-area: 1 / 2; justify-self: end; }
+}
