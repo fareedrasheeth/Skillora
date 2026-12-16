@@ -25,6 +25,7 @@ import { CustomerThemeProvider } from "@/context/CustomerThemeContext";
 import { CustomerAuthProvider } from "@/context/CustomerAuthContext";
 import { CustomerDiscoveryProvider } from "@/context/CustomerDiscoveryContext";
 import { CustomerRequestsProvider } from "@/context/CustomerRequestsContext";
+import { CustomerBookingsProvider } from "@/context/CustomerBookingsContext";
 import { CustomerToastProvider } from "@/context/CustomerToastContext";
 import { useCustomerTheme } from "@/hooks/useCustomerTheme";
 
@@ -82,9 +83,11 @@ export default function RootLayout() {
           <CustomerAuthProvider>
             <CustomerDiscoveryProvider>
               <CustomerRequestsProvider>
-                <CustomerToastProvider>
-                  <MobileRootNavigator />
-                </CustomerToastProvider>
+                <CustomerBookingsProvider>
+                  <CustomerToastProvider>
+                    <MobileRootNavigator />
+                  </CustomerToastProvider>
+                </CustomerBookingsProvider>
               </CustomerRequestsProvider>
             </CustomerDiscoveryProvider>
           </CustomerAuthProvider>

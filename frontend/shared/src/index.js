@@ -5,5 +5,6 @@ export * from './fileUpload.js';
 export * from './customerAuth.js';
 export * from './customerDiscovery.js';
 export * from './customerRequests.js';
+export * from './customerBookings.js';
 
 
