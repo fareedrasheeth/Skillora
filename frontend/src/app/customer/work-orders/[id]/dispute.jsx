@@ -1,28 +1,40 @@
 import React from 'react';
-import { View } from 'react-native';
-import { Scale } from 'lucide-react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
-import { CustomerHeaderBar, EmptyStateCard } from '@/components/customer';
-import { useCustomerTheme } from '@/hooks/useCustomerTheme';
+import { useLocalSearchParams } from 'expo-router';
+import CaseIntakeForm from '@/features/customer/cases/CaseIntakeForm';
+import { CASE_TYPES } from '../../../../../shared/src/customerCases';
+import { FILE_UPLOAD_PURPOSES } from '../../../../../shared/src/fileUpload';
+import { useCustomerBookings } from '@/hooks/useCustomerBookings';
+import { useCustomerCases } from '@/hooks/useCustomerCases';
 
-export default function DisputeStubScreen() {
-  const router = useRouter();
+/**
+ * 14-report-an-issue — Dispute intake
+ */
+export default function ReportIssueScreen() {
   const params = useLocalSearchParams();
-  const { spacing } = useCustomerTheme();
+  const { getBookingById } = useCustomerBookings();
+  const { submitDispute } = useCustomerCases();
+
+  const workOrderId = typeof params.id === 'string' ? params.id : 'WO-904';
+  const booking = getBookingById(workOrderId);
+  const bookingId = booking?.id || 'BK-1842';
+  const categoryName = booking?.categoryName || 'AC repair';
 
   return (
-    <CustomerScreenLayout>
-      <View style={{ paddingTop: spacing.xs, gap: spacing.sectionSm }}>
-        <CustomerHeaderBar title="Report an issue" />
-        <EmptyStateCard
-          icon={Scale}
-          title={`Dispute for ${params.id || 'WO-904'}`}
-          description="Dispute reporting (14-report-an-issue) is delivered in Module 7."
-          actionLabel="Go back"
-          onAction={() => router.back()}
-        />
-      </View>
-    </CustomerScreenLayout>
+    <CaseIntakeForm
+      mode={CASE_TYPES.DISPUTE}
+      headerTitle="Report an issue"
+      bookingLabel={`${bookingId} · ${categoryName}`}
+      bookingId={bookingId}
+      workOrderId={booking?.workOrderId || workOrderId}
+      categoryName={categoryName}
+      subjectPlaceholder="Charge differs from quote"
+      detailsPlaceholder="The invoice includes unapproved parts."
+      infoTitle="What happens next"
+      infoBody="An administrator will review the evidence from both sides."
+      submitLabel="Submit dispute"
+      uploadPurpose={FILE_UPLOAD_PURPOSES.DISPUTE_EVIDENCE}
+      defaultAttachmentName="service-report.pdf"
+      onSubmitCase={submitDispute}
+    />
   );
 }

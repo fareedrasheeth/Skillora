@@ -8,5 +8,6 @@ export * from './customerRequests.js';
 export * from './customerBookings.js';
 export * from './customerTracking.js';
 export * from './customerReviews.js';
+export * from './customerCases.js';
 
 
