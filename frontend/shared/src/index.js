@@ -9,5 +9,6 @@ export * from './customerBookings.js';
 export * from './customerTracking.js';
 export * from './customerReviews.js';
 export * from './customerCases.js';
+export * from './customerLoyalty.js';
 
 
