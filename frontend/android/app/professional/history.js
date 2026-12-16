@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ActionButton,
+  ContentList,
+  EmptyState,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -78,12 +80,10 @@ export default function ProfessionalHistoryScreen() {
           </View>
         </Surface>
       ) : (
-        <Surface style={styles.emptyState}>
-          <Text style={[styles.jobTitle, { color: theme.text }]}>No December earnings yet</Text>
-          <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
-            Earnings from completed work will appear here.
-          </Text>
-        </Surface>
+        <EmptyState
+          title="No December earnings yet"
+          description="Earnings from completed work will appear here."
+        />
       )}
 
       <View style={styles.completedHeading}>
@@ -94,7 +94,7 @@ export default function ProfessionalHistoryScreen() {
           {showAllJobs ? sampleCompletedJobs.length : Math.min(2, sampleCompletedJobs.length)} of {summary.jobCount}
         </Text>
       </View>
-      <View style={styles.jobList}>
+      <ContentList style={styles.jobList}>
         {visibleJobs.map((job) => (
           <Surface key={job.id} style={styles.jobCard}>
             <View style={styles.jobSummary}>
@@ -141,14 +141,12 @@ export default function ProfessionalHistoryScreen() {
           </Surface>
         ))}
         {visibleJobs.length === 0 ? (
-          <Surface style={styles.emptyState}>
-            <Text style={[styles.jobTitle, { color: theme.text }]}>No completed jobs yet</Text>
-            <Text style={[styles.jobMeta, { color: theme.textMuted }]}>
-              Completed work will appear here after it is confirmed.
-            </Text>
-          </Surface>
+          <EmptyState
+            title="No completed jobs yet"
+            description="Completed work will appear here after it is confirmed."
+          />
         ) : null}
-      </View>
+      </ContentList>
 
       {sampleCompletedJobs.length > 2 ? (
         <Pressable
@@ -292,7 +290,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   detailsToggle: {
-    minHeight: 36,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
     paddingHorizontal: 2,
@@ -301,9 +299,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 9,
     borderTopWidth: 1,
-  },
-  emptyState: {
-    gap: 5,
   },
   toggle: {
     minHeight: 48,

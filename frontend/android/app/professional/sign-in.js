@@ -76,6 +76,11 @@ export default function ProfessionalSignInScreen() {
         <ActionButton onPress={signIn}>Sign in</ActionButton>
       </View>
       <View style={styles.links}>
+        <Link href="/professional/access" asChild>
+          <Pressable accessibilityRole="button">
+            <Text style={[styles.link, { color: theme.primary }]}>Preview sign-in and access outcomes</Text>
+          </Pressable>
+        </Link>
         <Link href="/professional/recovery" asChild>
           <Pressable accessibilityRole="button">
             <Text style={[styles.link, { color: theme.primary }]}>Forgot password?</Text>
@@ -93,7 +98,7 @@ export default function ProfessionalSignInScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -115,7 +120,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   link: {
-    minHeight: 36,
+    minHeight: 44,
     fontSize: 13,
     fontWeight: '700',
   },

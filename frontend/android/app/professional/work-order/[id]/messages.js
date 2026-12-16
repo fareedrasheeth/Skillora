@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  EmptyState,
   PreviewNotice,
+  RouteFallback,
   Screen,
   ScreenTitle,
   Surface,
@@ -21,16 +23,19 @@ export default function ProfessionalWorkOrderMessagesScreen() {
     : undefined;
   const [draft, setDraft] = useState('');
   const [message, setMessage] = useState('');
+  const [messageIsError, setMessageIsError] = useState(false);
+  const messages = Array.isArray(workOrder?.messages) ? workOrder.messages : [];
 
   function sendMessage() {
     const result = appendWorkOrderPreviewMessage(
       workOrder,
       draft,
-      `${workOrder?.id}-M${(workOrder?.messages.length || 0) + 1}-${Date.now()}`,
+      `${workOrder?.id}-M${(workOrder?.messages?.length || 0) + 1}-${Date.now()}`,
       new Date().toISOString(),
     );
     if (!result.ok) {
       setMessage(result.error);
+      setMessageIsError(true);
       return;
     }
 
@@ -38,19 +43,18 @@ export default function ProfessionalWorkOrderMessagesScreen() {
       item.id === result.workOrder.id ? result.workOrder : item
     )));
     setDraft('');
+    setMessageIsError(false);
     setMessage('Message added to this preview only; the customer was not notified.');
   }
 
   if (!workOrder) {
     return (
-      <Screen>
-        <ScreenTitle title="Conversation not found" />
-        <Surface>
-          <Text style={[styles.body, { color: theme.textMuted }]}>
-            This work-order conversation is not available in the current preview.
-          </Text>
-        </Surface>
-      </Screen>
+      <RouteFallback
+        title="Conversation not found"
+        message="This work-order conversation is not available in the current preview."
+        href="/professional/work-orders"
+        actionLabel="Back to work orders"
+      />
     );
   }
 
@@ -61,32 +65,48 @@ export default function ProfessionalWorkOrderMessagesScreen() {
           <Text style={[styles.backText, { color: theme.primary }]}>‹  Work order</Text>
         </Pressable>
       </Link>
-      <ScreenTitle title={`Message ${workOrder.customer.split(' ')[0]}`} subtitle={workOrder.title} />
+      <ScreenTitle
+        title={`Message ${workOrder.customer.split(' ')[0]}`}
+        subtitle={`${workOrder.id} · ${workOrder.title}`}
+      />
       <PreviewNotice>
-        Preview conversation only. Messages are not delivered to the customer and are not persisted.
+        This thread is scoped to this sample work order. The preview does not verify account ownership, deliver messages, or persist them; a live service must authorize access.
       </PreviewNotice>
       <View style={styles.messages}>
-        {workOrder.messages.map((item) => {
+        {messages.length ? messages.map((item) => {
           const own = item.sender === 'professional';
+          const senderLabel = own
+            ? 'You'
+            : item.sender === 'customer' ? `${workOrder.customer} · sample` : 'Other participant';
           return (
             <Surface
               key={item.id}
               style={[styles.messageCard, own && { backgroundColor: theme.surfaceMuted }]}
             >
               <Text style={[styles.sender, { color: own ? theme.primary : theme.text }]}>
-                {own ? 'You' : `${workOrder.customer} · sample`}
+                {senderLabel}
               </Text>
               <Text style={[styles.body, { color: theme.text }]}>{item.body}</Text>
             </Surface>
           );
-        })}
+        }) : (
+          <EmptyState
+            title="No messages yet"
+            description="A customer message will appear here when available."
+          />
+        )}
       </View>
       <View style={styles.compose}>
+        <Text style={[styles.inputLabel, { color: theme.text }]}>Message customer</Text>
         <TextInput
           accessibilityLabel="Message customer about work order"
           maxLength={1000}
           multiline
-          onChangeText={setDraft}
+          onChangeText={(value) => {
+            setDraft(value);
+            setMessage('');
+            setMessageIsError(false);
+          }}
           placeholder="Write an update"
           placeholderTextColor={theme.textMuted}
           textAlignVertical="top"
@@ -96,7 +116,10 @@ export default function ProfessionalWorkOrderMessagesScreen() {
         <ActionButton onPress={sendMessage}>Add preview message</ActionButton>
       </View>
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.feedback, { color: theme.primary }]}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.feedback, { color: messageIsError ? theme.danger : theme.primary }]}
+        >
           {message}
         </Text>
       ) : null}
@@ -106,7 +129,7 @@ export default function ProfessionalWorkOrderMessagesScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -132,6 +155,10 @@ const styles = StyleSheet.create({
   compose: {
     gap: 11,
     marginTop: 20,
+  },
+  inputLabel: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   input: {
     minHeight: 105,

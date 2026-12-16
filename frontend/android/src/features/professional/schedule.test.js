@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   findAvailabilityConflicts,
+  getBookingStatusLabel,
   getAvailableRescheduleTimes,
   hasScheduleConflict,
   initialAvailability,
@@ -11,6 +12,14 @@ import {
   timeToMinutes,
   validateAvailability,
 } from './schedule.js';
+
+test('booking statuses have clear labels with an unknown fallback', () => {
+  assert.equal(getBookingStatusLabel('confirmed'), 'Confirmed');
+  assert.equal(getBookingStatusLabel('requested'), 'Awaiting your response');
+  assert.equal(getBookingStatusLabel('declined'), 'Declined in preview');
+  assert.equal(getBookingStatusLabel('cancelled'), 'Cancelled in preview');
+  assert.equal(getBookingStatusLabel('unknown'), 'Status unavailable');
+});
 
 test('parses and formats valid 24-hour times', () => {
   assert.equal(timeToMinutes('09:30'), 570);

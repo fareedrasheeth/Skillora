@@ -1,20 +1,34 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
+  ContentList,
+  EmptyState,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
-import { getWorkOrderStatusLabel } from '../../src/features/professional/workOrders.js';
+import {
+  getWorkOrderBookingDetails,
+  getWorkOrderStatusLabel,
+} from '../../src/features/professional/workOrders.js';
 import { formatLkr } from '../../src/features/professional/quotes.js';
+
+const statusTones = {
+  SCHEDULED: 'neutral',
+  IN_PROGRESS: 'info',
+  AWAITING_REVIEW: 'warning',
+  CORRECTION_REQUESTED: 'danger',
+  COMPLETED: 'success',
+};
 
 export default function ProfessionalWorkOrdersScreen() {
   const theme = useProfessionalTheme();
-  const { workOrders } = useProfessionalProfile();
+  const { scheduleEvents, workOrders } = useProfessionalProfile();
 
   return (
     <Screen footer={<ProfessionalTabs active="jobs" />}>
@@ -22,44 +36,49 @@ export default function ProfessionalWorkOrdersScreen() {
       <PreviewNotice>
         Example work orders only. Messages and completion evidence stay in this preview and are not sent to customers.
       </PreviewNotice>
-      <View style={styles.list}>
-        {workOrders.map((workOrder) => (
-          <Link
-            key={workOrder.id}
-            href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }}
-            asChild
-          >
-            <Pressable accessibilityRole="button">
-              <Surface style={styles.card}>
-                <View style={styles.top}>
-                  <Text style={[styles.reference, { color: theme.primary }]}>{workOrder.id}</Text>
-                  <Text style={[styles.status, { color: theme.success }]}>
-                    {getWorkOrderStatusLabel(workOrder.status)}
-                  </Text>
-                </View>
-                <Text style={[styles.title, { color: theme.text }]}>{workOrder.title}</Text>
-                <Text style={[styles.detail, { color: theme.textMuted }]}>
-                  {workOrder.customer}  ·  {workOrder.serviceDate}  ·  {workOrder.time}
-                </Text>
-                <View style={[styles.bottom, { borderTopColor: theme.border }]}>
+      <ContentList style={styles.list}>
+        {workOrders.map((workOrder) => {
+          const booking = getWorkOrderBookingDetails(workOrder, scheduleEvents);
+          return (
+            <Link
+              key={workOrder.id}
+              href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }}
+              asChild
+            >
+              <Pressable accessibilityRole="button">
+                <Surface style={styles.card}>
+                  <View style={styles.top}>
+                    <Text style={[styles.reference, { color: theme.primary }]}>
+                      {booking.reference}
+                    </Text>
+                    <StatusBadge
+                      label={getWorkOrderStatusLabel(workOrder.status)}
+                      tone={statusTones[workOrder.status] || 'neutral'}
+                      style={styles.statusBadge}
+                    />
+                  </View>
+                  <Text style={[styles.title, { color: theme.text }]}>{booking.title}</Text>
                   <Text style={[styles.detail, { color: theme.textMuted }]}>
-                    Accepted quote · {formatLkr(workOrder.acceptedQuote.total)}
+                    {booking.customer}  ·  {booking.serviceDate}  ·  {booking.time}
                   </Text>
-                  <Text style={[styles.chevron, { color: theme.primary }]}>›</Text>
-                </View>
-              </Surface>
-            </Pressable>
-          </Link>
-        ))}
+                  <View style={[styles.bottom, { borderTopColor: theme.border }]}>
+                    <Text style={[styles.detail, { color: theme.textMuted }]}>
+                      Accepted quote · {formatLkr(workOrder.acceptedQuote.total)}
+                    </Text>
+                    <Text style={[styles.chevron, { color: theme.primary }]}>›</Text>
+                  </View>
+                </Surface>
+              </Pressable>
+            </Link>
+          );
+        })}
         {workOrders.length === 0 ? (
-          <Surface style={styles.empty}>
-            <Text style={[styles.title, { color: theme.text }]}>No active work orders</Text>
-            <Text style={[styles.detail, { color: theme.textMuted }]}>
-              Confirmed work will appear here in the live professional workspace.
-            </Text>
-          </Surface>
+          <EmptyState
+            title="No active work orders"
+            description="Confirmed work will appear here in the live professional workspace."
+          />
         ) : null}
-      </View>
+      </ContentList>
     </Screen>
   );
 }
@@ -75,16 +94,16 @@ const styles = StyleSheet.create({
   },
   top: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 8,
   },
   reference: {
     fontSize: 11,
     fontWeight: '800',
   },
-  status: {
-    fontSize: 11,
-    fontWeight: '700',
+  statusBadge: {
+    maxWidth: '70%',
   },
   title: {
     fontSize: 16,
@@ -104,8 +123,5 @@ const styles = StyleSheet.create({
   },
   chevron: {
     fontSize: 20,
-  },
-  empty: {
-    gap: 8,
   },
 });

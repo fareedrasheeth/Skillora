@@ -175,7 +175,7 @@ export default function ProfessionalVacancyDetailsScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },
@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   heroLink: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     marginTop: 4,
   },

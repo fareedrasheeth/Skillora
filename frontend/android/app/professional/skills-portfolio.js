@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   categoryOption: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 13,
     borderWidth: 1,
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   smallAction: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 8,
   },

@@ -2,6 +2,35 @@ import { initialServiceRequests } from './serviceRequests.js';
 import { sampleVacancies } from './career.js';
 import { initialWorkOrders } from './workOrders.js';
 
+const destinationBuilders = new Map([
+  ['work_order_message', (reference) => ({
+    pathname: '/professional/work-order/[id]/messages',
+    params: { id: reference },
+  })],
+  ['service_request', (reference) => ({
+    pathname: '/professional/request/[id]',
+    params: { id: reference },
+  })],
+  ['verification', () => ({ pathname: '/professional/verification' })],
+  ['vacancy', (reference) => ({
+    pathname: '/professional/vacancy/[id]',
+    params: { id: reference },
+  })],
+]);
+
+const knownReferences = new Map([
+  ['work_order_message', new Set(initialWorkOrders.map((workOrder) => workOrder.id))],
+  ['service_request', new Set(initialServiceRequests.map((request) => request.id))],
+  ['vacancy', new Set(sampleVacancies.map((vacancy) => vacancy.id))],
+]);
+
+const notificationTimeFormatter = new Intl.DateTimeFormat('en', {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
+
 export const initialProfessionalNotifications = [
   {
     id: 'notification-message-1',
@@ -41,41 +70,33 @@ export const initialProfessionalNotifications = [
   },
 ];
 
+export function formatProfessionalNotificationTime(value) {
+  if (typeof value !== 'string' || !value.trim()) {
+    return 'Time unavailable';
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? 'Time unavailable'
+    : notificationTimeFormatter.format(date);
+}
+
 export function getProfessionalNotificationDestination(notification) {
-  if (!notification || typeof notification.reference !== 'string') {
+  if (!notification || typeof notification !== 'object' || Array.isArray(notification)
+    || typeof notification.reference !== 'string') {
     return { ok: false, error: 'This notification does not have a safe destination.' };
   }
 
-  const routes = {
-    work_order_message: {
-      pathname: '/professional/work-order/[id]/messages',
-      params: { id: notification.reference },
-    },
-    service_request: {
-      pathname: '/professional/request/[id]',
-      params: { id: notification.reference },
-    },
-    verification: { pathname: '/professional/verification' },
-    vacancy: {
-      pathname: '/professional/vacancy/[id]',
-      params: { id: notification.reference },
-    },
-  };
-  const destination = routes[notification.type];
-  if (!destination) {
+  const buildDestination = destinationBuilders.get(notification.type);
+  if (!buildDestination) {
     return { ok: false, error: 'This notification destination is not supported.' };
   }
   if (notification.type !== 'verification' && !notification.reference.trim()) {
     return { ok: false, error: 'This notification is missing its required reference.' };
   }
-  const knownReferences = {
-    work_order_message: initialWorkOrders.map((workOrder) => workOrder.id),
-    service_request: initialServiceRequests.map((request) => request.id),
-    vacancy: sampleVacancies.map((vacancy) => vacancy.id),
-  }[notification.type];
-  if (knownReferences && !knownReferences.includes(notification.reference)) {
+  const allowedReferences = knownReferences.get(notification.type);
+  if (allowedReferences && !allowedReferences.has(notification.reference)) {
     return { ok: false, error: 'This notification points to an unavailable preview item.' };
   }
 
-  return { ok: true, destination };
+  return { ok: true, destination: buildDestination(notification.reference) };
 }

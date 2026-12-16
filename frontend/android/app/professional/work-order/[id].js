@@ -3,6 +3,7 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
   PreviewNotice,
+  RouteFallback,
   Screen,
   ScreenTitle,
   Surface,
@@ -10,28 +11,44 @@ import {
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import { formatLkr } from '../../../src/features/professional/quotes.js';
-import { getWorkOrderStatusLabel } from '../../../src/features/professional/workOrders.js';
+import { getBookingStatusLabel } from '../../../src/features/professional/schedule.js';
+import {
+  getCompletionReviewPresentation,
+  getWorkOrderBookingDetails,
+  getWorkOrderStatusLabel,
+} from '../../../src/features/professional/workOrders.js';
 
 export default function ProfessionalWorkOrderScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
-  const { workOrders, setWorkOrders } = useProfessionalProfile();
+  const {
+    scheduleEvents,
+    workOrders,
+    setWorkOrders,
+  } = useProfessionalProfile();
   const workOrder = typeof id === 'string'
     ? workOrders.find((item) => item.id === id)
     : undefined;
 
   if (!workOrder) {
     return (
-      <Screen>
-        <ScreenTitle title="Work order not found" />
-        <Surface>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>
-            This work order is not available in the current preview.
-          </Text>
-        </Surface>
-      </Screen>
+      <RouteFallback
+        title="Work order not found"
+        message="This work order is not available in the current preview."
+        href="/professional/work-orders"
+        actionLabel="Back to work orders"
+      />
     );
   }
+
+  const booking = getWorkOrderBookingDetails(workOrder, scheduleEvents);
+  const completionReview = getCompletionReviewPresentation(workOrder);
+  const reviewColor = {
+    danger: theme.danger,
+    success: theme.success,
+    warning: theme.warning,
+    muted: theme.textMuted,
+  }[completionReview.tone] || theme.text;
 
   function startWork() {
     setWorkOrders((current) => current.map((item) => (
@@ -55,28 +72,58 @@ export default function ProfessionalWorkOrderScreen() {
         <Text style={[styles.heroEyebrow, { color: theme.onPrimary }]}>
           {workOrder.status}
         </Text>
-        <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>{workOrder.title}</Text>
+        <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>{booking.title}</Text>
         <Text style={[styles.heroDetail, { color: theme.onPrimary }]}>
-          {workOrder.location}  ·  {workOrder.serviceDate}  ·  {workOrder.time}
+          {booking.location}  ·  {booking.serviceDate}  ·  {booking.time}
         </Text>
         <Link
           href={{ pathname: '/professional/work-order/[id]/messages', params: { id: workOrder.id } }}
           asChild
         >
           <Pressable accessibilityRole="button" style={styles.heroAction}>
-            <Text style={[styles.heroActionText, { color: theme.onPrimary }]}>Message {workOrder.customer.split(' ')[0]}  ›</Text>
+            <Text style={[styles.heroActionText, { color: theme.onPrimary }]}>
+              Message {booking.customer.split(' ')[0]}  ›
+            </Text>
           </Pressable>
         </Link>
       </Surface>
 
       <Surface style={styles.customerCard}>
         <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
-          <Text style={[styles.avatarText, { color: theme.primary }]}>{workOrder.initials}</Text>
+          <Text style={[styles.avatarText, { color: theme.primary }]}>
+            {booking.initials || workOrder.initials}
+          </Text>
         </View>
         <View style={styles.customerCopy}>
-          <Text style={[styles.sectionTitle, { color: theme.text }]}>{workOrder.customer}</Text>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>Customer  ·  {workOrder.location}</Text>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>{booking.customer}</Text>
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Customer</Text>
         </View>
+      </Surface>
+
+      <Text style={[styles.sectionHeading, { color: theme.text }]}>Booking details</Text>
+      <Surface style={styles.bookingDetails}>
+        <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Booking reference</Text>
+        <Text style={[styles.detailValue, { color: theme.text }]}>{booking.reference}</Text>
+        {booking.hasBooking ? (
+          <>
+            <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Booking status</Text>
+            <Text style={[styles.detailValue, { color: theme.text }]}>
+              {getBookingStatusLabel(booking.status)}
+            </Text>
+          </>
+        ) : null}
+        <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Service address</Text>
+        <Text style={[styles.detailValue, { color: theme.text }]}>
+          {workOrder.address || booking.location}
+        </Text>
+        {booking.hasBooking ? (
+          <ActionButton
+            href={{ pathname: '/professional/booking/[id]', params: { id: booking.reference } }}
+            secondary
+          >
+            View booking details
+          </ActionButton>
+        ) : null}
       </Surface>
 
       <Text style={[styles.sectionHeading, { color: theme.text }]}>Accepted quote</Text>
@@ -103,13 +150,33 @@ export default function ProfessionalWorkOrderScreen() {
 
       {workOrder.completionSubmission ? (
         <Surface style={[styles.submission, { backgroundColor: theme.surfaceMuted }]}>
-          <Text style={[styles.sectionTitle, { color: theme.primary }]}>Sent for customer review</Text>
+          <Text style={[styles.sectionTitle, { color: reviewColor }]}>
+            {completionReview.label}
+          </Text>
+          <Text style={[styles.detail, { color: theme.text }]}>
+            {completionReview.description}
+          </Text>
           <Text style={[styles.detail, { color: theme.text }]}>
             {workOrder.completionSubmission.summary}
           </Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
             Evidence · {workOrder.completionSubmission.evidence.name}
           </Text>
+          {completionReview.correctionRequest ? (
+            <Text style={[styles.detail, { color: theme.danger }]}>
+              Requested correction · {completionReview.correctionRequest}
+            </Text>
+          ) : null}
+          {workOrder.status === 'CORRECTION_REQUESTED' ? (
+            <ActionButton
+              href={{
+                pathname: '/professional/work-order/[id]/complete',
+                params: { id: workOrder.id },
+              }}
+            >
+              Update and resubmit
+            </ActionButton>
+          ) : null}
         </Surface>
       ) : workOrder.status === 'IN_PROGRESS' ? (
         <View style={styles.actions}>
@@ -124,7 +191,7 @@ export default function ProfessionalWorkOrderScreen() {
           <ActionButton onPress={startWork}>Start work · preview</ActionButton>
         </View>
       ) : null}
-      {workOrder.status === 'COMPLETED' ? (
+      {workOrder.status === 'COMPLETED' && !workOrder.completionSubmission ? (
         <Surface style={styles.submission}>
           <Text style={[styles.sectionTitle, { color: theme.success }]}>Work completed</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
@@ -138,7 +205,7 @@ export default function ProfessionalWorkOrderScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -165,7 +232,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   heroAction: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     marginTop: 3,
   },
@@ -178,6 +245,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     marginTop: 15,
+  },
+  bookingDetails: {
+    gap: 7,
+  },
+  detailLabel: {
+    marginTop: 6,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   avatar: {
     width: 42,

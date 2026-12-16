@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
   ActionButton,
   PreviewNotice,
@@ -12,6 +12,7 @@ import { useProfessionalProfile } from '../../src/features/professional/Professi
 
 export default function ProfessionalTodayScreen() {
   const theme = useProfessionalTheme();
+  const { fontScale } = useWindowDimensions();
   const {
     profile,
     scheduleEvents,
@@ -73,7 +74,12 @@ export default function ProfessionalTodayScreen() {
             styles.scheduleRow,
             index < todayEvents.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
           ]}>
-            <Text style={[styles.scheduleTime, { color: theme.textMuted }]}>{item.start}</Text>
+            <Text style={[
+              styles.scheduleTime,
+              { color: theme.textMuted, width: Math.ceil(44 * fontScale) },
+            ]}>
+              {item.start}
+            </Text>
             <View style={[
               styles.scheduleMarker,
               { backgroundColor: item.kind === 'blocked' ? theme.textMuted : theme.primary },
@@ -187,7 +193,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   scheduleTime: {
-    width: 44,
     fontSize: 12,
     fontWeight: '600',
   },

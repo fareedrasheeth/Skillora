@@ -46,14 +46,16 @@ export default function ProfessionalVacancyApplicationScreen() {
 
   return (
     <Screen>
-      <Link
-        href={{ pathname: '/professional/vacancy/[id]', params: { id: vacancy?.id || '' } }}
-        asChild
-      >
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Vacancy details</Text>
-        </Pressable>
-      </Link>
+      {vacancy ? (
+        <Link
+          href={{ pathname: '/professional/vacancy/[id]', params: { id: vacancy.id } }}
+          asChild
+        >
+          <Pressable accessibilityRole="button" style={styles.back}>
+            <Text style={[styles.backText, { color: theme.primary }]}>‹  Vacancy details</Text>
+          </Pressable>
+        </Link>
+      ) : null}
       {!vacancy ? (
         <>
           <ScreenTitle title="Vacancy not found" />
@@ -61,6 +63,7 @@ export default function ProfessionalVacancyApplicationScreen() {
             <Text style={[styles.body, { color: theme.textMuted }]}>
               This opportunity is not available in the sample vacancy list.
             </Text>
+            <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
           </Surface>
         </>
       ) : (
@@ -94,6 +97,7 @@ export default function ProfessionalVacancyApplicationScreen() {
               <Text style={[styles.label, { color: theme.textMuted }]}>Relevant experience</Text>
               <TextInput
                 accessibilityLabel="Relevant experience for application"
+                accessibilityHint={errors.motivation ? `Error: ${errors.motivation}` : undefined}
                 maxLength={1000}
                 multiline
                 onChangeText={(value) => {
@@ -110,16 +114,24 @@ export default function ProfessionalVacancyApplicationScreen() {
                 ]}
               />
               {errors.eligibility ? (
-                <Text style={[styles.error, { color: theme.danger }]}>{errors.eligibility}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+                  {errors.eligibility}
+                </Text>
               ) : null}
               {errors.profile ? (
-                <Text style={[styles.error, { color: theme.danger }]}>{errors.profile}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+                  {errors.profile}
+                </Text>
               ) : null}
               {errors.motivation ? (
-                <Text style={[styles.error, { color: theme.danger }]}>{errors.motivation}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+                  {errors.motivation}
+                </Text>
               ) : null}
               {errors.form ? (
-                <Text style={[styles.error, { color: theme.danger }]}>{errors.form}</Text>
+                <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+                  {errors.form}
+                </Text>
               ) : null}
               <View style={styles.submit}>
                 <ActionButton onPress={submitPreview}>Save application preview</ActionButton>
@@ -139,7 +151,7 @@ export default function ProfessionalVacancyApplicationScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

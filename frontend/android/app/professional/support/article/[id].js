@@ -91,7 +91,7 @@ export default function ProfessionalHelpArticleScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

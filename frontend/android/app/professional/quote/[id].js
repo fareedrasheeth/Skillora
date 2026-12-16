@@ -4,6 +4,7 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
   PreviewNotice,
+  RouteFallback,
   Screen,
   ScreenTitle,
   Surface,
@@ -47,14 +48,12 @@ export default function ItemisedQuoteScreen() {
 
   if (!request) {
     return (
-      <Screen>
-        <ScreenTitle title="Request not found" />
-        <Surface>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>
-            This request is not available in the current preview.
-          </Text>
-        </Surface>
-      </Screen>
+      <RouteFallback
+        title="Request not found"
+        message="This request is not available in the current preview."
+        href="/professional/jobs"
+        actionLabel="Back to requests"
+      />
     );
   }
 
@@ -269,7 +268,7 @@ export default function ItemisedQuoteScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -302,7 +301,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   removeAction: {
-    minHeight: 36,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 8,
   },

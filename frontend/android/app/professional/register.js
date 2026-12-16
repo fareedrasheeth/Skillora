@@ -130,7 +130,7 @@ export default function ProfessionalRegistrationScreen() {
 
 const styles = StyleSheet.create({
   backLink: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

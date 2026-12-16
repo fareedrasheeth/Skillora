@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
@@ -12,6 +12,7 @@ import {
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
+  scheduleMonthLabel,
   scheduleDays,
   timeToMinutes,
 } from '../../src/features/professional/schedule.js';
@@ -25,6 +26,7 @@ function formatAvailabilityDays(days) {
 
 export default function ProfessionalScheduleScreen() {
   const theme = useProfessionalTheme();
+  const { fontScale } = useWindowDimensions();
   const { availability, scheduleEvents } = useProfessionalProfile();
   const [selectedDay, setSelectedDay] = useState('wed');
   const selectedDayInfo = scheduleDays.find((day) => day.id === selectedDay);
@@ -39,7 +41,7 @@ export default function ProfessionalScheduleScreen() {
         Preview schedule only. Bookings and availability are sample session data and are not synced with customers.
       </PreviewNotice>
 
-      <Text style={[styles.month, { color: theme.text }]}>December 2026</Text>
+      <Text style={[styles.month, { color: theme.text }]}>{scheduleMonthLabel}</Text>
       <View style={styles.week}>
         {scheduleDays.map((day) => {
           const selected = day.id === selectedDay;
@@ -92,7 +94,12 @@ export default function ProfessionalScheduleScreen() {
         {dayEvents.map((event) => {
           const eventBody = (
             <Surface style={styles.eventRow}>
-              <Text style={[styles.eventTime, { color: theme.textMuted }]}>{event.start}</Text>
+              <Text style={[
+                styles.eventTime,
+                { color: theme.textMuted, width: Math.ceil(43 * fontScale) },
+              ]}>
+                {event.start}
+              </Text>
               <View style={[
                 styles.marker,
                 { backgroundColor: event.kind === 'blocked' ? theme.textMuted : theme.primary },
@@ -205,7 +212,6 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   eventTime: {
-    width: 43,
     fontSize: 12,
     fontWeight: '600',
   },

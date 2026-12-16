@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -145,14 +146,10 @@ export default function ProfessionalProfileScreen() {
         <ActionButton onPress={startEditing}>Edit profile preview</ActionButton>
       )}
 
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[
-          styles.message,
-          { color: message.startsWith('Complete') ? theme.danger : theme.success },
-        ]}>
-          {message}
-        </Text>
-      ) : null}
+      <FeedbackMessage
+        message={message}
+        tone={message.startsWith('Complete') ? 'danger' : 'success'}
+      />
 
       <View style={styles.stats}>
         <Surface style={styles.stat}>
@@ -225,11 +222,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     gap: 10,
-  },
-  message: {
-    marginTop: 13,
-    fontSize: 13,
-    lineHeight: 19,
   },
   stats: {
     flexDirection: 'row',

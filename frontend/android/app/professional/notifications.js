@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -10,16 +11,10 @@ import {
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
-import { getProfessionalNotificationDestination } from '../../src/features/professional/notifications.js';
-
-function formatTime(value) {
-  return new Intl.DateTimeFormat('en', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(new Date(value));
-}
+import {
+  formatProfessionalNotificationTime,
+  getProfessionalNotificationDestination,
+} from '../../src/features/professional/notifications.js';
 
 export default function ProfessionalNotificationsScreen() {
   const theme = useProfessionalTheme();
@@ -42,7 +37,7 @@ export default function ProfessionalNotificationsScreen() {
   }
 
   return (
-    <Screen footer={<ProfessionalTabs active="today" />}>
+    <Screen footer={<ProfessionalTabs />}>
       <View style={styles.heading}>
         <ScreenTitle title="Notifications" subtitle="Updates for your professional workspace." />
         {unreadCount ? (
@@ -64,6 +59,7 @@ export default function ProfessionalNotificationsScreen() {
           <Pressable
             key={notification.id}
             accessibilityRole="button"
+            accessibilityLabel={`${notification.read ? 'Read' : 'Unread'} notification: ${notification.title}`}
             accessibilityState={{ selected: !notification.read }}
             onPress={() => openNotification(notification)}
           >
@@ -85,7 +81,9 @@ export default function ProfessionalNotificationsScreen() {
               <View style={styles.copy}>
                 <Text style={[styles.title, { color: theme.text }]}>{notification.title}</Text>
                 <Text style={[styles.detail, { color: theme.textMuted }]}>{notification.detail}</Text>
-                <Text style={[styles.time, { color: theme.textMuted }]}>{formatTime(notification.createdAt)}</Text>
+                <Text style={[styles.time, { color: theme.textMuted }]}>
+                  {formatProfessionalNotificationTime(notification.createdAt)}
+                </Text>
               </View>
               {!notification.read ? <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} /> : null}
               <Text style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
@@ -101,11 +99,7 @@ export default function ProfessionalNotificationsScreen() {
           </Surface>
         ) : null}
       </View>
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.danger }]}>
-          {message}
-        </Text>
-      ) : null}
+      <FeedbackMessage message={message} tone="danger" />
     </Screen>
   );
 }
@@ -174,9 +168,5 @@ const styles = StyleSheet.create({
   },
   empty: {
     gap: 7,
-  },
-  message: {
-    marginTop: 14,
-    fontSize: 12,
   },
 });

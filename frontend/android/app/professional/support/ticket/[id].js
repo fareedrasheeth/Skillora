@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -282,21 +283,14 @@ export default function ProfessionalSupportTicketScreen() {
         </Surface>
       ) : null}
 
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[
-          styles.notice,
-          { color: messageIsError ? theme.danger : theme.primary },
-        ]}>
-          {message}
-        </Text>
-      ) : null}
+      <FeedbackMessage message={message} tone={messageIsError ? 'danger' : 'info'} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -388,10 +382,5 @@ const styles = StyleSheet.create({
   commentInput: {
     minHeight: 48,
     paddingTop: 0,
-  },
-  notice: {
-    marginTop: 14,
-    fontSize: 12,
-    lineHeight: 18,
   },
 });

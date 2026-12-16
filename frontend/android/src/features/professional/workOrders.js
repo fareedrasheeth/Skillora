@@ -1,4 +1,5 @@
 import { parseQuoteAmount } from './quotes.js';
+import { scheduleDays, scheduleMonthLabel } from './schedule.js';
 import { MAX_VERIFICATION_FILE_SIZE } from './verification.js';
 
 const allowedEvidenceTypes = new Set([
@@ -45,8 +46,77 @@ export function getWorkOrderStatusLabel(status) {
     SCHEDULED: 'Scheduled',
     IN_PROGRESS: 'In progress',
     AWAITING_REVIEW: 'Sent for customer review',
+    CORRECTION_REQUESTED: 'Correction requested',
     COMPLETED: 'Completed',
   }[status] || 'Status unavailable';
+}
+
+export function getCompletionReviewPresentation(workOrder) {
+  if (workOrder?.status === 'CORRECTION_REQUESTED') {
+    return {
+      label: 'Correction requested',
+      tone: 'danger',
+      description: 'Update the work details or evidence requested below, then resubmit for review.',
+      correctionRequest: typeof workOrder.completionSubmission?.correctionRequest === 'string'
+        ? workOrder.completionSubmission.correctionRequest
+        : '',
+    };
+  }
+  if (workOrder?.status === 'COMPLETED') {
+    return {
+      label: 'Customer approved completion',
+      tone: 'success',
+      description: 'The customer has confirmed the completed work.',
+      correctionRequest: '',
+    };
+  }
+  if (workOrder?.status === 'AWAITING_REVIEW') {
+    return {
+      label: 'Awaiting customer review',
+      tone: 'warning',
+      description: 'Your completion submission is waiting for customer review.',
+      correctionRequest: '',
+    };
+  }
+
+  return {
+    label: 'Not submitted',
+    tone: 'muted',
+    description: 'Submit the completed work and evidence to begin customer review.',
+    correctionRequest: '',
+  };
+}
+
+export function getWorkOrderBookingDetails(workOrder, scheduleEvents) {
+  const booking = Array.isArray(scheduleEvents)
+    ? scheduleEvents.find((event) => (
+      event.id === workOrder.id && event.kind === 'booking'
+    ))
+    : undefined;
+  const day = booking && scheduleDays.find((item) => item.id === booking.day);
+  const customer = booking?.customer || workOrder.customer;
+
+  return {
+    reference: booking?.id || workOrder.id,
+    title: booking?.title || workOrder.title,
+    customer,
+    initials: customer
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join(''),
+    location: booking?.location || workOrder.location,
+    serviceDate: day && booking.date
+      ? `${day.short}, ${booking.date} ${scheduleMonthLabel}`
+      : workOrder.serviceDate,
+    time: booking?.start && booking?.end
+      ? `${booking.start}–${booking.end}`
+      : workOrder.time,
+    status: booking?.status || null,
+    hasBooking: Boolean(booking),
+  };
 }
 
 export function validateWorkCompletionDraft(draft, evidence) {
@@ -81,10 +151,14 @@ export function validateWorkCompletionDraft(draft, evidence) {
 }
 
 export function submitWorkCompletionPreview(workOrder, draft, evidence, submittedAt) {
-  if (!workOrder || workOrder.status !== 'IN_PROGRESS') {
+  const correctionRequested = workOrder?.status === 'CORRECTION_REQUESTED';
+  if (!workOrder || (workOrder.status !== 'IN_PROGRESS' && !correctionRequested)) {
     return { ok: false, error: 'Only in-progress work can be submitted for review.' };
   }
-  if (workOrder.completionSubmission) {
+  if (correctionRequested && !workOrder.completionSubmission) {
+    return { ok: false, error: 'The correction request is not available in the preview.' };
+  }
+  if (workOrder.completionSubmission && !correctionRequested) {
     return { ok: false, error: 'Completion evidence has already been submitted for this work.' };
   }
   if (!submittedAt || Number.isNaN(Date.parse(submittedAt))) {
@@ -99,6 +173,7 @@ export function submitWorkCompletionPreview(workOrder, draft, evidence, submitte
     return { ok: false, errors };
   }
 
+  const previousSubmission = workOrder.completionSubmission;
   return {
     ok: true,
     workOrder: {
@@ -115,6 +190,12 @@ export function submitWorkCompletionPreview(workOrder, draft, evidence, submitte
         },
         agreedTotal,
         submittedAt,
+        revision: previousSubmission
+          ? Number.isInteger(previousSubmission.revision) && previousSubmission.revision > 0
+            ? previousSubmission.revision + 1
+            : 2
+          : 1,
+        correctionRequest: null,
       },
     },
   };

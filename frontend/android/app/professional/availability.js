@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -134,7 +135,9 @@ export default function ProfessionalAvailabilityScreen() {
         })}
       </View>
       {errors.days ? (
-        <Text style={[styles.error, { color: theme.danger }]}>{errors.days}</Text>
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {errors.days}
+        </Text>
       ) : null}
 
       <View style={styles.timeFields}>
@@ -171,7 +174,7 @@ export default function ProfessionalAvailabilityScreen() {
 
       {conflicts.length > 0 ? (
         <Surface style={[styles.conflictCard, { backgroundColor: theme.surfaceMuted }]}>
-          <Text style={[styles.conflictTitle, { color: theme.danger }]}>
+          <Text accessibilityLiveRegion="polite" style={[styles.conflictTitle, { color: theme.danger }]}>
             Existing bookings conflict with these hours
           </Text>
           {conflicts.map((booking) => (
@@ -184,11 +187,7 @@ export default function ProfessionalAvailabilityScreen() {
           </Text>
         </Surface>
       ) : null}
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.success }]}>
-          {message}
-        </Text>
-      ) : null}
+      <FeedbackMessage message={message} tone="success" />
       <View style={styles.actions}>
         <ActionButton onPress={savePreviewHours}>Save preview hours</ActionButton>
         <ActionButton onPress={discardDraft} secondary>Cancel</ActionButton>
@@ -199,7 +198,7 @@ export default function ProfessionalAvailabilityScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },
@@ -264,11 +263,6 @@ const styles = StyleSheet.create({
   conflictDetail: {
     fontSize: 12,
     lineHeight: 18,
-  },
-  message: {
-    marginTop: 16,
-    fontSize: 13,
-    lineHeight: 19,
   },
   actions: {
     gap: 10,

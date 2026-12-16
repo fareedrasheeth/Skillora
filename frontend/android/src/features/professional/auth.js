@@ -1,3 +1,45 @@
+export const professionalAccessStates = [
+  {
+    id: 'required',
+    label: 'Sign-in required',
+    title: 'Sign in required',
+    message: 'Sign in to continue to a protected professional screen. This preview does not check or grant account access.',
+    actionLabel: 'Go to sign in',
+    actionHref: '/professional/sign-in',
+  },
+  {
+    id: 'invalid',
+    label: 'Invalid credentials',
+    title: 'Sign-in details could not be verified',
+    message: 'In a connected service, this means the email or password could not be verified. Try again or reset your password. This preview has not checked your credentials.',
+    actionLabel: 'Try signing in again',
+    actionHref: '/professional/sign-in',
+    secondaryActionLabel: 'Reset password',
+    secondaryActionHref: '/professional/recovery',
+  },
+  {
+    id: 'expired',
+    label: 'Session expired',
+    title: 'Session expired',
+    message: 'Your session has expired. Sign in again to continue. This preview does not create or inspect real sessions.',
+    actionLabel: 'Sign in again',
+    actionHref: '/professional/sign-in',
+  },
+  {
+    id: 'revoked',
+    label: 'Access revoked',
+    title: 'Access revoked',
+    message: 'Access is no longer available for this account. Contact support if you think this is a mistake. This preview cannot confirm account status.',
+    actionLabel: 'Contact support',
+    actionHref: '/professional/support',
+  },
+];
+
+export function getProfessionalAccessPresentation(state) {
+  return professionalAccessStates.find((item) => item.id === state)
+    || professionalAccessStates[0];
+}
+
 export function validateSignInDraft({ email, password } = {}) {
   const errors = {};
   const normalizedEmail = typeof email === 'string' ? email.trim() : '';

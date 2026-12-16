@@ -3,10 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  ContentList,
+  EmptyState,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
@@ -65,7 +68,7 @@ export default function ProfessionalJobsScreen() {
       </View>
 
       <Text style={[styles.areaTitle, { color: theme.text }]}>Near Nugegoda</Text>
-      <View style={styles.requestList}>
+      <ContentList style={styles.requestList}>
         {visibleRequests.map((request) => (
           <Link
             key={request.id}
@@ -76,17 +79,10 @@ export default function ProfessionalJobsScreen() {
               <Surface style={styles.requestCard}>
                 <View style={styles.requestTop}>
                   <Text style={[styles.requestTitle, { color: theme.text }]}>{request.title}</Text>
-                  <View style={[
-                    styles.badge,
-                    { backgroundColor: request.urgency === 'Urgent' ? '#FDE9E6' : theme.surfaceMuted },
-                  ]}>
-                    <Text style={[
-                      styles.badgeText,
-                      { color: request.urgency === 'Urgent' ? theme.danger : theme.primary },
-                    ]}>
-                      {request.urgency}
-                    </Text>
-                  </View>
+                  <StatusBadge
+                    label={request.urgency}
+                    tone={request.urgency === 'Urgent' ? 'danger' : 'info'}
+                  />
                 </View>
                 <Text style={[styles.requestMeta, { color: theme.textMuted }]}>
                   {request.customer}  ·  {request.distance}  ·  {request.preferredTime}
@@ -100,18 +96,14 @@ export default function ProfessionalJobsScreen() {
           </Link>
         ))}
         {visibleRequests.length === 0 ? (
-          <Surface style={styles.emptyState}>
-            <Text style={[styles.requestTitle, { color: theme.text }]}>
-              {filter === 'quoted' ? 'No preview quotes yet' : 'No new requests'}
-            </Text>
-            <Text style={[styles.requestMeta, { color: theme.textMuted }]}>
-              {filter === 'quoted'
-                ? 'Quotes you prepare in this preview will appear here.'
-                : 'New service requests will appear here when available.'}
-            </Text>
-          </Surface>
+          <EmptyState
+            title={filter === 'quoted' ? 'No preview quotes yet' : 'No new requests'}
+            description={filter === 'quoted'
+              ? 'Quotes you prepare in this preview will appear here.'
+              : 'New service requests will appear here when available.'}
+          />
         ) : null}
-      </View>
+      </ContentList>
     </Screen>
   );
 }
@@ -129,7 +121,7 @@ const styles = StyleSheet.create({
   },
   filter: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
@@ -163,15 +155,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '800',
   },
-  badge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 8,
-  },
-  badgeText: {
-    fontSize: 10,
-    fontWeight: '800',
-  },
   requestMeta: {
     marginTop: 10,
     fontSize: 12,
@@ -191,8 +174,5 @@ const styles = StyleSheet.create({
   },
   arrow: {
     fontSize: 22,
-  },
-  emptyState: {
-    gap: 5,
   },
 });

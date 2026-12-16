@@ -6,6 +6,7 @@ import {
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
@@ -114,11 +115,7 @@ export default function ProfessionalCareerScreen() {
                     <View style={[styles.companyIcon, { backgroundColor: theme.surface }]}>
                       <Text style={[styles.companyInitial, { color: theme.primary }]}>S</Text>
                     </View>
-                    <View style={styles.typeBadge}>
-                      <Text style={[styles.typeText, { color: theme.success }]}>
-                        {vacancy.employmentType}
-                      </Text>
-                    </View>
+                    <StatusBadge label={vacancy.employmentType} tone="success" />
                   </View>
                   <Text style={[styles.vacancyTitle, { color: theme.text }]}>{vacancy.title}</Text>
                   <Text style={[styles.companyLine, { color: theme.textMuted }]}>
@@ -212,7 +209,7 @@ const styles = StyleSheet.create({
   },
   filter: {
     flex: 1,
-    minHeight: 42,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
@@ -270,16 +267,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-  typeBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    backgroundColor: '#D9F5EC',
-    borderRadius: 9,
-  },
-  typeText: {
-    fontSize: 10,
-    fontWeight: '700',
-  },
   vacancyTitle: {
     marginTop: 5,
     fontSize: 18,
@@ -309,7 +296,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   browseAll: {
-    minHeight: 40,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },

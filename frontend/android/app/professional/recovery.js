@@ -55,7 +55,7 @@ export default function ProfessionalRecoveryScreen() {
             {message}
           </Text>
         ) : null}
-        <ActionButton onPress={requestRecovery}>Check recovery form</ActionButton>
+        <ActionButton onPress={requestRecovery}>Validate recovery form</ActionButton>
       </View>
     </Screen>
   );
@@ -63,7 +63,7 @@ export default function ProfessionalRecoveryScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

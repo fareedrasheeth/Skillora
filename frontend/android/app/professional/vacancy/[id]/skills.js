@@ -21,7 +21,7 @@ function SkillGroup({ title, skills, matchedIds, theme }) {
           <Surface key={skill.id} style={styles.skillRow}>
             <View style={[
               styles.statusIcon,
-              { backgroundColor: matched ? '#D9F5EC' : '#FFF0D6' },
+              { backgroundColor: matched ? theme.successSurface : theme.warningSurface },
             ]}>
               <Text style={[styles.statusIconText, { color: matched ? theme.success : theme.warning }]}>
                 {matched ? 'OK' : '+'}
@@ -86,8 +86,9 @@ export default function ProfessionalSkillComparisonScreen() {
       <ScreenTitle title="Your skill comparison" />
 
       {!vacancy ? (
-        <Surface>
+        <Surface style={styles.stateCard}>
           <Text style={[styles.body, { color: theme.textMuted }]}>This vacancy is not available.</Text>
+          <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
         </Surface>
       ) : !recommendationsAvailable ? (
         <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
@@ -145,7 +146,7 @@ export default function ProfessionalSkillComparisonScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

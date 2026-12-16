@@ -117,7 +117,7 @@ export default function ServiceRequestDetailsScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },

@@ -55,8 +55,9 @@ export default function ProfessionalTrainingScreen() {
       />
 
       {!vacancy ? (
-        <Surface>
+        <Surface style={styles.stateCard}>
           <Text style={[styles.detail, { color: theme.textMuted }]}>This vacancy is not available.</Text>
+          <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
         </Surface>
       ) : !recommendationsAvailable ? (
         <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
@@ -139,7 +140,7 @@ export default function ProfessionalTrainingScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },

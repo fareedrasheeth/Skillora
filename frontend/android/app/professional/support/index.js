@@ -3,10 +3,13 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  ContentList,
+  EmptyState,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../../src/features/professional/components.js';
@@ -65,7 +68,7 @@ export default function ProfessionalSupportScreen() {
         </Link>
       </View>
       {recentTickets.length ? (
-        <View style={styles.list}>
+        <ContentList style={styles.list}>
           {recentTickets.map((ticket) => (
             <Link
               key={ticket.id}
@@ -81,8 +84,12 @@ export default function ProfessionalSupportScreen() {
                   </View>
                   <View style={styles.ticketCopy}>
                     <Text style={[styles.ticketTitle, { color: theme.text }]}>{ticket.subject}</Text>
+                    <StatusBadge
+                      label={getSupportStatusLabel(ticket.status)}
+                      tone={ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? 'success' : 'info'}
+                    />
                     <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-                      {ticket.id}  ·  {getSupportStatusLabel(ticket.status)}
+                      {ticket.id}
                     </Text>
                     <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
                       {formatActivityDate(ticket.createdAt)}  ·  {ticket.messages.length} messages
@@ -93,14 +100,12 @@ export default function ProfessionalSupportScreen() {
               </Pressable>
             </Link>
           ))}
-        </View>
+        </ContentList>
       ) : (
-        <Surface style={styles.emptyState}>
-          <Text style={[styles.ticketTitle, { color: theme.text }]}>No support tickets yet</Text>
-          <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-            Contact support if you need help with your professional account.
-          </Text>
-        </Surface>
+        <EmptyState
+          title="No support tickets yet"
+          description="Contact support if you need help with your professional account."
+        />
       )}
 
       <View style={styles.sectionHeading}>
@@ -109,7 +114,7 @@ export default function ProfessionalSupportScreen() {
         </Text>
       </View>
       {articles.length ? (
-        <View style={styles.list}>
+        <ContentList style={styles.list}>
           {articles.map((article) => {
             const vote = articleFeedback[article.id];
             return (
@@ -135,14 +140,12 @@ export default function ProfessionalSupportScreen() {
               </Link>
             );
           })}
-        </View>
+        </ContentList>
       ) : (
-        <Surface style={styles.emptyState}>
-          <Text style={[styles.ticketTitle, { color: theme.text }]}>No matching help articles</Text>
-          <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-            Try a different phrase or send a support ticket.
-          </Text>
-        </Surface>
+        <EmptyState
+          title="No matching help articles"
+          description="Try a different phrase or send a support ticket."
+        />
       )}
 
       <View style={styles.contactAction}>
@@ -154,7 +157,7 @@ export default function ProfessionalSupportScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -220,9 +223,6 @@ const styles = StyleSheet.create({
   },
   chevron: {
     fontSize: 22,
-  },
-  emptyState: {
-    gap: 7,
   },
   articleRow: {
     minHeight: 68,

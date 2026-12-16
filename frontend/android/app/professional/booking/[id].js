@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  ConfirmationOverlay,
+  FeedbackMessage,
   PreviewNotice,
+  RouteFallback,
   Screen,
   ScreenTitle,
   Surface,
@@ -11,21 +14,13 @@ import {
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import {
+  getBookingStatusLabel,
   getAvailableRescheduleTimes,
   hasScheduleConflict,
   isWithinAvailability,
   minutesToTime,
   timeToMinutes,
 } from '../../../src/features/professional/schedule.js';
-
-function getBookingStatusLabel(status) {
-  return {
-    requested: 'Awaiting your response',
-    confirmed: 'Confirmed',
-    declined: 'Declined in preview',
-    cancelled: 'Cancelled in preview',
-  }[status] || 'Status unavailable';
-}
 
 export default function ProfessionalBookingScreen() {
   const theme = useProfessionalTheme();
@@ -43,17 +38,16 @@ export default function ProfessionalBookingScreen() {
   const [message, setMessage] = useState('');
   const [messageIsError, setMessageIsError] = useState(false);
   const [showReschedule, setShowReschedule] = useState(false);
+  const [confirmation, setConfirmation] = useState(null);
 
   if (!booking) {
     return (
-      <Screen>
-        <ScreenTitle title="Booking not found" />
-        <Surface>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>
-            This booking is not available in the current schedule preview.
-          </Text>
-        </Surface>
-      </Screen>
+      <RouteFallback
+        title="Booking not found"
+        message="This booking is not available in the current schedule preview."
+        href="/professional/schedule"
+        actionLabel="Back to schedule"
+      />
     );
   }
 
@@ -94,28 +88,6 @@ export default function ProfessionalBookingScreen() {
         ? 'Booking declined in this preview session only.'
         : 'Booking cancelled in this preview session only.');
     setShowReschedule(false);
-  }
-
-  function confirmDecline() {
-    Alert.alert(
-      'Decline this booking request?',
-      'This only changes the local preview. It will not notify the customer.',
-      [
-        { text: 'Keep request', style: 'cancel' },
-        { text: 'Decline preview', style: 'destructive', onPress: () => updateBooking('declined') },
-      ],
-    );
-  }
-
-  function confirmCancel() {
-    Alert.alert(
-      'Cancel this booking?',
-      'This only changes the local preview. It will not notify the customer.',
-      [
-        { text: 'Keep booking', style: 'cancel' },
-        { text: 'Cancel preview booking', style: 'destructive', onPress: () => updateBooking('cancelled') },
-      ],
-    );
   }
 
   function saveReschedule() {
@@ -203,7 +175,7 @@ export default function ProfessionalBookingScreen() {
       {booking.status === 'requested' ? (
         <View style={styles.actions}>
           <ActionButton onPress={() => updateBooking('confirmed')}>Confirm preview booking</ActionButton>
-          <ActionButton onPress={confirmDecline} secondary>Decline request</ActionButton>
+          <ActionButton onPress={() => setConfirmation('decline')} secondary>Decline request</ActionButton>
         </View>
       ) : null}
 
@@ -219,7 +191,7 @@ export default function ProfessionalBookingScreen() {
           >
             {showReschedule ? 'Close reschedule options' : 'Reschedule visit'}
           </ActionButton>
-          <ActionButton onPress={confirmCancel} secondary>Cancel booking</ActionButton>
+          <ActionButton onPress={() => setConfirmation('cancel')} secondary>Cancel booking</ActionButton>
         </View>
       ) : null}
 
@@ -276,21 +248,25 @@ export default function ProfessionalBookingScreen() {
         </Surface>
       ) : null}
 
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[
-          styles.message,
-          { color: messageIsError ? theme.danger : theme.primary },
-        ]}>
-          {message}
-        </Text>
-      ) : null}
+      <FeedbackMessage message={message} tone={messageIsError ? 'danger' : 'info'} />
+      <ConfirmationOverlay
+        visible={confirmation !== null}
+        presentation={confirmation === 'decline' ? 'sheet' : 'dialog'}
+        title={confirmation === 'decline' ? 'Decline this booking request?' : 'Cancel this booking?'}
+        message="This changes only the local preview. It will not notify the customer."
+        confirmLabel={confirmation === 'decline' ? 'Decline preview' : 'Cancel preview booking'}
+        cancelLabel={confirmation === 'decline' ? 'Keep request' : 'Keep booking'}
+        danger
+        onDismiss={() => setConfirmation(null)}
+        onConfirm={() => updateBooking(confirmation === 'decline' ? 'declined' : 'cancelled')}
+      />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -341,7 +317,7 @@ const styles = StyleSheet.create({
   },
   slot: {
     minWidth: 68,
-    minHeight: 42,
+    minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 10,
@@ -357,10 +333,5 @@ const styles = StyleSheet.create({
   },
   closedState: {
     marginTop: 18,
-  },
-  message: {
-    marginTop: 15,
-    fontSize: 13,
-    lineHeight: 19,
   },
 });

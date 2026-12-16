@@ -70,7 +70,7 @@ The repository includes documentation and design material, including:
 - Support screen inventory, recommendation plan, editable diagrams, and UI design references.
 - **27 proposed acceptance scenarios** covering authorization, support workflows, recommendations, and accessibility. They are criteria for future implementation, not test results.
 
-The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and professional session-only previews for the listed workflows. Support booking context is projected from a known booking event to only its reference and title. These previews are not authenticated or connected to business APIs.
+The worktree also contains a JavaScript-only frontend workspace: React/Vite Web, Expo Router Android, shared API and theme utilities, and professional session-only previews for the listed workflows. Support booking context is projected from a known booking event to only its reference and title. Provisional career/support API adapters follow draft routes but are not wired into the previews; the screens are not authenticated or connected to business APIs.
 
 The two commits on `sundhoos` that are not in `origin/main` are documentation commits: `25fea60` adds the Sundhoos contribution tracker, and `2248e98` syncs the `Docs` folder. The latter is a documentation sync, not a professional-portal implementation.
 
@@ -81,7 +81,7 @@ The two commits on `sundhoos` that are not in `origin/main` are documentation co
 | Sundhoos tracker items checked | 0 / 8 |
 | Sundhoos tracker completion | 0% |
 | Frontend foundation | Workspace shells and shared utilities present in the worktree |
-| Frontend verification | 50 Android feature tests, 7 shared-client tests, workspace lint, and Android export pass for the current preview implementation |
+| Frontend verification | 64 Android feature tests, 19 shared-client tests, workspace lint, and Android export pass for the current preview implementation and provisional adapter request forwarding |
 | Backend implementation | No backend source, migrations, or executable tests present |
 | Acceptance scenarios documented | 27; execution evidence not present |
 | Overall project completion | Not measurable from this branch |

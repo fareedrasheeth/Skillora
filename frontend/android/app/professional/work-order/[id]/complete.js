@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ActionButton,
   PreviewNotice,
+  RouteFallback,
   Screen,
   ScreenTitle,
   Surface,
@@ -16,14 +17,17 @@ import { submitWorkCompletionPreview } from '../../../../src/features/profession
 
 export default function ProfessionalCompleteWorkScreen() {
   const theme = useProfessionalTheme();
+  const router = useRouter();
   const { id } = useLocalSearchParams();
   const { workOrders, setWorkOrders } = useProfessionalProfile();
   const workOrder = typeof id === 'string'
     ? workOrders.find((item) => item.id === id)
     : undefined;
-  const [summary, setSummary] = useState('');
-  const [partsUsed, setPartsUsed] = useState('');
-  const [evidence, setEvidence] = useState(null);
+  const correctionRequested = workOrder?.status === 'CORRECTION_REQUESTED';
+  const previousSubmission = correctionRequested ? workOrder.completionSubmission : null;
+  const [summary, setSummary] = useState(previousSubmission?.summary || '');
+  const [partsUsed, setPartsUsed] = useState(previousSubmission?.partsUsed || '');
+  const [evidence, setEvidence] = useState(previousSubmission?.evidence || null);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
 
@@ -73,20 +77,31 @@ export default function ProfessionalCompleteWorkScreen() {
     setWorkOrders((current) => current.map((item) => (
       item.id === result.workOrder.id ? result.workOrder : item
     )));
-    setMessage('Completion prepared for preview only. No evidence was uploaded or sent for customer review.');
-    setErrors({});
+    router.replace({
+      pathname: '/professional/work-order/[id]',
+      params: { id: result.workOrder.id },
+    });
   }
 
   if (!workOrder) {
     return (
-      <Screen>
-        <ScreenTitle title="Work order not found" />
-        <Surface>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>
-            This work order is not available in the current preview.
-          </Text>
-        </Surface>
-      </Screen>
+      <RouteFallback
+        title="Work order not found"
+        message="This work order is not available in the current preview."
+        href="/professional/work-orders"
+        actionLabel="Back to work orders"
+      />
+    );
+  }
+
+  if (workOrder.status !== 'IN_PROGRESS' && !correctionRequested) {
+    return (
+      <RouteFallback
+        title="Submission is not available"
+        message="This work order is not ready for a new completion submission. Check its current review status."
+        href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }}
+        actionLabel="View work order status"
+      />
     );
   }
 
@@ -97,19 +112,34 @@ export default function ProfessionalCompleteWorkScreen() {
           <Text style={[styles.backText, { color: theme.primary }]}>‹  Work order</Text>
         </Pressable>
       </Link>
-      <ScreenTitle title="Submit completed work" subtitle={workOrder.title} />
+      <ScreenTitle
+        title={correctionRequested ? 'Update completed work' : 'Submit completed work'}
+        subtitle={workOrder.title}
+      />
       <PreviewNotice>
         Preview only. Evidence stays on this device for the current app session and is not uploaded or shared.
       </PreviewNotice>
 
+      {correctionRequested ? (
+        <Surface style={[styles.correctionCard, { backgroundColor: theme.dangerSurface }]}>
+          <Text style={[styles.correctionTitle, { color: theme.danger }]}>Correction requested</Text>
+          <Text style={[styles.detail, { color: theme.text }]}>
+            {previousSubmission?.correctionRequest
+              || 'Review the requested changes, update the work details or evidence, and resubmit.'}
+          </Text>
+        </Surface>
+      ) : null}
+
       <Text style={[styles.label, { color: theme.textMuted }]}>Work performed</Text>
       <TextInput
         accessibilityLabel="Work performed"
+        accessibilityHint={errors.summary ? `Error: ${errors.summary}` : undefined}
         maxLength={500}
         multiline
         onChangeText={(value) => {
           setSummary(value);
           setErrors((current) => ({ ...current, summary: undefined }));
+          setMessage('');
         }}
         placeholder="Describe the work completed"
         placeholderTextColor={theme.textMuted}
@@ -117,7 +147,11 @@ export default function ProfessionalCompleteWorkScreen() {
         value={summary}
         style={[styles.input, styles.multiline, { backgroundColor: theme.surface, borderColor: errors.summary ? theme.danger : theme.border, color: theme.text }]}
       />
-      {errors.summary ? <Text style={[styles.error, { color: theme.danger }]}>{errors.summary}</Text> : null}
+      {errors.summary ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {errors.summary}
+        </Text>
+      ) : null}
 
       <Text style={[styles.label, { color: theme.textMuted }]}>Evidence</Text>
       <Surface style={styles.evidenceRow}>
@@ -129,26 +163,41 @@ export default function ProfessionalCompleteWorkScreen() {
             {evidence ? 'Local sample reference · not uploaded' : 'Choose a PDF, JPG, or PNG file'}
           </Text>
         </View>
-        <Pressable accessibilityRole="button" onPress={chooseEvidence} style={styles.choose}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={evidence ? 'Replace completion evidence file' : 'Choose completion evidence file'}
+          onPress={chooseEvidence}
+          style={styles.choose}
+        >
           <Text style={[styles.chooseText, { color: theme.primary }]}>{evidence ? 'Replace' : 'Choose'}</Text>
         </Pressable>
       </Surface>
-      {errors.evidence ? <Text style={[styles.error, { color: theme.danger }]}>{errors.evidence}</Text> : null}
+      {errors.evidence ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {errors.evidence}
+        </Text>
+      ) : null}
 
       <Text style={[styles.label, { color: theme.textMuted }]}>Parts used</Text>
       <TextInput
         accessibilityLabel="Parts used"
+        accessibilityHint={errors.partsUsed ? `Error: ${errors.partsUsed}` : undefined}
         maxLength={500}
         onChangeText={(value) => {
           setPartsUsed(value);
           setErrors((current) => ({ ...current, partsUsed: undefined }));
+          setMessage('');
         }}
         placeholder="Optional parts and materials"
         placeholderTextColor={theme.textMuted}
         value={partsUsed}
         style={[styles.input, { backgroundColor: theme.surface, borderColor: errors.partsUsed ? theme.danger : theme.border, color: theme.text }]}
       />
-      {errors.partsUsed ? <Text style={[styles.error, { color: theme.danger }]}>{errors.partsUsed}</Text> : null}
+      {errors.partsUsed ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {errors.partsUsed}
+        </Text>
+      ) : null}
 
       <Surface style={[styles.totalCard, { backgroundColor: theme.surfaceMuted }]}>
         <Text style={[styles.detail, { color: theme.textMuted }]}>Agreed total</Text>
@@ -162,14 +211,20 @@ export default function ProfessionalCompleteWorkScreen() {
           In the live workflow, the customer reviews submitted evidence and confirms completion.
         </Text>
       </Surface>
-      {errors.form ? <Text style={[styles.error, { color: theme.danger }]}>{errors.form}</Text> : null}
+      {errors.form ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
+          {errors.form}
+        </Text>
+      ) : null}
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: message.startsWith('Completion prepared') ? theme.primary : theme.danger }]}>
+        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.danger }]}>
           {message}
         </Text>
       ) : null}
       <View style={styles.submit}>
-        <ActionButton onPress={submitPreview}>Prepare preview submission</ActionButton>
+        <ActionButton onPress={submitPreview}>
+          {correctionRequested ? 'Prepare corrected preview submission' : 'Prepare preview submission'}
+        </ActionButton>
       </View>
     </Screen>
   );
@@ -177,7 +232,7 @@ export default function ProfessionalCompleteWorkScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -220,7 +275,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   choose: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
@@ -246,6 +301,14 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   reviewTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  correctionCard: {
+    gap: 7,
+    marginTop: 16,
+  },
+  correctionTitle: {
     fontSize: 13,
     fontWeight: '800',
   },

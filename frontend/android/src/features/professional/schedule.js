@@ -1,3 +1,5 @@
+export const scheduleMonthLabel = 'December 2026';
+
 export const scheduleDays = [
   { id: 'mon', short: 'Mon', date: '14' },
   { id: 'tue', short: 'Tue', date: '15' },
@@ -5,6 +7,15 @@ export const scheduleDays = [
   { id: 'thu', short: 'Thu', date: '17' },
   { id: 'fri', short: 'Fri', date: '18' },
 ];
+
+export function getBookingStatusLabel(status) {
+  return {
+    requested: 'Awaiting your response',
+    confirmed: 'Confirmed',
+    declined: 'Declined in preview',
+    cancelled: 'Cancelled in preview',
+  }[status] || 'Status unavailable';
+}
 
 export const initialAvailability = {
   days: ['mon', 'tue', 'wed', 'thu', 'fri'],

@@ -204,7 +204,7 @@ export default function ProfessionalVerificationScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     alignSelf: 'flex-start',
     justifyContent: 'center',
   },
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   chooseButton: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 11,
     borderRadius: 10,
@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   removeButton: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 5,
   },

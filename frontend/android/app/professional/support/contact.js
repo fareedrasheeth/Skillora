@@ -114,6 +114,7 @@ export default function ProfessionalContactSupportScreen() {
       <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Subject</Text>
       <TextInput
         accessibilityLabel="Support ticket subject"
+        accessibilityHint={errors.subject ? `Error: ${errors.subject}` : undefined}
         maxLength={100}
         onChangeText={(value) => {
           setSubject(value);
@@ -133,6 +134,7 @@ export default function ProfessionalContactSupportScreen() {
       <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Description</Text>
       <TextInput
         accessibilityLabel="Support ticket description"
+        accessibilityHint={errors.description ? `Error: ${errors.description}` : undefined}
         maxLength={1000}
         multiline
         onChangeText={(value) => {
@@ -174,7 +176,7 @@ export default function ProfessionalContactSupportScreen() {
 
 const styles = StyleSheet.create({
   back: {
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
   },
@@ -210,7 +212,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   category: {
-    minHeight: 38,
+    minHeight: 44,
     justifyContent: 'center',
     paddingHorizontal: 11,
     borderWidth: 1,
