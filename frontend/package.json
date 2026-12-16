@@ -47,7 +47,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --test shared/src/theme.test.mjs shared/src/infrastructure.test.mjs shared/src/customerAuth.test.mjs shared/src/customerDiscovery.test.mjs shared/src/customerRequests.test.mjs shared/src/customerBookings.test.mjs shared/src/customerTracking.test.mjs shared/src/customerReviews.test.mjs shared/src/customerCases.test.mjs shared/src/customerLoyalty.test.mjs"
+    "test": "node --test shared/src/theme.test.mjs shared/src/infrastructure.test.mjs shared/src/customerAuth.test.mjs shared/src/customerDiscovery.test.mjs shared/src/customerRequests.test.mjs shared/src/customerBookings.test.mjs shared/src/customerTracking.test.mjs shared/src/customerReviews.test.mjs shared/src/customerCases.test.mjs shared/src/customerLoyalty.test.mjs shared/src/customerSupport.test.mjs"
   },
   "private": true
 }

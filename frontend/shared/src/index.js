@@ -10,5 +10,6 @@ export * from './customerTracking.js';
 export * from './customerReviews.js';
 export * from './customerCases.js';
 export * from './customerLoyalty.js';
+export * from './customerSupport.js';
 
 
