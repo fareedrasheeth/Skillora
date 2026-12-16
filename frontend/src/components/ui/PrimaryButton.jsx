@@ -25,10 +25,8 @@ const styles = StyleSheet.create({
   submitButtonText: {
     fontFamily: "DMSans_700Bold",
     fontSize: 15,
-    lineHeight: 22,
     letterSpacing: -0.15,
     color: "#FFFFFF",
-    includeFontPadding: false,
   },
   disabledButton: {
     opacity: 0.5,

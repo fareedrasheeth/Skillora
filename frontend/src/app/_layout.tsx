@@ -1,5 +1,6 @@
 import { Stack } from "expo-router";
 import { useFonts } from "expo-font";
+import { CompanyProvider } from "@/context/CompanyContext";
 
 import {
   PlusJakartaSans_400Regular,
@@ -9,23 +10,37 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from "@expo-google-fonts/plus-jakarta-sans";
 
+import {
+  DMSans_400Regular,
+  DMSans_500Medium,
+  DMSans_600SemiBold,
+  DMSans_700Bold,
+} from "@expo-google-fonts/dm-sans";
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-});
+    PlusJakartaSans_400Regular,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_600SemiBold,
+    PlusJakartaSans_700Bold,
+    PlusJakartaSans_800ExtraBold,
 
-if (fontError) {
-  throw fontError;
-}
+    DMSans_400Regular,
+    DMSans_500Medium,
+    DMSans_600SemiBold,
+    DMSans_700Bold,
+  });
 
-if (!fontsLoaded) {
-  return null;
-}
+  if (fontError) {
+    throw fontError;
+  }
+
+  if (!fontsLoaded) {
+    return null;
+  }
   return (
-    <Stack screenOptions={{ headerShown: false }} />
+    <CompanyProvider>
+      <Stack screenOptions={{ headerShown: false }} />
+    </CompanyProvider>
   );
 }

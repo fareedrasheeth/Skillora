@@ -5,26 +5,20 @@ import ScreenHeader from "@/components/ui/ScreenHeader";
 import { ScrollView, StyleSheet, View, Alert } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
+import { useCompany } from "@/context/CompanyContext";
 
 function CompanyScreen() {
-  const company = {
-    id: 1,
-    name: "Serendib Services",
-    location: "Colombo",
-    isVerified: true,
-    registrationNumber: "BR-630",
-  };
-
+  const { company } = useCompany();
   function onEdit() {
     handleMenuSelect("profile");
   }
   function handleMenuSelect(id) {
     switch (id) {
       case "profile":
-        Alert.alert("Profile");
+        router.push("/company/profile");
         break;
       case "verification":
-        Alert.alert("Verification");
+        router.push("/company/setup")
         break;
       case "help":
         Alert.alert("Help");

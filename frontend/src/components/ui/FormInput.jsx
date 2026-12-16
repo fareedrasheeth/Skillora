@@ -5,6 +5,7 @@ function FormInput({
   label,
   placeholder,
   errorMessage,
+  secureTextEntry,
   keyboardType,
   autoCapitalize,
   editable = true,
@@ -21,6 +22,7 @@ function FormInput({
         placeholder={placeholder}
         placeholderTextColor="#55617B"
         style={errorStyle}
+        secureTextEntry={secureTextEntry}
         keyboardType={keyboardType}
         autoCapitalize={autoCapitalize}
         editable={editable}
