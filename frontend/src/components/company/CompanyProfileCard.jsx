@@ -1,11 +1,13 @@
 import { View, Pressable, StyleSheet, Text } from "react-native";
 import { Pencil } from "lucide-react-native";
 
-function CompanyProfileCard({ name, location, isVerified, onEdit }) {
+function CompanyProfileCard({ name, location, verificationStatus, onEdit }) {
   const initials = name
     .trim()
     .split(/\s+/, 2)
-    .map((E) => E[0]).join("").toUpperCase();
+    .map((E) => E[0])
+    .join("")
+    .toUpperCase();
   return (
     <View style={styles.container}>
       <View style={styles.avatar}>
@@ -14,9 +16,15 @@ function CompanyProfileCard({ name, location, isVerified, onEdit }) {
       <View style={styles.info}>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.description}>
-          {isVerified
+          {verificationStatus === "verified"
             ? `Verified business   ·   ${location}`
-            : `Unverified business   ·   ${location}`}
+            : verificationStatus === "pending"
+              ? `Verification pending   ·   ${location}`
+              : verificationStatus === "rejected"
+                ? `Verification rejected   ·   ${location}`
+                : verificationStatus === "not_submitted"
+                  ? `Unverified business   ·   ${location}`
+                  : null}
         </Text>
       </View>
 

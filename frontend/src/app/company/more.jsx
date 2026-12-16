@@ -18,7 +18,7 @@ function CompanyScreen() {
         router.push("/company/profile");
         break;
       case "verification":
-        router.push("/company/setup")
+        router.push("/company/verification")
         break;
       case "help":
         Alert.alert("Help");
@@ -55,12 +55,12 @@ function CompanyScreen() {
           <CompanyProfileCard
             name={company.name}
             location={company.location}
-            isVerified={company.isVerified}
+            verificationStatus={company.verificationStatus}
             onEdit={onEdit}
           />
           <CompanyMenu
             registrationNumber={company.registrationNumber}
-            isVerified={company.isVerified}
+            verificationStatus={company.verificationStatus}
             onSelect={handleMenuSelect}
           />
         </View>

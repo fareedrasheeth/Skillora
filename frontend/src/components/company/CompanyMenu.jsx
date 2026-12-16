@@ -8,7 +8,7 @@ import {
 import { StyleSheet, View } from "react-native";
 import ActionItem from "./ActionItem";
 
-function CompanyMenu({ registrationNumber, isVerified, onSelect }) {
+function CompanyMenu({ registrationNumber, verificationStatus, onSelect }) {
   const menuItems = [
     {
       id: "profile",
@@ -20,7 +20,7 @@ function CompanyMenu({ registrationNumber, isVerified, onSelect }) {
     {
       id: "verification",
       title: "Verification",
-      description: `${registrationNumber} · ${isVerified ? `Verified` : `Unverified`}`,
+      description: `${registrationNumber} · ${verificationStatus === "verified" ? `Verified` : verificationStatus === "pending" ? `Pending` : verificationStatus === "rejected" ? `Rejected` : verificationStatus === "not_submitted" ? `Not Submitted` : null}`,
       icon: ShieldCheck,
       variant: "green",
     },

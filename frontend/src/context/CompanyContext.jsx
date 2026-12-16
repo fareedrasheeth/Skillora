@@ -13,7 +13,7 @@ const initialCompany = {
   contactName: "Maya Silva",
   email: "team@example.com",
   phone: "+94 11 555 0182",
-  isVerified: true,
+  verificationStatus: "not_submitted",
   registrationNumber: "BR-630",
 };
 
