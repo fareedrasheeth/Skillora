@@ -3,4 +3,7 @@ export * from './apiClient.js';
 export * from './realtimeClient.js';
 export * from './fileUpload.js';
 export * from './customerAuth.js';
+export * from './customerDiscovery.js';
+export * from './customerRequests.js';
+
 
