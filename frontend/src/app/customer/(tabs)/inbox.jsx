@@ -4,6 +4,7 @@ import { Headphones, MessageCircle } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
 import {
+  ConnectionStatusBanner,
   CustomerHeaderBar,
   EmptyStateCard,
   SegmentedControl,
@@ -58,6 +59,8 @@ export default function CustomerInboxTab() {
           rightAccessibilityLabel="Open Help centre"
           onRightPress={() => router.push(CUSTOMER_FEATURE_ROUTES.helpCentre)}
         />
+
+        <ConnectionStatusBanner />
 
         <SegmentedControl
           options={INBOX_TABS}

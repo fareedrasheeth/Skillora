@@ -6,6 +6,7 @@ import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
 import {
   AttachmentStrip,
   ChatBubble,
+  ConnectionStatusBanner,
   CustomerHeaderBar,
   StatusBadge,
 } from '@/components/customer';
@@ -73,6 +74,7 @@ export default function ServiceChatScreen() {
         <CustomerHeaderBar
           title={conversation?.participantName || 'Nimal Perera'}
         />
+        <ConnectionStatusBanner style={{ marginBottom: spacing.xs }} />
       </View>
 
       <ScrollView

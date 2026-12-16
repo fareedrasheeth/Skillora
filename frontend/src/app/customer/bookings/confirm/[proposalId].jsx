@@ -4,7 +4,9 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronRight,
+  Gift,
   MapPin,
+  Ticket,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
@@ -28,6 +30,7 @@ import {
 import { CUSTOMER_FEATURE_ROUTES } from '@/navigation/customerRoutes';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 import { useCustomerBookings } from '@/hooks/useCustomerBookings';
+import { useCustomerLoyalty } from '@/hooks/useCustomerLoyalty';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
 
 /**
@@ -42,6 +45,7 @@ export default function ConfirmBookingScreen() {
     pendingSlot,
     confirmBookingFromQuotation,
   } = useCustomerBookings();
+  const { availableVouchers, markVoucherApplied } = useCustomerLoyalty();
   const { colors, typography, radii, spacing, accessibility } = useCustomerTheme();
 
   const proposalId =
@@ -60,8 +64,14 @@ export default function ConfirmBookingScreen() {
   );
   const [chooseVisitOpen, setChooseVisitOpen] = useState(false);
   const [addressSheetOpen, setAddressSheetOpen] = useState(false);
+  const [selectedVoucherId, setSelectedVoucherId] = useState(null);
   const [conflictLabel, setConflictLabel] = useState(null);
   const [confirming, setConfirming] = useState(false);
+
+  const selectedVoucher =
+    availableVouchers.find((v) => v.id === selectedVoucherId) || null;
+  const discountLkr = selectedVoucher?.discountLkr || 0;
+  const finalTotalLkr = Math.max(0, (proposal?.totalLkr || 0) - discountLkr);
 
   const selectedDay = findVisitDay(dayId);
   const cat = findCategoryBySlugOrName(proposal?.categorySlug || 'ac-repair');
@@ -84,7 +94,13 @@ export default function ConfirmBookingScreen() {
         startTime,
         addressLine: streetLine,
         area: areaLine,
+        discountLkr,
+        voucherCode: selectedVoucher?.voucherCode || null,
+        redemptionId: selectedVoucher?.id || null,
       });
+      if (selectedVoucher?.id) {
+        markVoucherApplied(selectedVoucher.id);
+      }
       router.replace(CUSTOMER_FEATURE_ROUTES.visitConfirmed(created.id));
     } catch (err) {
       if (isSlotConflictError(err)) {
@@ -266,6 +282,102 @@ export default function ConfirmBookingScreen() {
               </View>
               <ChevronRight size={19} color={colors.sub} strokeWidth={1.85} />
             </Pressable>
+
+            {availableVouchers.length > 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                android_ripple={{ color: colors.line }}
+                onPress={() =>
+                  setSelectedVoucherId((prev) =>
+                    prev ? null : availableVouchers[0].id
+                  )
+                }
+                style={[
+                  styles.pickerRow,
+                  {
+                    minHeight: Math.max(66, accessibility.minTouchTarget),
+                    borderBottomColor: colors.line,
+                    paddingVertical: spacing.md,
+                    gap: spacing.md,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: colors.tint, borderRadius: radii.control },
+                  ]}
+                >
+                  <Ticket size={20} color={colors.accent} strokeWidth={1.85} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text
+                    style={[
+                      typography.title,
+                      { color: colors.ink, includeFontPadding: false },
+                    ]}
+                  >
+                    {selectedVoucher
+                      ? `Voucher applied · ${selectedVoucher.voucherCode}`
+                      : `Apply reward voucher (${availableVouchers.length} saved)`}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.copy,
+                      { color: colors.sub, includeFontPadding: false },
+                    ]}
+                  >
+                    {selectedVoucher
+                      ? `-${formatLkr(selectedVoucher.discountLkr)} · Tap to remove`
+                      : `Save ${formatLkr(availableVouchers[0].discountLkr)} on this visit`}
+                  </Text>
+                </View>
+                <ChevronRight size={19} color={colors.sub} strokeWidth={1.85} />
+              </Pressable>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                android_ripple={{ color: colors.line }}
+                onPress={() => router.push(CUSTOMER_FEATURE_ROUTES.rewards)}
+                style={[
+                  styles.pickerRow,
+                  {
+                    minHeight: Math.max(66, accessibility.minTouchTarget),
+                    borderBottomColor: colors.line,
+                    paddingVertical: spacing.md,
+                    gap: spacing.md,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: colors.honey, borderRadius: radii.control },
+                  ]}
+                >
+                  <Gift size={20} color={colors.warn} strokeWidth={1.85} />
+                </View>
+                <View style={styles.rowText}>
+                  <Text
+                    style={[
+                      typography.title,
+                      { color: colors.ink, includeFontPadding: false },
+                    ]}
+                  >
+                    Have a reward voucher?
+                  </Text>
+                  <Text
+                    style={[
+                      typography.copy,
+                      { color: colors.sub, includeFontPadding: false },
+                    ]}
+                  >
+                    Redeem points in Rewards
+                  </Text>
+                </View>
+                <ChevronRight size={19} color={colors.sub} strokeWidth={1.85} />
+              </Pressable>
+            )}
           </View>
 
           {/* Price breakdown */}
@@ -317,6 +429,27 @@ export default function ConfirmBookingScreen() {
               </Text>
             </View>
 
+            {discountLkr > 0 ? (
+              <View style={styles.priceRow}>
+                <Text
+                  style={[
+                    typography.copy,
+                    { color: colors.good, includeFontPadding: false },
+                  ]}
+                >
+                  Loyalty voucher
+                </Text>
+                <Text
+                  style={[
+                    typography.strong,
+                    { color: colors.good, includeFontPadding: false },
+                  ]}
+                >
+                  -{formatLkr(discountLkr)}
+                </Text>
+              </View>
+            ) : null}
+
             <View style={[styles.divider, { backgroundColor: colors.line }]} />
 
             <View style={styles.priceRow}>
@@ -334,7 +467,7 @@ export default function ConfirmBookingScreen() {
                   { color: colors.ink, includeFontPadding: false },
                 ]}
               >
-                {formatLkr(proposal?.totalLkr)}
+                {formatLkr(finalTotalLkr)}
               </Text>
             </View>
           </View>

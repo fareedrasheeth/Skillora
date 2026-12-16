@@ -121,6 +121,8 @@ export function CustomerBookingsProvider({ children }) {
       addressLine,
       area,
       discountLkr = 0,
+      voucherCode = null,
+      redemptionId = null,
     }) => {
       const day = findVisitDay(dayId);
       const timeRange = formatTimeRange(startTime);
@@ -148,6 +150,8 @@ export function CustomerBookingsProvider({ children }) {
         addressLine: cleanAddress,
         area: cleanArea,
         totalLkr: finalTotal,
+        discountLkr,
+        voucherCode,
         labourLkr: proposal.labourLkr,
         partsLkr: proposal.partsLkr,
         warrantyDays: proposal.warrantyDays || 30,
@@ -164,6 +168,8 @@ export function CustomerBookingsProvider({ children }) {
           dayId: day.id,
           startTime,
           address: `${cleanAddress}, ${cleanArea}`,
+          ...(redemptionId ? { redemptionId } : {}),
+          ...(voucherCode ? { voucherCode } : {}),
         });
         const merged = { ...newBooking, ...(res || {}) };
         setBookings((prev) => [merged, ...prev]);

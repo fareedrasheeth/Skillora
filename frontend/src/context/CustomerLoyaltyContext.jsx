@@ -30,6 +30,22 @@ export function CustomerLoyaltyProvider({ children }) {
   const monthlyEarned = customer?.monthlyEarnedPoints ?? 240;
   const tier = customer?.loyaltyTier || null;
 
+  const availableVouchers = useMemo(
+    () => redemptions.filter((v) => !v.applied),
+    [redemptions]
+  );
+
+  const markVoucherApplied = useCallback((voucherId) => {
+    if (!voucherId) {
+      return;
+    }
+    setRedemptions((prev) =>
+      prev.map((item) =>
+        item.id === voucherId ? { ...item, applied: true } : item
+      )
+    );
+  }, []);
+
   const refreshLoyalty = useCallback(async () => {
     const [walletResult, rewardsResult, txResult] = await Promise.allSettled([
       loyaltyApi.getWallet(),
@@ -152,6 +168,8 @@ export function CustomerLoyaltyProvider({ children }) {
       rewards,
       transactions,
       redemptions,
+      availableVouchers,
+      markVoucherApplied,
       refreshLoyalty,
       redeemReward,
     }),
@@ -162,6 +180,8 @@ export function CustomerLoyaltyProvider({ children }) {
       rewards,
       transactions,
       redemptions,
+      availableVouchers,
+      markVoucherApplied,
       refreshLoyalty,
       redeemReward,
     ]

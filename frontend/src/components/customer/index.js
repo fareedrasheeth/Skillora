@@ -23,3 +23,4 @@ export {
 export { default as ChatBubble, AttachmentStrip } from './ChatBubble';
 export { default as StarRatingSelector } from './StarRatingSelector';
 export { default as LoyaltyPointsCard } from './LoyaltyPointsCard';
+export { default as ConnectionStatusBanner } from './ConnectionStatusBanner';

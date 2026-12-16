@@ -6,6 +6,7 @@ import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
 import {
   AttachmentStrip,
   ChatBubble,
+  ConnectionStatusBanner,
   CustomerButton,
   CustomerHeaderBar,
   StatusBadge,
@@ -99,6 +100,7 @@ export default function SupportTicketDetailScreen() {
         style={[styles.headerPad, { paddingHorizontal: spacing.sideMargin }]}
       >
         <CustomerHeaderBar title={ticket.id} />
+        <ConnectionStatusBanner style={{ marginBottom: spacing.xs }} />
       </View>
 
       <ScrollView

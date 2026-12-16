@@ -4,6 +4,7 @@ import { MessageCircle, MoreHorizontal } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import CustomerScreenLayout from '@/layouts/CustomerScreenLayout';
 import {
+  ConnectionStatusBanner,
   CustomerButton,
   CustomerHeaderBar,
   JobStatusTimeline,
@@ -76,6 +77,8 @@ export default function VisitDetailsScreen() {
             rightAccessibilityLabel="Manage booking"
             onRightPress={() => setManageOpen(true)}
           />
+
+          <ConnectionStatusBanner />
 
           <View style={{ gap: spacing.xs }}>
             <Text
