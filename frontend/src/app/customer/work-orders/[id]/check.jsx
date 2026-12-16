@@ -18,6 +18,7 @@ import {
 import { CategoryIcon } from '@/features/customer/discovery/categoryIcons';
 import WorkEvidenceSheet from '@/features/customer/tracking/WorkEvidenceSheet';
 import ServiceReceiptSheet from '@/features/customer/tracking/ServiceReceiptSheet';
+import RateServiceSheet from '@/features/customer/reviews/RateServiceSheet';
 import {
   findCategoryBySlugOrName,
   formatLkr,
@@ -25,7 +26,6 @@ import {
 import { CUSTOMER_FEATURE_ROUTES } from '@/navigation/customerRoutes';
 import { useCustomerBookings } from '@/hooks/useCustomerBookings';
 import { useCustomerTheme } from '@/hooks/useCustomerTheme';
-import { useCustomerToast } from '@/context/CustomerToastContext';
 
 function SummaryActionRow({
   icon: Icon,
@@ -90,24 +90,19 @@ function SummaryActionRow({
 export default function CheckWorkScreen() {
   const router = useRouter();
   const params = useLocalSearchParams();
-  const { getBookingById, markBookingReviewed } = useCustomerBookings();
+  const { getBookingById, getReviewForWorkOrder } = useCustomerBookings();
   const { colors, typography, radii, spacing } = useCustomerTheme();
-  const { showToast } = useCustomerToast();
 
   const workOrderId = typeof params.id === 'string' ? params.id : 'WO-904';
   const booking = getBookingById(workOrderId);
+  const existingReview = getReviewForWorkOrder(workOrderId);
 
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
+  const [rateOpen, setRateOpen] = useState(false);
 
   const cat = findCategoryBySlugOrName(booking?.categorySlug || 'ac-repair');
   const firstName = (booking?.providerName || 'Nimal').split(/\s+/)[0];
-
-  function handleApprove() {
-    markBookingReviewed(workOrderId);
-    showToast('Review saved · 40 points earned');
-    router.back();
-  }
 
   return (
     <CustomerScreenLayout scrollable>
@@ -250,8 +245,9 @@ export default function CheckWorkScreen() {
         </View>
 
         <CustomerButton
-          title="Approve & review"
-          onPress={handleApprove}
+          title={existingReview ? 'View your review' : 'Approve & review'}
+          variant={existingReview ? 'secondary' : 'primary'}
+          onPress={() => setRateOpen(true)}
         />
       </View>
 
@@ -269,6 +265,14 @@ export default function CheckWorkScreen() {
         partsLkr={booking?.partsLkr ?? 1500}
         totalLkr={booking?.totalLkr ?? 4500}
         onClose={() => setReceiptOpen(false)}
+      />
+
+      <RateServiceSheet
+        visible={rateOpen}
+        workOrderId={workOrderId}
+        categoryName={booking?.categoryName || 'AC repair'}
+        providerName={booking?.providerName || 'Nimal Perera'}
+        onClose={() => setRateOpen(false)}
       />
     </CustomerScreenLayout>
   );

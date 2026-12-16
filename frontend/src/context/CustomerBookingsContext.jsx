@@ -12,6 +12,11 @@ import {
   formatTimeRange,
   hasBookingSlotConflict,
 } from '../../shared/src/customerBookings';
+import {
+  REVIEW_POINTS_REWARD,
+  createCustomerReviewsApi,
+} from '../../shared/src/customerReviews';
+import { ApiError } from '../../shared/src/apiClient';
 import { useCustomerAuth } from '@/hooks/useCustomerAuth';
 
 export const CustomerBookingsContext = createContext(null);
@@ -72,11 +77,13 @@ const INITIAL_BOOKINGS = [
 ];
 
 export function CustomerBookingsProvider({ children }) {
-  const { api, activeAddress } = useCustomerAuth();
+  const { api, activeAddress, setCustomer } = useCustomerAuth();
   const bookingsApi = useMemo(() => createCustomerBookingsApi(api), [api]);
+  const reviewsApi = useMemo(() => createCustomerReviewsApi(api), [api]);
 
   const [quotations] = useState(SEEDED_QUOTATIONS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [reviewsByWorkOrder, setReviewsByWorkOrder] = useState({});
   const [pendingSlot, setPendingSlot] = useState({
     dayId: '2026-12-16',
     startTime: '10:00',
@@ -255,10 +262,80 @@ export function CustomerBookingsProvider({ children }) {
     );
   }, []);
 
+  const getReviewForWorkOrder = useCallback(
+    (workOrderId) => reviewsByWorkOrder[workOrderId] || null,
+    [reviewsByWorkOrder]
+  );
+
+  const submitWorkOrderReview = useCallback(
+    async (workOrderId, { rating, comment = '' }) => {
+      if (reviewsByWorkOrder[workOrderId]) {
+        throw new ApiError({
+          status: 409,
+          code: 'REVIEW_EXISTS',
+          message: 'You have already reviewed this service.',
+        });
+      }
+
+      const reviewRecord = {
+        id: `rev-${Date.now()}`,
+        workOrderId,
+        rating: Number(rating),
+        comment: String(comment || '').trim(),
+        pointsEarned: REVIEW_POINTS_REWARD,
+        submittedAt: new Date().toISOString(),
+      };
+
+      try {
+        const res = await reviewsApi.submitReview(workOrderId, {
+          rating,
+          comment,
+        });
+        const merged = { ...reviewRecord, ...(res || {}) };
+        setReviewsByWorkOrder((prev) => ({ ...prev, [workOrderId]: merged }));
+        markBookingReviewed(workOrderId);
+        setCustomer((prev) =>
+          prev
+            ? {
+                ...prev,
+                loyaltyPoints:
+                  (prev.loyaltyPoints ?? 0) + (merged.pointsEarned ?? REVIEW_POINTS_REWARD),
+                monthlyEarnedPoints:
+                  (prev.monthlyEarnedPoints ?? 0) + (merged.pointsEarned ?? REVIEW_POINTS_REWARD),
+              }
+            : prev
+        );
+        return merged;
+      } catch (err) {
+        if (err?.status === 0) {
+          setReviewsByWorkOrder((prev) => ({
+            ...prev,
+            [workOrderId]: reviewRecord,
+          }));
+          markBookingReviewed(workOrderId);
+          setCustomer((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  loyaltyPoints: (prev.loyaltyPoints ?? 0) + REVIEW_POINTS_REWARD,
+                  monthlyEarnedPoints:
+                    (prev.monthlyEarnedPoints ?? 0) + REVIEW_POINTS_REWARD,
+                }
+              : prev
+          );
+          return reviewRecord;
+        }
+        throw err;
+      }
+    },
+    [reviewsByWorkOrder, reviewsApi, markBookingReviewed, setCustomer]
+  );
+
   const value = useMemo(
     () => ({
       quotations,
       bookings,
+      reviewsByWorkOrder,
       pendingSlot,
       setPendingSlot,
       getQuotationsForRequest,
@@ -268,10 +345,13 @@ export function CustomerBookingsProvider({ children }) {
       rescheduleBooking,
       cancelBooking,
       markBookingReviewed,
+      getReviewForWorkOrder,
+      submitWorkOrderReview,
     }),
     [
       quotations,
       bookings,
+      reviewsByWorkOrder,
       pendingSlot,
       getQuotationsForRequest,
       getQuotationById,
@@ -280,6 +360,8 @@ export function CustomerBookingsProvider({ children }) {
       rescheduleBooking,
       cancelBooking,
       markBookingReviewed,
+      getReviewForWorkOrder,
+      submitWorkOrderReview,
     ]
   );
 
