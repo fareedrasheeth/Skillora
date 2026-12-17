@@ -1,3 +1,5 @@
+import { createProfessionalAuthApi } from './auth.js';
+
 function requireResourceId(id, resourceName) {
   if (typeof id !== 'string' || !id.trim()) {
     throw new TypeError(`A ${resourceName} ID is required.`);
@@ -32,6 +34,7 @@ export function createProfessionalApi(apiClient) {
   }
 
   return {
+    auth: createProfessionalAuthApi(apiClient),
     career: {
       listVacancyMatches(query, options) {
         return apiClient.getPage(

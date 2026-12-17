@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -7,9 +8,15 @@ import {
   View,
   useColorScheme,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { Link } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { createApiClient, getTheme, useApiConnection } from '@skillora/shared';
+import {
+  createApiClient,
+  getTheme,
+  resolveApiBaseUrl,
+  useApiConnection,
+} from '@skillora/shared';
 
 const roles = [
   {
@@ -33,7 +40,14 @@ const roles = [
 ];
 
 const apiClient = createApiClient({
-  baseUrl: process.env.EXPO_PUBLIC_API_BASE_URL || 'http://10.0.2.2:8080/api/v1',
+  baseUrl: resolveApiBaseUrl({
+    envBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL,
+    platform: Platform.OS === 'ios' ? 'ios' : 'android',
+    isPhysicalDevice: Boolean(Constants.isDevice),
+    expoHostUri: Constants.expoConfig?.hostUri
+      || Constants.manifest2?.extra?.expoGo?.debuggerHost
+      || null,
+  }),
 });
 
 function ApiConnection({ connection, theme }) {

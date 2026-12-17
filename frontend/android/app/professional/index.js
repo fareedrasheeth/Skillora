@@ -18,6 +18,9 @@ export default function ProfessionalTodayScreen() {
     scheduleEvents,
     serviceRequests,
     registrationPreviewComplete,
+    isAuthenticated,
+    sessionStatus,
+    signOut,
   } = useProfessionalProfile();
   const todayEvents = scheduleEvents
     .filter((event) => event.day === 'wed')
@@ -31,13 +34,19 @@ export default function ProfessionalTodayScreen() {
     <Screen contentStyle={styles.content} footer={<ProfessionalTabs active="today" />}>
       <View style={styles.topline}>
         <Text style={[styles.brand, { color: theme.text }]}>skillora</Text>
-        <Text style={[styles.mode, { color: theme.textMuted }]}>DEMO PREVIEW</Text>
+        <Text style={[styles.mode, { color: theme.textMuted }]}>
+          {isAuthenticated ? 'LIVE SESSION' : 'DEMO PREVIEW'}
+        </Text>
       </View>
       <ScreenTitle title="Today" subtitle={`Welcome, ${profile.fullName}`} />
       <PreviewNotice>
-        {registrationPreviewComplete
-          ? 'Your registration details are active in this local profile preview only. No account or authenticated session exists; visits and requests are sample data.'
-          : 'Example dashboard content only. You are not signed in, and these sample visits and requests are not live data.'}
+        {isAuthenticated
+          ? 'Signed in to the Skillora API session. Domain endpoints outside auth/files still render sample preview data until wired in later modules.'
+          : sessionStatus === 'expired'
+            ? 'Your previous session expired. Sign in again to reconnect to live APIs.'
+            : registrationPreviewComplete
+              ? 'Your registration details are active in this local profile preview only. No account or authenticated session exists; visits and requests are sample data.'
+              : 'Example dashboard content only. You are not signed in, and these sample visits and requests are not live data.'}
       </PreviewNotice>
 
       <Surface style={[styles.nextVisit, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
@@ -121,7 +130,11 @@ export default function ProfessionalTodayScreen() {
         >
           {registrationPreviewComplete ? 'Review profile preview' : 'Create a professional account'}
         </ActionButton>
-        <ActionButton href="/professional/sign-in" secondary>Sign in</ActionButton>
+        {isAuthenticated ? (
+          <ActionButton onPress={signOut} secondary>Sign out</ActionButton>
+        ) : (
+          <ActionButton href="/professional/sign-in" secondary>Sign in</ActionButton>
+        )}
       </View>
     </Screen>
   );

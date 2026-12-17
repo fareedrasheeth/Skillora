@@ -1,3 +1,113 @@
+export const DEFAULT_ANDROID_API_BASE_URL = 'http://10.0.2.2:8080/api/v1';
+export const DEFAULT_IOS_SIMULATOR_API_BASE_URL = 'http://localhost:8080/api/v1';
+export const DEFAULT_API_PORT = 8080;
+export const RECOMMENDATIONS_UNAVAILABLE_CODE = 'RECOMMENDATIONS_UNAVAILABLE';
+
+export function extractHostFromExpoUri(expoHostUri) {
+  if (!expoHostUri || typeof expoHostUri !== 'string') {
+    return null;
+  }
+
+  const withoutProtocol = expoHostUri.trim().replace(/^[a-zA-Z]+:\/\//, '');
+  const hostPort = withoutProtocol.split('/')[0] || '';
+  const host = hostPort.split(':')[0] || '';
+  if (!host || host === 'localhost' || host === '127.0.0.1') {
+    return null;
+  }
+
+  return host;
+}
+
+export function resolveApiBaseUrl({
+  envBaseUrl,
+  platform = 'android',
+  isPhysicalDevice = false,
+  expoHostUri = null,
+  apiPort = DEFAULT_API_PORT,
+} = {}) {
+  if (envBaseUrl && String(envBaseUrl).trim()) {
+    return String(envBaseUrl).trim().replace(/\/+$/, '');
+  }
+
+  if (isPhysicalDevice) {
+    const lanHost = extractHostFromExpoUri(expoHostUri);
+    if (lanHost) {
+      return `http://${lanHost}:${apiPort}/api/v1`;
+    }
+  }
+
+  if (platform === 'ios') {
+    return DEFAULT_IOS_SIMULATOR_API_BASE_URL;
+  }
+
+  return DEFAULT_ANDROID_API_BASE_URL;
+}
+
+export function createIdempotencyKey(operation = 'op') {
+  const cleanOp = String(operation).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 24) || 'op';
+  const randomPart = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return `${cleanOp}-${randomPart}`;
+}
+
+export function normalizeFieldErrors(fieldErrors) {
+  if (!fieldErrors) {
+    return {};
+  }
+
+  if (Array.isArray(fieldErrors)) {
+    const mapped = {};
+    for (const entry of fieldErrors) {
+      if (entry && typeof entry.field === 'string' && typeof entry.message === 'string' && !mapped[entry.field]) {
+        mapped[entry.field] = entry.message;
+      }
+    }
+    return mapped;
+  }
+
+  if (typeof fieldErrors === 'object') {
+    return { ...fieldErrors };
+  }
+
+  return {};
+}
+
+export function isRecommendationsUnavailable(error) {
+  if (!error) {
+    return false;
+  }
+
+  return error.status === 503 || error.code === RECOMMENDATIONS_UNAVAILABLE_CODE;
+}
+
+export async function withRecommendationFallback(requestFn, emptyItems = []) {
+  try {
+    const data = await requestFn();
+    const items = Array.isArray(data?.items)
+      ? data.items
+      : Array.isArray(data)
+        ? data
+        : emptyItems;
+    return {
+      items,
+      data,
+      unavailable: false,
+      error: null,
+    };
+  } catch (error) {
+    if (isRecommendationsUnavailable(error)) {
+      return {
+        items: emptyItems,
+        data: null,
+        unavailable: true,
+        error,
+      };
+    }
+    throw error;
+  }
+}
+
 export class ApiError extends Error {
   constructor({
     status = 0,
@@ -6,6 +116,7 @@ export class ApiError extends Error {
     fieldErrors = {},
     requestId,
     cause,
+    raw = null,
   }) {
     super(message);
     this.name = 'ApiError';
@@ -14,6 +125,7 @@ export class ApiError extends Error {
     this.fieldErrors = fieldErrors;
     this.requestId = requestId;
     this.cause = cause;
+    this.raw = raw;
   }
 }
 
@@ -91,10 +203,12 @@ function resolveUrl(baseUrl, path) {
 }
 
 export function createApiClient({
-  baseUrl,
+  baseUrl = DEFAULT_ANDROID_API_BASE_URL,
   getAccessToken,
+  getToken,
+  onUnauthorized,
   fetchImpl = globalThis.fetch,
-}) {
+} = {}) {
   if (typeof baseUrl !== 'string' || baseUrl.trim() === '') {
     throw new TypeError('An API base URL is required.');
   }
@@ -103,7 +217,8 @@ export function createApiClient({
     throw new TypeError('A Fetch-compatible implementation is required.');
   }
 
-  const apiBaseUrl = baseUrl.trim();
+  const apiBaseUrl = baseUrl.trim().replace(/\/+$/, '');
+  const resolveAccessToken = getAccessToken || getToken;
 
   async function request(path, options = {}) {
     if (typeof path !== 'string' || path.trim() === '') {
@@ -114,8 +229,14 @@ export function createApiClient({
       body,
       headers: suppliedHeaders,
       method = 'GET',
+      query,
+      skipAuth = false,
+      idempotent = false,
+      idempotencyKey,
+      idempotencyOperation,
       ...fetchOptions
     } = options;
+    const targetPath = query !== undefined ? addQueryParams(path.trim(), query) : path.trim();
     const headers = new Headers(suppliedHeaders);
     let requestBody = body;
 
@@ -126,10 +247,10 @@ export function createApiClient({
       headers.delete('Content-Type');
     }
 
-    if (getAccessToken) {
+    if (!skipAuth && resolveAccessToken) {
       let accessToken;
       try {
-        accessToken = await getAccessToken();
+        accessToken = await resolveAccessToken();
       } catch (cause) {
         throw new ApiError({
           status: 0,
@@ -144,13 +265,19 @@ export function createApiClient({
       }
     }
 
+    if (idempotent || idempotencyKey) {
+      const normalizedOp = idempotencyOperation
+        || `${String(method).toLowerCase()}-${targetPath.split('?')[0]}`;
+      headers.set('Idempotency-Key', idempotencyKey || createIdempotencyKey(normalizedOp));
+    }
+
     let response;
     try {
-      response = await fetchImpl(resolveUrl(apiBaseUrl, path.trim()), {
+      response = await fetchImpl(resolveUrl(apiBaseUrl, targetPath), {
         ...fetchOptions,
         method,
         headers,
-        body: requestBody,
+        body: method === 'GET' || method === 'HEAD' ? undefined : requestBody,
       });
     } catch (cause) {
       if (cause && typeof cause === 'object' && cause.name === 'AbortError') {
@@ -165,7 +292,7 @@ export function createApiClient({
       });
     }
 
-    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+    const contentType = (response.headers?.get?.('content-type') || '').toLowerCase();
     let data;
     try {
       data = response.status === 204
@@ -174,7 +301,7 @@ export function createApiClient({
           ? await response.json()
           : await response.text();
     } catch (cause) {
-      const requestId = response.headers.get('x-request-id') || undefined;
+      const requestId = response.headers?.get?.('x-request-id') || undefined;
       throw new ApiError({
         status: response.status,
         code: response.ok ? 'INVALID_RESPONSE' : 'HTTP_ERROR',
@@ -188,23 +315,29 @@ export function createApiClient({
 
     if (!response.ok) {
       const errorBody = data && typeof data === 'object' ? data : {};
-      const fieldErrors = errorBody.fieldErrors;
       const requestId = typeof errorBody.requestId === 'string' && errorBody.requestId.trim()
         ? errorBody.requestId
-        : response.headers.get('x-request-id') || undefined;
-      throw new ApiError({
+        : response.headers?.get?.('x-request-id') || undefined;
+      const apiError = new ApiError({
         status: response.status,
         code: typeof errorBody.code === 'string' && errorBody.code.trim()
           ? errorBody.code
-          : 'HTTP_ERROR',
+          : response.status === 503
+            ? RECOMMENDATIONS_UNAVAILABLE_CODE
+            : 'HTTP_ERROR',
         message: typeof errorBody.message === 'string' && errorBody.message.trim()
           ? errorBody.message
           : `Request failed with status ${response.status}.`,
-        fieldErrors: fieldErrors && typeof fieldErrors === 'object' && !Array.isArray(fieldErrors)
-          ? fieldErrors
-          : {},
+        fieldErrors: normalizeFieldErrors(errorBody.fieldErrors),
         requestId,
+        raw: errorBody,
       });
+
+      if (!skipAuth && response.status === 401 && typeof onUnauthorized === 'function') {
+        onUnauthorized(apiError);
+      }
+
+      throw apiError;
     }
 
     return data;
@@ -223,6 +356,7 @@ export function createApiClient({
   }
 
   return {
+    baseUrl: apiBaseUrl,
     request,
     get: (path, options) => request(path, { ...options, method: 'GET' }),
     getPage: (path, query = {}, options) => request(addQueryParams(path, query), {
@@ -234,5 +368,6 @@ export function createApiClient({
     patch: (path, body, options) => request(path, { ...options, method: 'PATCH', body }),
     delete: (path, options) => request(path, { ...options, method: 'DELETE' }),
     upload,
+    checkHealth: (options) => request('health', { ...options, method: 'GET', skipAuth: true }),
   };
 }

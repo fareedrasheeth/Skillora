@@ -19,6 +19,14 @@ function createRecordingClient() {
 test('professional API adapter requires the shared request helpers', () => {
   assert.throws(() => createProfessionalApi(null), TypeError);
   assert.throws(() => createProfessionalApi({ get() {} }), TypeError);
+
+  const { client } = createRecordingClient();
+  const api = createProfessionalApi(client);
+  assert.equal(typeof api.auth.login, 'function');
+  assert.equal(typeof api.auth.register, 'function');
+  assert.equal(typeof api.auth.verifyEmail, 'function');
+  assert.equal(typeof api.auth.requestPasswordReset, 'function');
+  assert.equal(typeof api.auth.submitSuspensionAppeal, 'function');
 });
 
 test('career adapter follows the proposed vacancy and training routes', async () => {

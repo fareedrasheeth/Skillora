@@ -5,6 +5,7 @@ import {
   PreviewNotice,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
@@ -12,24 +13,44 @@ import {
   getProfessionalAccessPresentation,
   professionalAccessStates,
 } from '../../src/features/professional/auth.js';
+import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
 export default function ProfessionalAccessPreviewScreen() {
   const theme = useProfessionalTheme();
   const { state } = useLocalSearchParams();
-  const presentation = getProfessionalAccessPresentation(state);
+  const { sessionStatus, suspensionRef } = useProfessionalProfile();
+  const resolvedState = typeof state === 'string' && state.trim()
+    ? state
+    : (sessionStatus === 'expired' || sessionStatus === 'revoked' ? sessionStatus : 'required');
+  const presentation = getProfessionalAccessPresentation(resolvedState);
 
   return (
     <Screen>
       <ScreenTitle
-        eyebrow="Access state preview"
+        eyebrow="Access & session state"
         title={presentation.title}
-        subtitle="Example outcomes for sign-in and professional account access."
+        subtitle="Sign-in, session expiry, and access recovery outcomes."
       />
       <PreviewNotice>
-        Preview only. No credentials are checked and no account is authenticated or blocked here. The server must make all real authentication and authorization decisions.
+        {sessionStatus === 'expired' || sessionStatus === 'revoked' || sessionStatus === 'suspended'
+          ? `Current session state: ${sessionStatus.toUpperCase()}${suspensionRef ? ` (Ref: ${suspensionRef})` : ''}. Real access decisions remain enforced by the backend.`
+          : 'Select an outcome below to preview access states. The server makes all real authentication and authorization decisions.'}
       </PreviewNotice>
 
       <Surface style={styles.card}>
+        <View style={styles.statusRow}>
+          <Text style={[styles.label, { color: theme.textMuted }]}>Session status</Text>
+          <StatusBadge
+            label={sessionStatus.toUpperCase()}
+            tone={sessionStatus === 'authenticated'
+              ? 'success'
+              : sessionStatus === 'expired'
+                ? 'warning'
+                : sessionStatus === 'revoked' || sessionStatus === 'suspended'
+                  ? 'danger'
+                  : 'neutral'}
+          />
+        </View>
         <Text style={[styles.label, { color: theme.textMuted }]}>Preview a state</Text>
         <View style={styles.options}>
           {professionalAccessStates.map((item) => {
@@ -71,7 +92,7 @@ export default function ProfessionalAccessPreviewScreen() {
             {presentation.secondaryActionLabel}
           </ActionButton>
         ) : null}
-        <ActionButton href="/professional" secondary>Return to Today preview</ActionButton>
+        <ActionButton href="/professional" secondary>Return to Today</ActionButton>
       </Surface>
     </Screen>
   );
@@ -80,6 +101,12 @@ export default function ProfessionalAccessPreviewScreen() {
 const styles = StyleSheet.create({
   card: {
     gap: 14,
+    marginTop: 14,
+  },
+  statusRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   label: {
     fontSize: 12,
