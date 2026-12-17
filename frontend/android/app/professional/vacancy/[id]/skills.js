@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -9,7 +11,7 @@ import {
   useProfessionalTheme,
 } from '../../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
-import { compareSkills, sampleVacancies } from '../../../../src/features/professional/career.js';
+import { compareSkills } from '../../../../src/features/professional/career.js';
 
 function SkillGroup({ title, skills, matchedIds, theme }) {
   return (
@@ -48,14 +50,54 @@ function SkillGroup({ title, skills, matchedIds, theme }) {
 export default function ProfessionalSkillComparisonScreen() {
   const theme = useProfessionalTheme();
   const { id, recommendationState } = useLocalSearchParams();
-  const { profile } = useProfessionalProfile();
-  const vacancy = typeof id === 'string'
-    ? sampleVacancies.find((item) => item.id === id)
+  const {
+    isAuthenticated,
+    profile,
+    vacancies,
+    recommendationsAvailable: contextRecommendationsAvailable,
+    vacancyComparisons,
+    refreshVacancyDetail,
+  } = useProfessionalProfile();
+
+  const vacancyId = typeof id === 'string' ? id : '';
+  const vacancy = vacancyId
+    ? vacancies.find((item) => item.id === vacancyId)
     : undefined;
-  const recommendationsAvailable = recommendationState !== 'unavailable';
-  const comparison = vacancy
-    ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
-    : { dataStatus: 'INSUFFICIENT_DATA' };
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && vacancyId && !vacancyComparisons[vacancyId]));
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated || !vacancyId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshVacancyDetail(vacancyId, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setLoadError(error?.message || 'Unable to load skill comparison.');
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshVacancyDetail, vacancyId]);
+
+  const recommendationsAvailable = isAuthenticated
+    ? contextRecommendationsAvailable
+    : recommendationState !== 'unavailable';
+
+  const comparison = isAuthenticated && vacancyComparisons[vacancyId]
+    ? vacancyComparisons[vacancyId]
+    : (vacancy
+      ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
+      : { dataStatus: 'INSUFFICIENT_DATA' });
+
   const requiredMatched = new Set(
     comparison.dataStatus === 'AVAILABLE'
       ? comparison.required.matched.map((skill) => skill.id)
@@ -85,9 +127,16 @@ export default function ProfessionalSkillComparisonScreen() {
       ) : null}
       <ScreenTitle title="Your skill comparison" />
 
-      {!vacancy ? (
+      {loading && !vacancyComparisons[vacancyId] ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.body, { color: theme.textMuted }]}>Comparing canonical skills...</Text>
+        </View>
+      ) : !vacancy ? (
         <Surface style={styles.stateCard}>
-          <Text style={[styles.body, { color: theme.textMuted }]}>This vacancy is not available.</Text>
+          <Text style={[styles.body, { color: theme.textMuted }]}>
+            {loadError || 'This vacancy is not available.'}
+          </Text>
           <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
         </Surface>
       ) : !recommendationsAvailable ? (
@@ -107,11 +156,18 @@ export default function ProfessionalSkillComparisonScreen() {
       ) : (
         <>
           <PreviewNotice>
-            Sample comparison using canonical demo skill IDs. Only the recommendation service can calculate live match results.
+            {isAuthenticated
+              ? 'Skill comparison calculated from your saved canonical profile skills.'
+              : 'Sample comparison using canonical demo skill IDs. Only the recommendation service can calculate live match results.'}
           </PreviewNotice>
+          {loadError ? (
+            <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
+          ) : null}
           <Text style={[styles.vacancyTitle, { color: theme.text }]}>{vacancy.title}</Text>
           <Text style={[styles.subtitle, { color: theme.textMuted }]}>
-            Based on skills recorded in the sample profile.
+            {isAuthenticated
+              ? 'Based on skills recorded in your Skillora profile.'
+              : 'Based on skills recorded in the sample profile.'}
           </Text>
           <SkillGroup
             title="Required"
@@ -153,6 +209,15 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
+  },
+  inlineFeedback: {
+    marginTop: 10,
   },
   body: {
     fontSize: 13,

@@ -6,6 +6,11 @@ import {
   getProfileSkillIds,
   getMatchedVacancies,
   getMatchingTrainingResources,
+  isSafeHttpUrl,
+  normalizeSkillComparison,
+  normalizeTrainingResource,
+  normalizeVacancy,
+  normalizeVacancyApplication,
   sampleVacancies,
   sampleTrainingResources,
 } from './career.js';
@@ -171,4 +176,61 @@ test('vacancy application preview requires confirmed eligibility and a complete 
     { motivation: 'Too short' },
     options,
   ).ok, false);
+});
+
+test('career response normalizers handle server SkillComparison, safe URLs, vacancies, and applications', () => {
+  const vacancy = normalizeVacancy({
+    id: 'VAC-300',
+    title: 'HVAC Specialist',
+    company: { name: 'Serendib Cooling', verified: true },
+    area: 'Colombo',
+    type: 'Full time',
+    requiredSkills: [
+      { id: 'ac_servicing', name: 'AC servicing' },
+      { id: 'electrical_diagnostics', name: 'Electrical diagnostics' },
+    ],
+    preferredSkills: [{ id: 'customer_communication', name: 'Customer communication' }],
+    mandatoryQualificationStatus: 'MEETS',
+  });
+  assert.equal(vacancy.company, 'Serendib Cooling');
+  assert.equal(vacancy.verifiedCompany, true);
+
+  const comparison = normalizeSkillComparison(
+    {
+      dataStatus: 'AVAILABLE',
+      matchedRequiredSkillIds: ['ac_servicing'],
+      missingRequiredSkillIds: ['electrical_diagnostics'],
+      matchedPreferredSkillIds: [],
+      missingPreferredSkillIds: ['customer_communication'],
+    },
+    vacancy,
+  );
+  assert.equal(comparison.dataStatus, 'AVAILABLE');
+  assert.equal(comparison.required.matched[0].name, 'AC servicing');
+  assert.equal(comparison.required.missing[0].id, 'electrical_diagnostics');
+  assert.deepEqual(normalizeSkillComparison({ dataStatus: 'INSUFFICIENT_DATA' }), {
+    dataStatus: 'INSUFFICIENT_DATA',
+  });
+
+  assert.equal(isSafeHttpUrl('https://ocw.mit.edu/course'), true);
+  assert.equal(isSafeHttpUrl('javascript:alert(1)'), false);
+
+  const resource = normalizeTrainingResource({
+    id: 'TR-99',
+    title: 'Electrical Safety',
+    provider: 'Skillora Academy',
+    url: 'https://example.com/course',
+    skillIds: ['electrical_diagnostics'],
+    cost: 'Free',
+  });
+  assert.equal(resource.url, 'https://example.com/course');
+  assert.deepEqual(resource.mappedSkillIds, ['electrical_diagnostics']);
+
+  const app = normalizeVacancyApplication({
+    id: 'APP-99',
+    vacancyId: 'VAC-300',
+    status: 'SUBMITTED',
+    motivation: 'Experienced AC technician.',
+  });
+  assert.equal(app.status, 'SUBMITTED');
 });

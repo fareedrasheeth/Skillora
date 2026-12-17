@@ -222,3 +222,135 @@ export function createVacancyApplicationPreview(vacancy, profile, applicationDra
       },
     };
 }
+
+function normalizeSkillItem(item) {
+  if (typeof item === 'string' && item.trim()) {
+    return { id: item.trim(), name: item.trim().replace(/_/g, ' ') };
+  }
+  if (item && typeof item.id === 'string' && item.id.trim()) {
+    return {
+      id: item.id.trim(),
+      name: typeof item.name === 'string' && item.name.trim()
+        ? item.name.trim()
+        : item.id.trim().replace(/_/g, ' '),
+    };
+  }
+  return null;
+}
+
+export function normalizeVacancy(item = {}) {
+  const source = item?.vacancy || item || {};
+  const requiredSkills = Array.isArray(source.requiredSkills)
+    ? source.requiredSkills.map(normalizeSkillItem).filter(Boolean)
+    : null;
+  const preferredSkills = Array.isArray(source.preferredSkills)
+    ? source.preferredSkills.map(normalizeSkillItem).filter(Boolean)
+    : null;
+
+  return {
+    id: String(source.id || ''),
+    title: String(source.title || 'Vacancy'),
+    company: typeof source.company === 'string'
+      ? source.company
+      : String(source.company?.name || source.companyName || 'Company'),
+    verifiedCompany: source.verifiedCompany !== undefined
+      ? Boolean(source.verifiedCompany)
+      : Boolean(source.company?.verified ?? true),
+    location: String(source.location || source.area || 'Location unavailable'),
+    employmentType: String(source.employmentType || source.type || 'Full time'),
+    workplace: String(source.workplace || 'On site'),
+    summary: String(source.summary || source.description || ''),
+    qualification: String(source.qualification || 'Relevant trade qualification'),
+    experience: String(source.experience || 'Experience specified by employer'),
+    closingDate: String(source.closingDate || source.closesAt || source.closes || 'Open'),
+    requiredSkills,
+    preferredSkills,
+    mandatoryQualificationStatus: String(source.mandatoryQualificationStatus || 'UNKNOWN'),
+    eligibilityReasons: Array.isArray(source.eligibilityReasons) ? source.eligibilityReasons : [],
+  };
+}
+
+export function normalizeSkillComparison(response, vacancy = null) {
+  if (!response || typeof response !== 'object' || response.dataStatus !== 'AVAILABLE') {
+    return { dataStatus: 'INSUFFICIENT_DATA' };
+  }
+
+  if (response.required && response.preferred) {
+    return {
+      dataStatus: 'AVAILABLE',
+      required: {
+        matched: Array.isArray(response.required.matched) ? response.required.matched.map(normalizeSkillItem).filter(Boolean) : [],
+        missing: Array.isArray(response.required.missing) ? response.required.missing.map(normalizeSkillItem).filter(Boolean) : [],
+      },
+      preferred: {
+        matched: Array.isArray(response.preferred.matched) ? response.preferred.matched.map(normalizeSkillItem).filter(Boolean) : [],
+        missing: Array.isArray(response.preferred.missing) ? response.preferred.missing.map(normalizeSkillItem).filter(Boolean) : [],
+      },
+    };
+  }
+
+  const lookup = new Map();
+  for (const skill of [...(vacancy?.requiredSkills || []), ...(vacancy?.preferredSkills || [])]) {
+    if (skill?.id) {
+      lookup.set(skill.id, skill);
+    }
+  }
+  const mapIds = (ids) => (Array.isArray(ids) ? ids : [])
+    .filter((id) => typeof id === 'string' && id.trim())
+    .map((id) => lookup.get(id.trim()) || { id: id.trim(), name: id.trim().replace(/_/g, ' ') });
+
+  return {
+    dataStatus: 'AVAILABLE',
+    required: {
+      matched: mapIds(response.matchedRequiredSkillIds),
+      missing: mapIds(response.missingRequiredSkillIds),
+    },
+    preferred: {
+      matched: mapIds(response.matchedPreferredSkillIds),
+      missing: mapIds(response.missingPreferredSkillIds),
+    },
+  };
+}
+
+export function isSafeHttpUrl(url) {
+  if (typeof url !== 'string' || !url.trim()) {
+    return false;
+  }
+  try {
+    const parsed = new URL(url.trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeTrainingResource(item = {}) {
+  const url = isSafeHttpUrl(item.url) ? item.url.trim() : null;
+  return {
+    id: String(item.id || ''),
+    title: String(item.title || 'Training resource'),
+    provider: String(item.provider || 'Training provider'),
+    url,
+    mappedSkillIds: Array.isArray(item.mappedSkillIds)
+      ? item.mappedSkillIds
+      : (Array.isArray(item.skillIds) ? item.skillIds : []),
+    language: String(item.language || 'English'),
+    costCategory: String(item.costCategory || item.cost || 'Free'),
+    lastReviewedDate: String(item.lastReviewedDate || item.reviewedAt || 'Recently reviewed'),
+    active: item.active !== false,
+    reviewed: item.reviewed !== false,
+    reason: String(item.reason || ''),
+  };
+}
+
+export function normalizeVacancyApplication(item = {}) {
+  return {
+    id: String(item.id || ''),
+    vacancyId: String(item.vacancyId || ''),
+    vacancyTitle: String(item.vacancyTitle || ''),
+    professionalName: String(item.professionalName || ''),
+    motivation: String(item.motivation || ''),
+    status: String(item.status || 'SUBMITTED'),
+    createdAt: item.createdAt || null,
+  };
+}

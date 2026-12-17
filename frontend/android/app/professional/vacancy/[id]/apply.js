@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -10,38 +12,52 @@ import {
   useProfessionalTheme,
 } from '../../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
-import { createVacancyApplicationPreview, sampleVacancies } from '../../../../src/features/professional/career.js';
 
 export default function ProfessionalVacancyApplicationScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
-  const { applications, profile, setApplications } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    applications,
+    profile,
+    vacancies,
+    submitVacancyApplication,
+  } = useProfessionalProfile();
   const vacancy = typeof id === 'string'
-    ? sampleVacancies.find((item) => item.id === id)
+    ? vacancies.find((item) => item.id === id)
     : undefined;
   const existingApplication = applications.find((item) => item.vacancyId === vacancy?.id);
   const [motivation, setMotivation] = useState('');
   const [errors, setErrors] = useState({});
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+  const [submitting, setSubmitting] = useState(false);
 
-  function submitPreview() {
-    const result = createVacancyApplicationPreview(
-      vacancy,
-      profile,
-      { motivation },
-      {
-        id: `APP-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-      },
-    );
-    if (!result.ok) {
-      setErrors(result.errors);
-      setMessage('');
-      return;
+  async function handleSubmit() {
+    setSubmitting(true);
+    setErrors({});
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await submitVacancyApplication({ vacancy, motivation });
+      if (!result.ok) {
+        setErrors(result.errors || {});
+        return;
+      }
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Application submitted to the employer.'
+          : 'Application saved in this preview only. It was not sent to the employer.',
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['motivation']);
+      setErrors(mapped.fieldErrors);
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setSubmitting(false);
     }
-
-    setApplications((current) => [...current, result.application]);
-    setMessage('Application saved in this preview only. It was not sent to the employer.');
   }
 
   return (
@@ -61,7 +77,7 @@ export default function ProfessionalVacancyApplicationScreen() {
           <ScreenTitle title="Vacancy not found" />
           <Surface>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              This opportunity is not available in the sample vacancy list.
+              This opportunity is not available.
             </Text>
             <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
           </Surface>
@@ -70,20 +86,26 @@ export default function ProfessionalVacancyApplicationScreen() {
         <>
           <ScreenTitle title="Apply for this role" subtitle={vacancy.title} />
           <PreviewNotice>
-            Preview only. Eligibility, profile data, and applications are not submitted to an employer.
+            {isAuthenticated
+              ? 'Your professional profile and experience summary will be submitted to the verified employer.'
+              : 'Preview only. Eligibility, profile data, and applications are not submitted to an employer.'}
           </PreviewNotice>
           {vacancy.mandatoryQualificationStatus !== 'MEETS' ? (
             <Surface style={styles.stateCard}>
               <Text style={[styles.stateTitle, { color: theme.warning }]}>Eligibility is not confirmed</Text>
               <Text style={[styles.body, { color: theme.textMuted }]}>
-                The preview cannot confirm this vacancy’s mandatory requirements, so an application cannot be prepared.
+                Mandatory requirements could not be confirmed for this vacancy, so an application cannot be submitted.
               </Text>
             </Surface>
           ) : existingApplication ? (
             <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
-              <Text style={[styles.stateTitle, { color: theme.primary }]}>Preview application saved</Text>
+              <Text style={[styles.stateTitle, { color: theme.primary }]}>
+                {existingApplication.status === 'PREVIEW_NOT_SUBMITTED'
+                  ? 'Preview application saved'
+                  : 'Application submitted'}
+              </Text>
               <Text style={[styles.body, { color: theme.text }]}>
-                Status: not submitted  ·  {existingApplication.id}
+                Status: {existingApplication.status === 'PREVIEW_NOT_SUBMITTED' ? 'not submitted' : existingApplication.status}  ·  {existingApplication.id}
               </Text>
               <Text style={[styles.body, { color: theme.textMuted }]}>{existingApplication.motivation}</Text>
             </Surface>
@@ -98,11 +120,13 @@ export default function ProfessionalVacancyApplicationScreen() {
               <TextInput
                 accessibilityLabel="Relevant experience for application"
                 accessibilityHint={errors.motivation ? `Error: ${errors.motivation}` : undefined}
+                editable={!submitting}
                 maxLength={1000}
                 multiline
                 onChangeText={(value) => {
                   setMotivation(value);
                   setErrors({});
+                  setFeedback({ message: '', tone: 'info' });
                 }}
                 placeholder="Briefly explain your relevant experience."
                 placeholderTextColor={theme.textMuted}
@@ -134,15 +158,17 @@ export default function ProfessionalVacancyApplicationScreen() {
                 </Text>
               ) : null}
               <View style={styles.submit}>
-                <ActionButton onPress={submitPreview}>Save application preview</ActionButton>
+                <ActionButton
+                  loading={submitting}
+                  loadingLabel="Submitting application..."
+                  onPress={handleSubmit}
+                >
+                  {isAuthenticated ? 'Submit application' : 'Save application preview'}
+                </ActionButton>
               </View>
             </>
           )}
-          {message ? (
-            <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.primary }]}>
-              {message}
-            </Text>
-          ) : null}
+          <FeedbackMessage message={feedback.message} tone={feedback.tone} />
         </>
       )}
     </Screen>
@@ -199,10 +225,5 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: 20,
-  },
-  message: {
-    marginTop: 13,
-    fontSize: 12,
-    lineHeight: 18,
   },
 });

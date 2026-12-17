@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -9,19 +11,60 @@ import {
   useProfessionalTheme,
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
-import { compareSkills, sampleVacancies } from '../../../src/features/professional/career.js';
+import { compareSkills } from '../../../src/features/professional/career.js';
 
 export default function ProfessionalVacancyDetailsScreen() {
   const theme = useProfessionalTheme();
   const { id, recommendationState } = useLocalSearchParams();
-  const { applications, profile } = useProfessionalProfile();
-  const vacancy = typeof id === 'string'
-    ? sampleVacancies.find((item) => item.id === id)
+  const {
+    isAuthenticated,
+    applications,
+    profile,
+    vacancies,
+    recommendationsAvailable: contextRecommendationsAvailable,
+    vacancyComparisons,
+    refreshVacancyDetail,
+  } = useProfessionalProfile();
+
+  const vacancyId = typeof id === 'string' ? id : '';
+  const vacancy = vacancyId
+    ? vacancies.find((item) => item.id === vacancyId)
     : undefined;
-  const recommendationsAvailable = recommendationState !== 'unavailable';
-  const comparison = vacancy
-    ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
-    : { dataStatus: 'INSUFFICIENT_DATA' };
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && vacancyId && !vacancy));
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated || !vacancyId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshVacancyDetail(vacancyId, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setLoadError(error?.message || 'Unable to load vacancy details.');
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshVacancyDetail, vacancyId]);
+
+  const recommendationsAvailable = isAuthenticated
+    ? contextRecommendationsAvailable
+    : recommendationState !== 'unavailable';
+
+  const comparison = isAuthenticated && vacancyComparisons[vacancyId]
+    ? vacancyComparisons[vacancyId]
+    : (vacancy
+      ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
+      : { dataStatus: 'INSUFFICIENT_DATA' });
+
   const routeParams = {
     id: vacancy?.id || '',
     recommendationState: recommendationsAvailable ? 'available' : 'unavailable',
@@ -38,23 +81,35 @@ export default function ProfessionalVacancyDetailsScreen() {
           <Text style={[styles.backText, { color: theme.primary }]}>‹  Career</Text>
         </Pressable>
       </Link>
-      {!vacancy ? (
+      {loading && !vacancy ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.description, { color: theme.textMuted }]}>Loading vacancy...</Text>
+        </View>
+      ) : !vacancy ? (
         <>
           <ScreenTitle title="Role not found" />
           <Surface>
             <Text style={[styles.description, { color: theme.textMuted }]}>
-              This opportunity is not available in the sample vacancy list.
+              {loadError || 'This opportunity is not available.'}
             </Text>
           </Surface>
         </>
       ) : (
         <>
           <PreviewNotice>
-            Illustrative vacancy only. Employer verification and opportunity eligibility have not been checked by a service.
+            {isAuthenticated
+              ? 'Live vacancy details from a verified employer.'
+              : 'Illustrative vacancy only. Employer verification and opportunity eligibility have not been checked by a service.'}
           </PreviewNotice>
+
+          {loadError ? (
+            <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
+          ) : null}
+
           <Surface style={[styles.hero, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
             <Text style={[styles.eyebrow, { color: theme.onPrimary }]}>
-              {vacancy.company.toUpperCase()}  ·  SAMPLE EMPLOYER
+              {vacancy.company.toUpperCase()}  ·  {vacancy.verifiedCompany ? 'VERIFIED EMPLOYER' : 'EMPLOYER'}
             </Text>
             <Text style={[styles.title, { color: theme.onPrimary }]}>{vacancy.title}</Text>
             <Text style={[styles.heroDetail, { color: theme.onPrimary }]}>
@@ -148,13 +203,15 @@ export default function ProfessionalVacancyDetailsScreen() {
                 href={{ pathname: '/professional/vacancy/[id]/apply', params: { id: vacancy.id } }}
                 secondary
               >
-                Application preview saved · not submitted
+                {application.status === 'PREVIEW_NOT_SUBMITTED'
+                  ? 'Application preview saved · not submitted'
+                  : `Application ${application.status.toLowerCase()} · View`}
               </ActionButton>
             ) : vacancy.mandatoryQualificationStatus === 'MEETS' ? (
               <ActionButton
                 href={{ pathname: '/professional/vacancy/[id]/apply', params: { id: vacancy.id } }}
               >
-                Apply · preview only
+                {isAuthenticated ? 'Apply for this role' : 'Apply · preview only'}
               </ActionButton>
             ) : (
               <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
@@ -162,7 +219,7 @@ export default function ProfessionalVacancyDetailsScreen() {
                   Eligibility is not confirmed
                 </Text>
                 <Text style={[styles.description, { color: theme.textMuted }]}>
-                  This preview cannot confirm mandatory qualifications, so it does not offer an application action.
+                  Mandatory qualifications could not be confirmed for this vacancy, so an application cannot be started.
                 </Text>
               </Surface>
             )}
@@ -182,6 +239,15 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
+  },
+  inlineFeedback: {
+    marginTop: 10,
   },
   hero: {
     gap: 10,

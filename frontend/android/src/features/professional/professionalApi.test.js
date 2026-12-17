@@ -55,18 +55,42 @@ test('career adapter follows the proposed vacancy and training routes', async ()
   const query = { page: 1, size: 20 };
   const options = { signal: 'caller-owned-signal' };
 
+  assert.equal(await api.career.listVacancies(query, options), result);
+  assert.equal(await api.career.getVacancy('VAC/204', options), result);
   assert.equal(await api.career.listVacancyMatches(query, options), result);
   assert.equal(await api.career.getVacancySkillGaps('VAC/204', options), result);
   assert.equal(
     await api.career.listTrainingRecommendations('VAC-204', query, options),
     result,
   );
+  assert.equal(await api.career.listTrainingCatalogue(query, options), result);
+  assert.equal(await api.career.listApplications(query, options), result);
+  assert.equal(
+    await api.career.applyToVacancy('VAC-204', { motivation: 'Experienced HVAC tech.' }, options),
+    result,
+  );
   assert.deepEqual(calls, [
+    { method: 'getPage', args: ['vacancies', query, options] },
+    { method: 'get', args: ['vacancies/VAC%2F204', options] },
     { method: 'getPage', args: ['vacancy-matches', query, options] },
     { method: 'get', args: ['vacancies/VAC%2F204/skill-gaps', options] },
     {
       method: 'getPage',
       args: ['vacancies/VAC-204/training-recommendations', query, options],
+    },
+    { method: 'getPage', args: ['training-resources', query, options] },
+    { method: 'getPage', args: ['professionals/me/applications', query, options] },
+    {
+      method: 'post',
+      args: [
+        'vacancies/VAC-204/applications',
+        { motivation: 'Experienced HVAC tech.' },
+        {
+          idempotent: true,
+          idempotencyOperation: 'vacancy-apply',
+          ...options,
+        },
+      ],
     },
   ]);
 });

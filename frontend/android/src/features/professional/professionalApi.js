@@ -54,6 +54,17 @@ export function createProfessionalApi(apiClient) {
     workOrders: createWorkOrdersApi(apiClient),
     history: createHistoryApi(apiClient),
     career: {
+      listVacancies(query, options) {
+        return apiClient.getPage(
+          'vacancies',
+          requirePageQuery(query, 'Vacancy'),
+          options,
+        );
+      },
+      getVacancy(vacancyId, options) {
+        const id = requireResourceId(vacancyId, 'vacancy');
+        return apiClient.get(`vacancies/${id}`, options);
+      },
       listVacancyMatches(query, options) {
         return apiClient.getPage(
           'vacancy-matches',
@@ -71,6 +82,32 @@ export function createProfessionalApi(apiClient) {
           `vacancies/${id}/training-recommendations`,
           requirePageQuery(query, 'Training recommendation'),
           options,
+        );
+      },
+      listTrainingCatalogue(query, options) {
+        return apiClient.getPage(
+          'training-resources',
+          requirePageQuery(query, 'Training catalogue'),
+          options,
+        );
+      },
+      listApplications(query, options) {
+        return apiClient.getPage(
+          'professionals/me/applications',
+          requirePageQuery(query, 'Vacancy application'),
+          options,
+        );
+      },
+      applyToVacancy(vacancyId, body, options) {
+        const id = requireResourceId(vacancyId, 'vacancy');
+        return apiClient.post(
+          `vacancies/${id}/applications`,
+          body,
+          {
+            idempotent: true,
+            idempotencyOperation: 'vacancy-apply',
+            ...options,
+          },
         );
       },
     },

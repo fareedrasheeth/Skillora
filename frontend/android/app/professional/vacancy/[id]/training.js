@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -12,30 +14,93 @@ import { useProfessionalProfile } from '../../../../src/features/professional/Pr
 import {
   compareSkills,
   getMatchingTrainingResources,
-  sampleTrainingResources,
-  sampleVacancies,
+  isSafeHttpUrl,
 } from '../../../../src/features/professional/career.js';
 
 export default function ProfessionalTrainingScreen() {
   const theme = useProfessionalTheme();
   const { id, recommendationState } = useLocalSearchParams();
-  const { profile } = useProfessionalProfile();
-  const vacancy = typeof id === 'string'
-    ? sampleVacancies.find((item) => item.id === id)
+  const {
+    isAuthenticated,
+    profile,
+    vacancies,
+    recommendationsAvailable: contextRecommendationsAvailable,
+    vacancyComparisons,
+    trainingByVacancy,
+    trainingCatalogue,
+    refreshVacancyDetail,
+    refreshVacancyTraining,
+  } = useProfessionalProfile();
+
+  const vacancyId = typeof id === 'string' ? id : '';
+  const vacancy = vacancyId
+    ? vacancies.find((item) => item.id === vacancyId)
     : undefined;
-  const recommendationsAvailable = recommendationState !== 'unavailable';
-  const comparison = vacancy
-    ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
-    : { dataStatus: 'INSUFFICIENT_DATA' };
-  const resources = recommendationsAvailable && comparison.dataStatus === 'AVAILABLE'
-    ? getMatchingTrainingResources(sampleTrainingResources, comparison)
-    : [];
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && vacancyId && !trainingByVacancy[vacancyId]));
+  const [loadError, setLoadError] = useState('');
+  const [linkErrorId, setLinkErrorId] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated || !vacancyId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    Promise.all([
+      refreshVacancyDetail(vacancyId, { signal: controller.signal }),
+      refreshVacancyTraining(vacancyId, { signal: controller.signal }),
+    ])
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setLoadError(error?.message || 'Unable to load training recommendations.');
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshVacancyDetail, refreshVacancyTraining, vacancyId]);
+
+  const liveTraining = trainingByVacancy[vacancyId];
+  const recommendationsAvailable = isAuthenticated
+    ? (liveTraining ? !liveTraining.unavailable : contextRecommendationsAvailable)
+    : recommendationState !== 'unavailable';
+
+  const comparison = isAuthenticated && vacancyComparisons[vacancyId]
+    ? vacancyComparisons[vacancyId]
+    : (vacancy
+      ? compareSkills(profile.skillIds, vacancy.requiredSkills, vacancy.preferredSkills)
+      : { dataStatus: 'INSUFFICIENT_DATA' });
+
+  const resources = isAuthenticated && liveTraining && !liveTraining.unavailable
+    ? liveTraining.resources
+    : (recommendationsAvailable && comparison.dataStatus === 'AVAILABLE'
+      ? getMatchingTrainingResources(trainingCatalogue, comparison)
+      : []);
+
   const hasSkillGaps = comparison.dataStatus === 'AVAILABLE'
     && comparison.required.missing.length + comparison.preferred.missing.length > 0;
   const routeParams = {
     id: vacancy?.id || '',
     recommendationState: recommendationsAvailable ? 'available' : 'unavailable',
   };
+
+  async function openCourseUrl(resource) {
+    setLinkErrorId('');
+    if (!isSafeHttpUrl(resource.url)) {
+      setLinkErrorId(resource.id);
+      return;
+    }
+    try {
+      await Linking.openURL(resource.url);
+    } catch {
+      setLinkErrorId(resource.id);
+    }
+  }
 
   return (
     <Screen>
@@ -54,9 +119,16 @@ export default function ProfessionalTrainingScreen() {
         subtitle={vacancy ? `Resources for ${vacancy.title}` : 'Explore training resources.'}
       />
 
-      {!vacancy ? (
+      {loading && !liveTraining ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Loading training recommendations...</Text>
+        </View>
+      ) : !vacancy ? (
         <Surface style={styles.stateCard}>
-          <Text style={[styles.detail, { color: theme.textMuted }]}>This vacancy is not available.</Text>
+          <Text style={[styles.detail, { color: theme.textMuted }]}>
+            {loadError || 'This vacancy is not available.'}
+          </Text>
           <ActionButton href="/professional/career" secondary>Browse vacancies</ActionButton>
         </Surface>
       ) : !recommendationsAvailable ? (
@@ -66,14 +138,14 @@ export default function ProfessionalTrainingScreen() {
             Training suggestions can’t be loaded. You can still browse vacancies.
           </Text>
         </Surface>
-      ) : comparison.dataStatus !== 'AVAILABLE' ? (
+      ) : comparison.dataStatus !== 'AVAILABLE' && !(isAuthenticated && liveTraining?.resources?.length) ? (
         <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
           <Text style={[styles.stateTitle, { color: theme.warning }]}>Insufficient data for training suggestions</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
             Skill gaps are not available, so no course suggestions are inferred.
           </Text>
         </Surface>
-      ) : !hasSkillGaps ? (
+      ) : !hasSkillGaps && !(isAuthenticated && liveTraining?.resources?.length) ? (
         <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
           <Text style={[styles.stateTitle, { color: theme.success }]}>No skill gaps identified</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
@@ -83,8 +155,13 @@ export default function ProfessionalTrainingScreen() {
       ) : (
         <>
           <PreviewNotice>
-            Sample catalogue preview. No resource URL has been reviewed or configured for this demo.
+            {isAuthenticated
+              ? 'Reviewed training catalogue resources matched to your missing vacancy skills.'
+              : 'Sample catalogue preview. No resource URL has been reviewed or configured for this demo.'}
           </PreviewNotice>
+          {loadError ? (
+            <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
+          ) : null}
           <Text style={[styles.topic, { color: theme.text }]}>Recommended for your skill gaps</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
             Based on missing required and preferred skills for {vacancy.title}.
@@ -102,10 +179,25 @@ export default function ProfessionalTrainingScreen() {
                 <Text style={[styles.detail, { color: theme.textMuted }]}>
                   {resource.language}  ·  Reviewed {resource.lastReviewedDate}
                 </Text>
-                <Text style={[styles.detail, { color: theme.textMuted }]}>{resource.reason}</Text>
-                <Text style={[styles.linkUnavailable, { color: theme.textMuted }]}>
-                  Course link unavailable in this sample
-                </Text>
+                {resource.reason ? (
+                  <Text style={[styles.detail, { color: theme.textMuted }]}>{resource.reason}</Text>
+                ) : null}
+                {resource.url ? (
+                  <View style={styles.courseAction}>
+                    <ActionButton onPress={() => openCourseUrl(resource)} secondary>
+                      Open course
+                    </ActionButton>
+                    {linkErrorId === resource.id ? (
+                      <Text selectable style={[styles.linkUnavailable, { color: theme.danger }]}>
+                        Couldn’t open the link. Copy it to your browser: {resource.url}
+                      </Text>
+                    ) : null}
+                  </View>
+                ) : (
+                  <Text style={[styles.linkUnavailable, { color: theme.textMuted }]}>
+                    Course link unavailable in this sample
+                  </Text>
+                )}
               </Surface>
             ))}
             {resources.length === 0 ? (
@@ -147,6 +239,15 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
+  },
+  inlineFeedback: {
+    marginTop: 10,
   },
   stateCard: {
     gap: 7,
@@ -195,6 +296,10 @@ const styles = StyleSheet.create({
   resourceTitle: {
     fontSize: 16,
     fontWeight: '800',
+  },
+  courseAction: {
+    gap: 6,
+    marginTop: 2,
   },
   linkUnavailable: {
     marginTop: 2,

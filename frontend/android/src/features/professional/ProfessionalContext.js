@@ -14,12 +14,22 @@ import {
   createRealtimeClient,
   resolveApiBaseUrl,
   uploadProtectedFiles,
+  withRecommendationFallback,
 } from '@skillora/shared';
 import {
   createSessionTokenStore,
   normalizeAuthSessionResult,
 } from './auth.js';
-import { getProfileSkillIds } from './career.js';
+import {
+  createVacancyApplicationPreview,
+  getProfileSkillIds,
+  normalizeSkillComparison,
+  normalizeTrainingResource,
+  normalizeVacancy,
+  normalizeVacancyApplication,
+  sampleTrainingResources,
+  sampleVacancies,
+} from './career.js';
 import {
   normalizeServiceCategoriesResponse,
   professionalCategories,
@@ -171,6 +181,14 @@ export function ProfessionalProvider({
   const [historyError, setHistoryError] = useState('');
   const [historyPage, setHistoryPage] = useState(0);
   const [historyHasMore, setHistoryHasMore] = useState(false);
+  const [vacancies, setVacancies] = useState(sampleVacancies);
+  const [matchedVacancyIds, setMatchedVacancyIds] = useState(null);
+  const [careerStatus, setCareerStatus] = useState('idle');
+  const [careerError, setCareerError] = useState('');
+  const [recommendationsAvailable, setRecommendationsAvailable] = useState(true);
+  const [vacancyComparisons, setVacancyComparisons] = useState({});
+  const [trainingByVacancy, setTrainingByVacancy] = useState({});
+  const [trainingCatalogue, setTrainingCatalogue] = useState(sampleTrainingResources);
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -275,6 +293,14 @@ export function ProfessionalProvider({
     setHistoryError('');
     setHistoryPage(0);
     setHistoryHasMore(false);
+    setVacancies(sampleVacancies);
+    setMatchedVacancyIds(null);
+    setCareerStatus('idle');
+    setCareerError('');
+    setRecommendationsAvailable(true);
+    setVacancyComparisons({});
+    setTrainingByVacancy({});
+    setTrainingCatalogue(sampleTrainingResources);
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -1316,6 +1342,219 @@ export function ProfessionalProvider({
     [accessToken, professionalApi],
   );
 
+  const refreshCareer = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setCareerStatus('idle');
+        return null;
+      }
+
+      setCareerStatus('loading');
+      setCareerError('');
+      try {
+        const [vacanciesResponse, matchResult, applicationsResponse] = await Promise.all([
+          professionalApi.career.listVacancies({ page: 0, size: 20 }, { signal }),
+          withRecommendationFallback(
+            () => professionalApi.career.listVacancyMatches({ page: 0, size: 20 }, { signal }),
+          ),
+          professionalApi.career.listApplications({ page: 0, size: 50 }, { signal }).catch(() => null),
+        ]);
+
+        const rawVacancies = Array.isArray(vacanciesResponse)
+          ? vacanciesResponse
+          : Array.isArray(vacanciesResponse?.items)
+            ? vacanciesResponse.items
+            : [];
+        const normalizedVacancies = rawVacancies
+          .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+          .map(normalizeVacancy);
+
+        setVacancies(normalizedVacancies);
+        setRecommendationsAvailable(!matchResult.unavailable);
+
+        if (!matchResult.unavailable) {
+          const matchComparisons = {};
+          const matchedIds = [];
+          for (const entry of matchResult.items) {
+            const vacancyObj = normalizeVacancy(entry?.vacancy || entry);
+            if (!vacancyObj.id) continue;
+            matchedIds.push(vacancyObj.id);
+            if (entry?.comparison) {
+              matchComparisons[vacancyObj.id] = normalizeSkillComparison(entry.comparison, vacancyObj);
+            }
+          }
+          setMatchedVacancyIds(matchedIds);
+          if (Object.keys(matchComparisons).length > 0) {
+            setVacancyComparisons((current) => ({ ...current, ...matchComparisons }));
+          }
+        } else {
+          setMatchedVacancyIds(null);
+        }
+
+        if (applicationsResponse) {
+          const rawApps = Array.isArray(applicationsResponse)
+            ? applicationsResponse
+            : Array.isArray(applicationsResponse?.items)
+              ? applicationsResponse.items
+              : [];
+          setApplications(rawApps.map(normalizeVacancyApplication));
+        }
+
+        setCareerStatus('loaded');
+        return { vacancies: normalizedVacancies, unavailable: matchResult.unavailable };
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setCareerStatus('error');
+        setCareerError(error?.message || 'Unable to load career opportunities.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshVacancyDetail = useCallback(
+    async (vacancyId, { signal } = {}) => {
+      if (!accessToken || !vacancyId) {
+        return null;
+      }
+
+      const [vacancyResponse, gapResult] = await Promise.all([
+        professionalApi.career.getVacancy(vacancyId, { signal }),
+        withRecommendationFallback(
+          () => professionalApi.career.getVacancySkillGaps(vacancyId, { signal }),
+        ),
+      ]);
+
+      const normalizedVacancy = normalizeVacancy(vacancyResponse);
+      if (normalizedVacancy.id) {
+        setVacancies((current) => {
+          const exists = current.some((item) => item.id === normalizedVacancy.id);
+          return exists
+            ? current.map((item) => (item.id === normalizedVacancy.id ? { ...item, ...normalizedVacancy } : item))
+            : [...current, normalizedVacancy];
+        });
+      }
+
+      setRecommendationsAvailable(!gapResult.unavailable);
+      if (!gapResult.unavailable && gapResult.data) {
+        const normalizedComparison = normalizeSkillComparison(gapResult.data, normalizedVacancy);
+        setVacancyComparisons((current) => ({
+          ...current,
+          [vacancyId]: normalizedComparison,
+        }));
+      }
+
+      return { vacancy: normalizedVacancy, comparisonUnavailable: gapResult.unavailable };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshVacancyTraining = useCallback(
+    async (vacancyId, { signal } = {}) => {
+      if (!accessToken || !vacancyId) {
+        return null;
+      }
+
+      const [trainingResult, catalogueResponse] = await Promise.all([
+        withRecommendationFallback(async () => {
+          const response = await professionalApi.career.listTrainingRecommendations(
+            vacancyId,
+            { page: 0, size: 20 },
+            { signal },
+          );
+          if (response?.resources?.items) {
+            return { items: response.resources.items, dataStatus: response.dataStatus };
+          }
+          return response;
+        }),
+        professionalApi.career.listTrainingCatalogue({ page: 0, size: 20 }, { signal }).catch(() => null),
+      ]);
+
+      setRecommendationsAvailable(!trainingResult.unavailable);
+      const normalizedResources = trainingResult.items.map(normalizeTrainingResource);
+      setTrainingByVacancy((current) => ({
+        ...current,
+        [vacancyId]: {
+          unavailable: trainingResult.unavailable,
+          dataStatus: trainingResult.data?.dataStatus || 'AVAILABLE',
+          resources: normalizedResources,
+        },
+      }));
+
+      if (catalogueResponse) {
+        const rawCatalogue = Array.isArray(catalogueResponse)
+          ? catalogueResponse
+          : Array.isArray(catalogueResponse?.items)
+            ? catalogueResponse.items
+            : [];
+        setTrainingCatalogue(rawCatalogue.map(normalizeTrainingResource));
+      }
+
+      return { unavailable: trainingResult.unavailable, resources: normalizedResources };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const submitVacancyApplication = useCallback(
+    async ({ vacancy, motivation }) => {
+      if (!accessToken) {
+        const preview = createVacancyApplicationPreview(
+          vacancy,
+          profile,
+          { motivation },
+          {
+            id: `APP-${Date.now()}`,
+            createdAt: new Date().toISOString(),
+          },
+        );
+        if (!preview.ok) {
+          return { mode: 'preview', ...preview };
+        }
+        setApplications((current) => [...current, preview.application]);
+        return { mode: 'preview', ok: true, application: preview.application };
+      }
+
+      const trimmed = typeof motivation === 'string' ? motivation.trim() : '';
+      if (!vacancy || vacancy.mandatoryQualificationStatus !== 'MEETS') {
+        return {
+          mode: 'live',
+          ok: false,
+          errors: { eligibility: 'Eligibility is not confirmed for this vacancy.' },
+        };
+      }
+      if (trimmed.length < 10 || trimmed.length > 1000) {
+        return {
+          mode: 'live',
+          ok: false,
+          errors: {
+            motivation: trimmed.length < 10
+              ? 'Add at least 10 characters about your experience.'
+              : 'Keep the experience summary to 1,000 characters or fewer.',
+          },
+        };
+      }
+
+      const response = await professionalApi.career.applyToVacancy(vacancy.id, {
+        motivation: trimmed,
+      });
+      const normalized = normalizeVacancyApplication({
+        ...(response && typeof response === 'object' ? response : {}),
+        id: response?.id || `APP-${Date.now()}`,
+        vacancyId: vacancy.id,
+        vacancyTitle: vacancy.title,
+        professionalName: profile.fullName,
+        motivation: trimmed,
+        status: response?.status || 'SUBMITTED',
+        createdAt: response?.createdAt || new Date().toISOString(),
+      });
+      setApplications((current) => [...current, normalized]);
+      return { mode: 'live', ok: true, application: normalized };
+    },
+    [accessToken, professionalApi, profile],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -1391,6 +1630,19 @@ export function ProfessionalProvider({
       historyPage,
       historyHasMore,
       refreshHistory,
+      vacancies,
+      matchedVacancyIds,
+      careerStatus,
+      careerError,
+      recommendationsAvailable,
+      setRecommendationsAvailable,
+      vacancyComparisons,
+      trainingByVacancy,
+      trainingCatalogue,
+      refreshCareer,
+      refreshVacancyDetail,
+      refreshVacancyTraining,
+      submitVacancyApplication,
       supportTickets,
       setSupportTickets,
       articleFeedback,
@@ -1480,6 +1732,19 @@ export function ProfessionalProvider({
       historyPage,
       historyHasMore,
       refreshHistory,
+      vacancies,
+      matchedVacancyIds,
+      careerStatus,
+      careerError,
+      recommendationsAvailable,
+      setRecommendationsAvailable,
+      vacancyComparisons,
+      trainingByVacancy,
+      trainingCatalogue,
+      refreshCareer,
+      refreshVacancyDetail,
+      refreshVacancyTraining,
+      submitVacancyApplication,
       supportTickets,
       articleFeedback,
       workOrders,
