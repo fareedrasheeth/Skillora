@@ -1,7 +1,10 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   RouteFallback,
   Screen,
@@ -22,19 +25,72 @@ export default function ProfessionalWorkOrderScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
   const {
+    isAuthenticated,
+    realtime,
     scheduleEvents,
     workOrders,
-    setWorkOrders,
+    refreshWorkOrderDetail,
+    startWorkOrder,
   } = useProfessionalProfile();
-  const workOrder = typeof id === 'string'
-    ? workOrders.find((item) => item.id === id)
+  const workOrderId = typeof id === 'string' ? id : '';
+  const workOrder = workOrderId
+    ? workOrders.find((item) => item.id === workOrderId)
     : undefined;
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && workOrderId && !workOrder));
+  const [starting, setStarting] = useState(false);
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+
+  useEffect(() => {
+    if (!isAuthenticated || !workOrderId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshWorkOrderDetail(workOrderId, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setFeedback({
+            message: error?.message || 'Unable to refresh work order.',
+            tone: 'danger',
+          });
+          setLoading(false);
+        }
+      });
+
+    const unsubscribe = realtime.subscribe(
+      REALTIME_TOPICS.workOrderStatus(workOrderId),
+      () => {
+        refreshWorkOrderDetail(workOrderId).catch(() => {});
+      },
+    );
+
+    return () => {
+      controller.abort();
+      unsubscribe();
+    };
+  }, [isAuthenticated, realtime, refreshWorkOrderDetail, workOrderId]);
+
+  if (loading && !workOrder) {
+    return (
+      <Screen>
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Loading work order...</Text>
+        </View>
+      </Screen>
+    );
+  }
 
   if (!workOrder) {
     return (
       <RouteFallback
         title="Work order not found"
-        message="This work order is not available in the current preview."
+        message={feedback.message || 'This work order is not available.'}
         href="/professional/work-orders"
         actionLabel="Back to work orders"
       />
@@ -50,10 +106,26 @@ export default function ProfessionalWorkOrderScreen() {
     muted: theme.textMuted,
   }[completionReview.tone] || theme.text;
 
-  function startWork() {
-    setWorkOrders((current) => current.map((item) => (
-      item.id === workOrder.id ? { ...item, status: 'IN_PROGRESS' } : item
-    )));
+  async function handleStartWork() {
+    setStarting(true);
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await startWorkOrder(workOrder);
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Work started. Customer has been notified.'
+          : 'Work marked in progress for this local preview.',
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['status']);
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setStarting(false);
+    }
   }
 
   return (
@@ -65,8 +137,12 @@ export default function ProfessionalWorkOrderScreen() {
       </Link>
       <ScreenTitle eyebrow={`${workOrder.id}  ·  ${getWorkOrderStatusLabel(workOrder.status)}`} title="Work order" />
       <PreviewNotice>
-        Preview only. Status changes, customer messages, and completion submissions are not sent to the booking service.
+        {isAuthenticated
+          ? 'Live work order. Status updates, customer messages, and completion evidence sync with Skillora.'
+          : 'Preview only. Status changes, customer messages, and completion submissions are not sent to the booking service.'}
       </PreviewNotice>
+
+      <FeedbackMessage message={feedback.message} tone={feedback.tone} />
 
       <Surface style={[styles.hero, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
         <Text style={[styles.heroEyebrow, { color: theme.onPrimary }]}>
@@ -188,14 +264,20 @@ export default function ProfessionalWorkOrderScreen() {
         </View>
       ) : workOrder.status === 'SCHEDULED' ? (
         <View style={styles.actions}>
-          <ActionButton onPress={startWork}>Start work · preview</ActionButton>
+          <ActionButton
+            loading={starting}
+            loadingLabel="Starting work..."
+            onPress={handleStartWork}
+          >
+            {isAuthenticated ? 'Start work' : 'Start work · preview'}
+          </ActionButton>
         </View>
       ) : null}
       {workOrder.status === 'COMPLETED' && !workOrder.completionSubmission ? (
         <Surface style={styles.submission}>
           <Text style={[styles.sectionTitle, { color: theme.success }]}>Work completed</Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
-            The customer review is complete in this sample.
+            The customer review is complete.
           </Text>
         </Surface>
       ) : null}
@@ -212,6 +294,12 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
   },
   hero: {
     gap: 10,
@@ -250,28 +338,28 @@ const styles = StyleSheet.create({
     gap: 7,
   },
   detailLabel: {
-    marginTop: 6,
     fontSize: 11,
-    fontWeight: '600',
-  },
-  detailValue: {
-    fontSize: 14,
     fontWeight: '700',
   },
+  detailValue: {
+    marginBottom: 4,
+    fontSize: 13,
+    fontWeight: '600',
+  },
   avatar: {
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 21,
+    borderRadius: 22,
   },
   avatarText: {
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '800',
   },
   customerCopy: {
     flex: 1,
-    gap: 4,
+    gap: 3,
   },
   sectionHeading: {
     marginTop: 22,
@@ -284,34 +372,33 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   quoteCard: {
-    gap: 12,
+    gap: 10,
   },
   quoteLine: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: 10,
   },
   quoteTotal: {
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 2,
-    paddingTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
   },
   detail: {
-    fontSize: 12,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 20,
   },
   summary: {
-    lineHeight: 21,
-  },
-  actions: {
-    marginTop: 18,
+    marginBottom: 6,
   },
   submission: {
     gap: 8,
     marginTop: 18,
+    marginBottom: 24,
+  },
+  actions: {
+    marginTop: 20,
+    marginBottom: 24,
   },
 });

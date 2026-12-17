@@ -1,10 +1,11 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
   ContentList,
   EmptyState,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -22,22 +23,68 @@ const filters = [
 
 export default function ProfessionalJobsScreen() {
   const theme = useProfessionalTheme();
-  const { serviceRequests } = useProfessionalProfile();
+  const {
+    profile,
+    isAuthenticated,
+    serviceRequests,
+    requestsStatus,
+    requestsError,
+    refreshServiceRequests,
+  } = useProfessionalProfile();
   const [filter, setFilter] = useState('requests');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshServiceRequests({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshServiceRequests]);
+
   const visibleRequests = serviceRequests.filter((request) => (
     filter === 'quoted' ? Boolean(request.quote) : !request.quote
   ));
 
   return (
     <Screen footer={<ProfessionalTabs active="jobs" />}>
-      <ScreenTitle
-        eyebrow="Professional workspace"
-        title="Jobs"
-        subtitle="Review incoming service requests and prepare itemised quotes."
-      />
+      <View style={styles.headerRow}>
+        <View style={styles.headerTitleWrap}>
+          <ScreenTitle
+            eyebrow="Professional workspace"
+            title="Jobs"
+            subtitle="Review incoming service requests and prepare itemised quotes."
+          />
+        </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
+      </View>
+
       <PreviewNotice>
-        Example requests only. They are not live customer requests, and quote actions do not contact customers.
+        {isAuthenticated
+          ? 'Connected to Skillora service requests. Open a request to submit or revise an itemised quote.'
+          : 'Example requests only. They are not live customer requests, and quote actions do not contact customers.'}
       </PreviewNotice>
+
+      {isAuthenticated && requestsStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.requestMeta, { color: theme.textMuted }]}>Loading service requests...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && requestsStatus === 'error' ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={requestsError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshServiceRequests().catch(() => {})} secondary>
+            Retry loading requests
+          </ActionButton>
+        </View>
+      ) : null}
+
       <View style={styles.workOrdersAction}>
         <ActionButton href="/professional/work-orders" secondary>View work orders</ActionButton>
       </View>
@@ -67,7 +114,9 @@ export default function ProfessionalJobsScreen() {
         })}
       </View>
 
-      <Text style={[styles.areaTitle, { color: theme.text }]}>Near Nugegoda</Text>
+      <Text style={[styles.areaTitle, { color: theme.text }]}>
+        {profile.location ? `Near ${profile.location}` : 'Service requests'}
+      </Text>
       <ContentList style={styles.requestList}>
         {visibleRequests.map((request) => (
           <Link
@@ -97,9 +146,11 @@ export default function ProfessionalJobsScreen() {
         ))}
         {visibleRequests.length === 0 ? (
           <EmptyState
-            title={filter === 'quoted' ? 'No preview quotes yet' : 'No new requests'}
+            title={filter === 'quoted'
+              ? (isAuthenticated ? 'No quotes submitted yet' : 'No preview quotes yet')
+              : 'No new requests'}
             description={filter === 'quoted'
-              ? 'Quotes you prepare in this preview will appear here.'
+              ? 'Quotes you prepare will appear here.'
               : 'New service requests will appear here when available.'}
           />
         ) : null}
@@ -109,6 +160,28 @@ export default function ProfessionalJobsScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerTitleWrap: {
+    flex: 1,
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   workOrdersAction: {
     marginTop: 13,
   },

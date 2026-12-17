@@ -42,3 +42,70 @@ export const initialServiceRequests = [
     quote: null,
   },
 ];
+
+function computeInitials(name) {
+  return String(name || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'CU';
+}
+
+export function normalizeServiceRequest(item = {}) {
+  const customer = String(item.customer || item.customerName || 'Customer').trim();
+  return {
+    id: String(item.id || ''),
+    customer,
+    initials: item.initials || computeInitials(customer),
+    location: String(item.location || item.area || 'Area unavailable'),
+    distance: String(item.distance || (typeof item.distanceKm === 'number' ? `${item.distanceKm} km` : 'Nearby')),
+    preferredDate: String(item.preferredDate || item.preferredDateLabel || 'Flexible date'),
+    preferredTime: String(item.preferredTime || item.preferredTimeWindow || 'Flexible time'),
+    title: String(item.title || 'Service request'),
+    description: String(item.description || ''),
+    urgency: String(item.urgency || 'New'),
+    attachment: item.attachment || item.attachmentName || null,
+    attachmentFileId: item.attachmentFileId || null,
+    quote: item.quote || null,
+    bookingId: item.bookingId || item.quote?.bookingId || null,
+    version: item.version,
+  };
+}
+
+export function normalizeServiceRequestsPage(response) {
+  const rawItems = Array.isArray(response)
+    ? response
+    : Array.isArray(response?.items)
+      ? response.items
+      : [];
+  return rawItems
+    .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+    .map(normalizeServiceRequest);
+}
+
+export function createServiceRequestsApi(apiClient) {
+  const requiredMethods = ['get', 'getPage'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get and getPage methods is required.');
+  }
+
+  return {
+    list(query = { page: 0, size: 20 }, options) {
+      const normalizedQuery = {
+        page: query?.page ?? 0,
+        size: query?.size ?? 20,
+        ...(query || {}),
+      };
+      return apiClient.getPage('professionals/me/service-requests', normalizedQuery, options);
+    },
+    getById(requestId, options) {
+      if (typeof requestId !== 'string' || !requestId.trim()) {
+        throw new TypeError('A service request ID is required.');
+      }
+      return apiClient.get(`service-requests/${encodeURIComponent(requestId.trim())}`, options);
+    },
+  };
+}

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   RouteFallback,
   Screen,
@@ -38,19 +40,25 @@ function copyQuote(quote) {
 export default function ItemisedQuoteScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
-  const { serviceRequests, setServiceRequests } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    serviceRequests,
+    submitQuoteForRequest,
+  } = useProfessionalProfile();
   const request = typeof id === 'string'
     ? serviceRequests.find((item) => item.id === id)
     : undefined;
   const [quote, setQuote] = useState(() => copyQuote(request?.quote || exampleQuote));
   const [errors, setErrors] = useState({});
   const [editing, setEditing] = useState(!request?.quote);
+  const [submitting, setSubmitting] = useState(false);
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
 
   if (!request) {
     return (
       <RouteFallback
         title="Request not found"
-        message="This request is not available in the current preview."
+        message="This request is not available."
         href="/professional/jobs"
         actionLabel="Back to requests"
       />
@@ -76,6 +84,7 @@ export default function ItemisedQuoteScreen() {
       )),
     }));
     setErrors({});
+    setFeedback({ message: '', tone: 'info' });
     setEditing(true);
   }
 
@@ -89,6 +98,7 @@ export default function ItemisedQuoteScreen() {
     }));
     setEditing(true);
     setErrors({});
+    setFeedback({ message: '', tone: 'info' });
   }
 
   function removeItem(itemId) {
@@ -101,10 +111,11 @@ export default function ItemisedQuoteScreen() {
       items: current.items.filter((item) => item.id !== itemId),
     }));
     setErrors({});
+    setFeedback({ message: '', tone: 'info' });
     setEditing(true);
   }
 
-  function savePreviewQuote() {
+  async function handleSaveQuote() {
     const validationErrors = validateQuote(quote);
     setErrors(validationErrors);
     if (Object.keys(validationErrors).length > 0) {
@@ -117,20 +128,31 @@ export default function ItemisedQuoteScreen() {
       return;
     }
 
-    setServiceRequests((current) => current.map((item) => (
-      item.id === request.id
-        ? {
-          ...item,
-          quote: {
-            ...copyQuote(quote),
-            status: 'preview_prepared',
-            total: quoteTotal,
-            formattedTotal: formatLkr(quoteTotal),
-          },
-        }
-        : item
-    )));
-    setEditing(false);
+    setSubmitting(true);
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await submitQuoteForRequest({
+        requestId: request.id,
+        quote,
+        existingQuote: request.quote,
+      });
+      setEditing(false);
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Quotation submitted to the customer.'
+          : 'Preview quote saved locally. Sign in to send this quote to the customer.',
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['warranty', 'items']);
+      setErrors((current) => ({
+        ...current,
+        ...(mapped.fieldErrors.warranty ? { warranty: mapped.fieldErrors.warranty } : {}),
+        form: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+      }));
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -149,7 +171,9 @@ export default function ItemisedQuoteScreen() {
         subtitle={`For: ${request.title}`}
       />
       <PreviewNotice>
-        Example quote values. Review every line before saving. This preview does not send a quote to the customer.
+        {isAuthenticated
+          ? 'Review every line before sending. Submitted quotes are delivered to the customer for booking.'
+          : 'Example quote values. Review every line before saving. This preview does not send a quote to the customer.'}
       </PreviewNotice>
 
       {editing ? (
@@ -166,6 +190,7 @@ export default function ItemisedQuoteScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Remove item ${index + 1}`}
+                      disabled={submitting}
                       onPress={() => removeItem(item.id)}
                       style={styles.removeAction}
                     >
@@ -176,12 +201,14 @@ export default function ItemisedQuoteScreen() {
                 <TextField
                   label="Description"
                   value={item.description}
+                  disabled={submitting}
                   onChangeText={(value) => updateItem(item.id, 'description', value)}
                   error={errors.items?.[index]?.description}
                 />
                 <TextField
                   label="Amount · LKR"
                   value={item.amount}
+                  disabled={submitting}
                   onChangeText={(value) => updateItem(item.id, 'amount', value)}
                   error={errors.items?.[index]?.amount}
                   keyboardType="numeric"
@@ -190,14 +217,16 @@ export default function ItemisedQuoteScreen() {
             ))}
           </View>
 
-          <ActionButton onPress={addItem} secondary>Add quote item</ActionButton>
+          <ActionButton disabled={submitting} onPress={addItem} secondary>Add quote item</ActionButton>
           <View style={styles.warranty}>
             <TextField
               label="Warranty"
               value={quote.warranty}
+              disabled={submitting}
               onChangeText={(value) => {
                 setQuote((current) => ({ ...current, warranty: value }));
                 setErrors({});
+                setFeedback({ message: '', tone: 'info' });
               }}
               error={errors.warranty}
             />
@@ -209,13 +238,15 @@ export default function ItemisedQuoteScreen() {
             </Text>
           </Surface>
           {errors.form ? (
-            <Text accessibilityLiveRegion="polite" style={[styles.formError, { color: theme.danger }]}>
-              {errors.form}
-            </Text>
+            <FeedbackMessage message={errors.form} tone="danger" style={styles.formError} />
           ) : null}
           <View style={styles.submit}>
-            <ActionButton onPress={savePreviewQuote}>
-              Preview save · {total === null ? 'LKR —' : formatLkr(total)}
+            <ActionButton
+              loading={submitting}
+              loadingLabel="Sending quote..."
+              onPress={handleSaveQuote}
+            >
+              {isAuthenticated ? 'Send quote' : 'Preview save'} · {total === null ? 'LKR —' : formatLkr(total)}
             </ActionButton>
           </View>
         </>
@@ -232,6 +263,7 @@ export default function ItemisedQuoteScreen() {
               Next: {quoteStatus.nextAction}
             </Text>
           </Surface>
+          <FeedbackMessage message={feedback.message} tone={feedback.tone} />
           <View style={styles.savedItems}>
             {request.quote.items.map((item) => (
               <View key={item.id} style={[styles.savedRow, { borderBottomColor: theme.border }]}>
@@ -256,8 +288,8 @@ export default function ItemisedQuoteScreen() {
           {request.quote.status === 'accepted' ? null : (
             <ActionButton onPress={() => setEditing(true)} secondary>
               {['sent', 'declined', 'revised'].includes(request.quote.status)
-                ? 'Prepare a revised quote preview'
-                : 'Edit preview quote'}
+                ? (isAuthenticated ? 'Revise quote' : 'Prepare a revised quote preview')
+                : (isAuthenticated ? 'Edit quote' : 'Edit preview quote')}
             </ActionButton>
           )}
         </>
@@ -278,14 +310,15 @@ const styles = StyleSheet.create({
   },
   heading: {
     marginTop: 20,
-    marginBottom: 10,
+    marginBottom: 11,
   },
   sectionTitle: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
   },
   items: {
-    gap: 10,
+    gap: 11,
+    marginBottom: 14,
   },
   itemCard: {
     paddingBottom: 2,
@@ -303,7 +336,7 @@ const styles = StyleSheet.create({
   removeAction: {
     minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 6,
   },
   removeText: {
     fontSize: 12,
@@ -316,10 +349,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 8,
   },
   totalLabel: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
   },
   totalValue: {
@@ -327,43 +360,43 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   formError: {
-    marginTop: 10,
-    fontSize: 13,
+    marginTop: 12,
   },
   submit: {
     marginTop: 18,
+    marginBottom: 28,
   },
   savedNotice: {
-    gap: 7,
-    marginTop: 18,
+    gap: 8,
+    marginTop: 22,
+    borderWidth: 0,
   },
   savedTitle: {
     fontSize: 15,
     fontWeight: '800',
   },
-  detail: {
-    fontSize: 13,
-    lineHeight: 20,
-  },
   savedItems: {
-    gap: 10,
-    marginTop: 18,
-    marginBottom: 20,
+    gap: 12,
+    marginTop: 22,
+    marginBottom: 24,
   },
   savedRow: {
-    minHeight: 42,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    paddingBottom: 10,
     borderBottomWidth: 1,
   },
   savedDescription: {
     flex: 1,
-    fontSize: 13,
+    fontSize: 14,
   },
   savedAmount: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '700',
+  },
+  detail: {
+    fontSize: 13,
+    lineHeight: 20,
   },
 });

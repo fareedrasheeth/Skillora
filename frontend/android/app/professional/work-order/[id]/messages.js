@@ -1,9 +1,11 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   EmptyState,
+  FeedbackMessage,
   PreviewNotice,
   RouteFallback,
   Screen,
@@ -12,46 +14,99 @@ import {
   useProfessionalTheme,
 } from '../../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
-import { appendWorkOrderPreviewMessage } from '../../../../src/features/professional/workOrders.js';
 
 export default function ProfessionalWorkOrderMessagesScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
-  const { workOrders, setWorkOrders } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    realtime,
+    workOrders,
+    refreshWorkOrderMessages,
+    sendWorkOrderMessage,
+  } = useProfessionalProfile();
   const workOrder = typeof id === 'string'
     ? workOrders.find((item) => item.id === id)
     : undefined;
   const [draft, setDraft] = useState('');
-  const [message, setMessage] = useState('');
-  const [messageIsError, setMessageIsError] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [loadingMessages, setLoadingMessages] = useState(() => Boolean(isAuthenticated && workOrder));
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
   const messages = Array.isArray(workOrder?.messages) ? workOrder.messages : [];
 
-  function sendMessage() {
-    const result = appendWorkOrderPreviewMessage(
-      workOrder,
-      draft,
-      `${workOrder?.id}-M${(workOrder?.messages?.length || 0) + 1}-${Date.now()}`,
-      new Date().toISOString(),
-    );
-    if (!result.ok) {
-      setMessage(result.error);
-      setMessageIsError(true);
-      return;
+  const conversationId = workOrder?.conversationId || workOrder?.id || '';
+
+  useEffect(() => {
+    if (!isAuthenticated || !workOrder || !conversationId) {
+      return undefined;
     }
 
-    setWorkOrders((current) => current.map((item) => (
-      item.id === result.workOrder.id ? result.workOrder : item
-    )));
-    setDraft('');
-    setMessageIsError(false);
-    setMessage('Message added to this preview only; the customer was not notified.');
+    const controller = new AbortController();
+    refreshWorkOrderMessages(workOrder, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoadingMessages(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setFeedback({
+            message: error?.message || 'Unable to load conversation history.',
+            tone: 'danger',
+          });
+          setLoadingMessages(false);
+        }
+      });
+
+    const unsubscribeMessage = realtime.subscribe(
+      REALTIME_TOPICS.serviceChat(conversationId),
+      () => {
+        refreshWorkOrderMessages(workOrder).catch(() => {});
+      },
+    );
+    const unsubscribeReconnect = realtime.onReconnect(() => {
+      refreshWorkOrderMessages(workOrder).catch(() => {});
+    });
+
+    return () => {
+      controller.abort();
+      unsubscribeMessage();
+      unsubscribeReconnect();
+    };
+  }, [conversationId, isAuthenticated, realtime, refreshWorkOrderMessages, workOrder]);
+
+  async function handleSendMessage() {
+    setSending(true);
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await sendWorkOrderMessage(workOrder, draft);
+      if (!result.ok) {
+        setFeedback({ message: result.error, tone: 'danger' });
+        return;
+      }
+      setDraft('');
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Message sent to customer.'
+          : 'Message added to this preview only; the customer was not notified.',
+        tone: result.mode === 'live' ? 'success' : 'info',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['body']);
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setSending(false);
+    }
   }
 
   if (!workOrder) {
     return (
       <RouteFallback
         title="Conversation not found"
-        message="This work-order conversation is not available in the current preview."
+        message="This work-order conversation is not available."
         href="/professional/work-orders"
         actionLabel="Back to work orders"
       />
@@ -70,14 +125,26 @@ export default function ProfessionalWorkOrderMessagesScreen() {
         subtitle={`${workOrder.id} · ${workOrder.title}`}
       />
       <PreviewNotice>
-        This thread is scoped to this sample work order. The preview does not verify account ownership, deliver messages, or persist them; a live service must authorize access.
+        {isAuthenticated
+          ? 'Authorized work-order conversation. Messages are persisted and delivered to the customer.'
+          : 'This thread is scoped to this sample work order. The preview does not verify account ownership, deliver messages, or persist them; a live service must authorize access.'}
       </PreviewNotice>
+
+      {isAuthenticated && loadingMessages ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.body, { color: theme.textMuted }]}>Syncing messages...</Text>
+        </View>
+      ) : null}
+
       <View style={styles.messages}>
         {messages.length ? messages.map((item) => {
           const own = item.sender === 'professional';
           const senderLabel = own
             ? 'You'
-            : item.sender === 'customer' ? `${workOrder.customer} · sample` : 'Other participant';
+            : item.sender === 'customer'
+              ? (isAuthenticated ? workOrder.customer : `${workOrder.customer} · sample`)
+              : 'Other participant';
           return (
             <Surface
               key={item.id}
@@ -100,12 +167,12 @@ export default function ProfessionalWorkOrderMessagesScreen() {
         <Text style={[styles.inputLabel, { color: theme.text }]}>Message customer</Text>
         <TextInput
           accessibilityLabel="Message customer about work order"
+          editable={!sending}
           maxLength={1000}
           multiline
           onChangeText={(value) => {
             setDraft(value);
-            setMessage('');
-            setMessageIsError(false);
+            setFeedback({ message: '', tone: 'info' });
           }}
           placeholder="Write an update"
           placeholderTextColor={theme.textMuted}
@@ -113,16 +180,15 @@ export default function ProfessionalWorkOrderMessagesScreen() {
           value={draft}
           style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
         />
-        <ActionButton onPress={sendMessage}>Add preview message</ActionButton>
-      </View>
-      {message ? (
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.feedback, { color: messageIsError ? theme.danger : theme.primary }]}
+        <ActionButton
+          loading={sending}
+          loadingLabel="Sending message..."
+          onPress={handleSendMessage}
         >
-          {message}
-        </Text>
-      ) : null}
+          {isAuthenticated ? 'Send message' : 'Add preview message'}
+        </ActionButton>
+      </View>
+      <FeedbackMessage message={feedback.message} tone={feedback.tone} />
     </Screen>
   );
 }
@@ -136,6 +202,12 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
   },
   messages: {
     gap: 10,
@@ -167,10 +239,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     fontSize: 14,
-  },
-  feedback: {
-    marginTop: 12,
-    fontSize: 12,
-    lineHeight: 18,
   },
 });

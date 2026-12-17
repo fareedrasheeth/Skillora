@@ -2,7 +2,10 @@ import { createProfessionalAuthApi } from './auth.js';
 import { createCategoriesApi } from './categories.js';
 import { createPortfolioApi } from './portfolio.js';
 import { createProfessionalProfileApi } from './profile.js';
+import { createQuotesApi } from './quotes.js';
+import { createServiceRequestsApi } from './serviceRequests.js';
 import { createVerificationApi } from './verification.js';
+import { createWorkOrdersApi } from './workOrders.js';
 
 function requireResourceId(id, resourceName) {
   if (typeof id !== 'string' || !id.trim()) {
@@ -43,6 +46,9 @@ export function createProfessionalApi(apiClient) {
     categories: createCategoriesApi(apiClient),
     portfolio: createPortfolioApi(apiClient),
     verification: createVerificationApi(apiClient),
+    requests: createServiceRequestsApi(apiClient),
+    quotes: createQuotesApi(apiClient),
+    workOrders: createWorkOrdersApi(apiClient),
     career: {
       listVacancyMatches(query, options) {
         return apiClient.getPage(

@@ -1,8 +1,11 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
+  ActionButton,
   ContentList,
   EmptyState,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -28,14 +31,59 @@ const statusTones = {
 
 export default function ProfessionalWorkOrdersScreen() {
   const theme = useProfessionalTheme();
-  const { scheduleEvents, workOrders } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    scheduleEvents,
+    workOrders,
+    workOrdersStatus,
+    workOrdersError,
+    refreshWorkOrders,
+  } = useProfessionalProfile();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshWorkOrders({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshWorkOrders]);
 
   return (
     <Screen footer={<ProfessionalTabs active="jobs" />}>
-      <ScreenTitle title="Work orders" subtitle="Confirmed work and customer updates." />
+      <View style={styles.headerRow}>
+        <View style={styles.headerTitleWrap}>
+          <ScreenTitle title="Work orders" subtitle="Confirmed work and customer updates." />
+        </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
+      </View>
+
       <PreviewNotice>
-        Example work orders only. Messages and completion evidence stay in this preview and are not sent to customers.
+        {isAuthenticated
+          ? 'Live work orders linked to your accepted quotes and bookings.'
+          : 'Example work orders only. Messages and completion evidence stay in this preview and are not sent to customers.'}
       </PreviewNotice>
+
+      {isAuthenticated && workOrdersStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Loading work orders...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && workOrdersStatus === 'error' ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={workOrdersError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshWorkOrders().catch(() => {})} secondary>
+            Retry loading work orders
+          </ActionButton>
+        </View>
+      ) : null}
+
       <ContentList style={styles.list}>
         {workOrders.map((workOrder) => {
           const booking = getWorkOrderBookingDetails(workOrder, scheduleEvents);
@@ -84,6 +132,28 @@ export default function ProfessionalWorkOrdersScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerTitleWrap: {
+    flex: 1,
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   list: {
     gap: 12,
     marginTop: 18,

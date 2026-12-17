@@ -1,7 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   Screen,
   ScreenTitle,
@@ -14,10 +16,41 @@ import { getQuoteStatus } from '../../../src/features/professional/quotes.js';
 export default function ServiceRequestDetailsScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
-  const { serviceRequests } = useProfessionalProfile();
-  const request = typeof id === 'string'
-    ? serviceRequests.find((item) => item.id === id)
+  const {
+    isAuthenticated,
+    serviceRequests,
+    refreshServiceRequestDetail,
+  } = useProfessionalProfile();
+  const requestId = typeof id === 'string' ? id : '';
+  const request = requestId
+    ? serviceRequests.find((item) => item.id === requestId)
     : undefined;
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && requestId && !request));
+  const [loadError, setLoadError] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated || !requestId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshServiceRequestDetail(requestId, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoadError('');
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setLoadError(error?.message || 'Unable to load request details.');
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshServiceRequestDetail, requestId]);
+
   const quoteStatus = request?.quote ? getQuoteStatus(request.quote.status) : null;
   const quoteStatusColor = quoteStatus
     ? {
@@ -36,12 +69,17 @@ export default function ServiceRequestDetailsScreen() {
         </Pressable>
       </Link>
 
-      {!request ? (
+      {loading && !request ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.body, { color: theme.textMuted }]}>Loading request details...</Text>
+        </View>
+      ) : !request ? (
         <>
           <ScreenTitle title="Request not found" />
-          <Surface>
+          <Surface style={styles.notFoundCard}>
             <Text style={[styles.body, { color: theme.textMuted }]}>
-              This request is not available in the current preview.
+              {loadError || 'This request is not available.'}
             </Text>
           </Surface>
         </>
@@ -49,8 +87,14 @@ export default function ServiceRequestDetailsScreen() {
         <>
           <ScreenTitle title={`Request ${request.id}`} />
           <PreviewNotice>
-            Example request only. Customer details and attachments are sample content, not live personal data.
+            {isAuthenticated
+              ? 'Live customer request details. Review the scope and attachments before submitting your quotation.'
+              : 'Example request only. Customer details and attachments are sample content, not live personal data.'}
           </PreviewNotice>
+
+          {loadError ? (
+            <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
+          ) : null}
 
           <Surface style={styles.customer}>
             <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
@@ -83,7 +127,9 @@ export default function ServiceRequestDetailsScreen() {
             {request.attachment ? (
               <Surface style={styles.detailRow}>
                 <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Customer attachment</Text>
-                <Text style={[styles.detailValue, { color: theme.text }]}>{request.attachment} · sample</Text>
+                <Text style={[styles.detailValue, { color: theme.text }]}>
+                  {request.attachment}{isAuthenticated ? '' : ' · sample'}
+                </Text>
               </Surface>
             ) : null}
           </View>
@@ -106,8 +152,18 @@ export default function ServiceRequestDetailsScreen() {
             <ActionButton
               href={{ pathname: '/professional/quote/[id]', params: { id: request.id } }}
             >
-              {request.quote ? 'View preview quote' : 'Prepare itemised quote'}
+              {request.quote
+                ? (isAuthenticated ? 'View quote' : 'View preview quote')
+                : 'Prepare itemised quote'}
             </ActionButton>
+            {request.bookingId ? (
+              <ActionButton
+                href={{ pathname: '/professional/booking/[id]', params: { id: request.bookingId } }}
+                secondary
+              >
+                Open linked booking
+              </ActionButton>
+            ) : null}
           </View>
         </>
       )}
@@ -124,6 +180,18 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
+  },
+  notFoundCard: {
+    marginTop: 8,
+  },
+  inlineFeedback: {
+    marginTop: 10,
   },
   customer: {
     flexDirection: 'row',
@@ -189,6 +257,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   actions: {
+    gap: 10,
     marginTop: 22,
   },
 });

@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   appendWorkOrderPreviewMessage,
+  createWorkOrdersApi,
   getCompletionReviewPresentation,
   getWorkOrderBookingDetails,
   initialWorkOrders,
+  normalizeWorkOrder,
+  normalizeWorkOrderMessage,
   submitWorkCompletionPreview,
   validateWorkCompletionDraft,
 } from './workOrders.js';
@@ -191,4 +194,76 @@ test('work order details follow the current booking schedule and fall back when 
   const fallback = getWorkOrderBookingDetails(workOrder, []);
   assert.equal(fallback.time, workOrder.time);
   assert.equal(fallback.hasBooking, false);
+});
+
+test('workOrders API adapter, normalization, and explicit bookingId linking work safely', async () => {
+  const normalizedMsg = normalizeWorkOrderMessage({
+    id: 'm1',
+    senderRole: 'PROVIDER',
+    body: 'On my way',
+    sentAt: '2026-12-16T09:00:00.000Z',
+  });
+  assert.equal(normalizedMsg.sender, 'professional');
+
+  const normalizedOrder = normalizeWorkOrder({
+    id: 'WO-10',
+    bookingId: 'BK-1842',
+    conversationId: 'CONV-10',
+    status: 'IN_PROGRESS',
+    customerName: 'Anjali Fernando',
+    area: 'Nugegoda',
+    acceptedQuote: { total: 4500, warranty: '30 days', items: [] },
+  });
+  const linked = getWorkOrderBookingDetails(normalizedOrder, [
+    {
+      id: 'BK-1842',
+      kind: 'booking',
+      day: 'wed',
+      date: '16',
+      start: '10:00',
+      end: '11:30',
+      title: 'Split AC leak inspection',
+      customer: 'Anjali Fernando',
+      location: 'Nugegoda',
+      status: 'confirmed',
+    },
+  ]);
+  assert.equal(linked.reference, 'BK-1842');
+  assert.equal(linked.hasBooking, true);
+
+  const calls = [];
+  const api = createWorkOrdersApi({
+    get: (...args) => {
+      calls.push({ method: 'get', args });
+      return Promise.resolve({});
+    },
+    getPage: (...args) => {
+      calls.push({ method: 'getPage', args });
+      return Promise.resolve({ items: [] });
+    },
+    post: (...args) => {
+      calls.push({ method: 'post', args });
+      return Promise.resolve({});
+    },
+  });
+
+  await api.list({ page: 0, size: 10 });
+  await api.getById('WO-10');
+  await api.startWork('WO-10', { expectedVersion: 1 });
+  await api.listMessages('CONV-10', { page: 0, size: 25 });
+  await api.sendMessage('CONV-10', { body: 'Arriving soon' });
+  await api.submitCompletion('WO-10', {
+    summary: 'Completed AC drain cleaning.',
+    partsUsed: 'Drain hose',
+    evidenceFileId: 'file-99',
+    agreedTotal: 4500,
+    expectedVersion: 2,
+  });
+
+  assert.equal(calls[0].args[0], 'professionals/me/work-orders');
+  assert.equal(calls[1].args[0], 'work-orders/WO-10');
+  assert.equal(calls[2].args[0], 'work-orders/WO-10/start');
+  assert.equal(calls[3].args[0], 'conversations/CONV-10/messages');
+  assert.equal(calls[4].args[0], 'conversations/CONV-10/messages');
+  assert.equal(calls[5].args[0], 'work-orders/WO-10/completion');
 });

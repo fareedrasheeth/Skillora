@@ -2,8 +2,10 @@ import { useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   RouteFallback,
   Screen,
@@ -13,13 +15,17 @@ import {
 } from '../../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
 import { formatLkr } from '../../../../src/features/professional/quotes.js';
-import { submitWorkCompletionPreview } from '../../../../src/features/professional/workOrders.js';
+import { validateWorkCompletionDraft } from '../../../../src/features/professional/workOrders.js';
 
 export default function ProfessionalCompleteWorkScreen() {
   const theme = useProfessionalTheme();
   const router = useRouter();
   const { id } = useLocalSearchParams();
-  const { workOrders, setWorkOrders } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    workOrders,
+    submitWorkOrderCompletion,
+  } = useProfessionalProfile();
   const workOrder = typeof id === 'string'
     ? workOrders.find((item) => item.id === id)
     : undefined;
@@ -30,6 +36,8 @@ export default function ProfessionalCompleteWorkScreen() {
   const [evidence, setEvidence] = useState(previousSubmission?.evidence || null);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState('');
 
   async function chooseEvidence() {
     setErrors({});
@@ -61,33 +69,53 @@ export default function ProfessionalCompleteWorkScreen() {
     }
   }
 
-  function submitPreview() {
-    const result = submitWorkCompletionPreview(
-      workOrder,
-      { summary, partsUsed },
-      evidence,
-      new Date().toISOString(),
-    );
-    if (!result.ok) {
-      setErrors(result.errors || {});
-      setMessage(result.error || '');
+  async function handleSubmit() {
+    const validationErrors = validateWorkCompletionDraft({ summary, partsUsed }, evidence);
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setMessage('');
       return;
     }
 
-    setWorkOrders((current) => current.map((item) => (
-      item.id === result.workOrder.id ? result.workOrder : item
-    )));
-    router.replace({
-      pathname: '/professional/work-order/[id]',
-      params: { id: result.workOrder.id },
-    });
+    setSubmitting(true);
+    setErrors({});
+    setMessage('');
+    setUploadStatus('');
+    try {
+      const result = await submitWorkOrderCompletion({
+        workOrder,
+        summary,
+        partsUsed,
+        evidence,
+        onProgress: (event) => {
+          setUploadStatus(event.retrying ? 'Retrying evidence upload...' : 'Uploading completion evidence...');
+        },
+      });
+      setUploadStatus('');
+      if (!result.ok) {
+        setErrors(result.errors || {});
+        setMessage(result.error || '');
+        return;
+      }
+      router.replace({
+        pathname: '/professional/work-order/[id]',
+        params: { id: workOrder.id },
+      });
+    } catch (error) {
+      setUploadStatus('');
+      const mapped = mapApiErrorToForm(error, ['summary', 'partsUsed', 'evidence']);
+      setErrors(mapped.fieldErrors);
+      setMessage(mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (!workOrder) {
     return (
       <RouteFallback
         title="Work order not found"
-        message="This work order is not available in the current preview."
+        message="This work order is not available."
         href="/professional/work-orders"
         actionLabel="Back to work orders"
       />
@@ -117,7 +145,9 @@ export default function ProfessionalCompleteWorkScreen() {
         subtitle={workOrder.title}
       />
       <PreviewNotice>
-        Preview only. Evidence stays on this device for the current app session and is not uploaded or shared.
+        {isAuthenticated
+          ? 'Evidence uploads securely to Skillora and notifies the customer to review completion.'
+          : 'Preview only. Evidence stays on this device for the current app session and is not uploaded or shared.'}
       </PreviewNotice>
 
       {correctionRequested ? (
@@ -134,6 +164,7 @@ export default function ProfessionalCompleteWorkScreen() {
       <TextInput
         accessibilityLabel="Work performed"
         accessibilityHint={errors.summary ? `Error: ${errors.summary}` : undefined}
+        editable={!submitting}
         maxLength={500}
         multiline
         onChangeText={(value) => {
@@ -160,12 +191,15 @@ export default function ProfessionalCompleteWorkScreen() {
             {evidence?.name || 'No evidence selected'}
           </Text>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
-            {evidence ? 'Local sample reference · not uploaded' : 'Choose a PDF, JPG, or PNG file'}
+            {evidence
+              ? (evidence.fileId ? 'Uploaded evidence' : (isAuthenticated ? 'Ready to upload on submit' : 'Local sample reference · not uploaded'))
+              : 'Choose a PDF, JPG, or PNG file'}
           </Text>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={evidence ? 'Replace completion evidence file' : 'Choose completion evidence file'}
+          disabled={submitting}
           onPress={chooseEvidence}
           style={styles.choose}
         >
@@ -182,6 +216,7 @@ export default function ProfessionalCompleteWorkScreen() {
       <TextInput
         accessibilityLabel="Parts used"
         accessibilityHint={errors.partsUsed ? `Error: ${errors.partsUsed}` : undefined}
+        editable={!submitting}
         maxLength={500}
         onChangeText={(value) => {
           setPartsUsed(value);
@@ -211,19 +246,24 @@ export default function ProfessionalCompleteWorkScreen() {
           In the live workflow, the customer reviews submitted evidence and confirms completion.
         </Text>
       </Surface>
+      {uploadStatus ? (
+        <FeedbackMessage message={uploadStatus} tone="info" />
+      ) : null}
       {errors.form ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
-          {errors.form}
-        </Text>
+        <FeedbackMessage message={errors.form} tone="danger" />
       ) : null}
       {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.danger }]}>
-          {message}
-        </Text>
+        <FeedbackMessage message={message} tone="danger" />
       ) : null}
       <View style={styles.submit}>
-        <ActionButton onPress={submitPreview}>
-          {correctionRequested ? 'Prepare corrected preview submission' : 'Prepare preview submission'}
+        <ActionButton
+          loading={submitting}
+          loadingLabel={uploadStatus || 'Submitting completed work...'}
+          onPress={handleSubmit}
+        >
+          {isAuthenticated
+            ? (correctionRequested ? 'Upload & resubmit for review' : 'Upload & submit completed work')
+            : (correctionRequested ? 'Prepare corrected preview submission' : 'Prepare preview submission')}
         </ActionButton>
       </View>
     </Screen>
@@ -254,13 +294,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   multiline: {
-    minHeight: 100,
-    paddingTop: 11,
+    minHeight: 112,
+    paddingTop: 12,
+  },
+  correctionCard: {
+    gap: 6,
+    marginTop: 16,
+  },
+  correctionTitle: {
+    fontSize: 14,
+    fontWeight: '800',
   },
   evidenceRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
   },
   evidenceCopy: {
     flex: 1,
@@ -270,55 +318,44 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
   },
+  choose: {
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+  },
+  chooseText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
   detail: {
     fontSize: 12,
     lineHeight: 18,
   },
-  choose: {
-    minHeight: 44,
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  chooseText: {
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  error: {
-    marginTop: 5,
-    fontSize: 12,
-    lineHeight: 17,
-  },
   totalCard: {
-    gap: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginTop: 18,
   },
   total: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: '800',
   },
   reviewCard: {
-    gap: 7,
+    gap: 6,
     marginTop: 14,
   },
   reviewTitle: {
     fontSize: 13,
     fontWeight: '800',
   },
-  correctionCard: {
-    gap: 7,
-    marginTop: 16,
-  },
-  correctionTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  message: {
-    marginTop: 13,
+  error: {
+    marginTop: 6,
     fontSize: 12,
-    lineHeight: 18,
+    lineHeight: 17,
   },
   submit: {
-    marginTop: 20,
-    marginBottom: 14,
+    marginTop: 18,
+    marginBottom: 24,
   },
 });

@@ -90,14 +90,15 @@ export function getCompletionReviewPresentation(workOrder) {
 export function getWorkOrderBookingDetails(workOrder, scheduleEvents) {
   const booking = Array.isArray(scheduleEvents)
     ? scheduleEvents.find((event) => (
-      event.id === workOrder.id && event.kind === 'booking'
+      event.kind === 'booking'
+      && ((workOrder.bookingId && event.id === workOrder.bookingId) || event.id === workOrder.id)
     ))
     : undefined;
   const day = booking && scheduleDays.find((item) => item.id === booking.day);
   const customer = booking?.customer || workOrder.customer;
 
   return {
-    reference: booking?.id || workOrder.id,
+    reference: booking?.id || workOrder.bookingId || workOrder.id,
     title: booking?.title || workOrder.title,
     customer,
     initials: customer
@@ -225,6 +226,177 @@ export function appendWorkOrderPreviewMessage(workOrder, body, messageId, create
         ...workOrder.messages,
         { id: messageId, sender: 'professional', body: message, createdAt },
       ],
+    },
+  };
+}
+
+export function normalizeWorkOrderMessage(item = {}) {
+  const senderRole = String(item.sender || item.senderRole || '').toLowerCase();
+  const sender = senderRole === 'provider' || senderRole === 'professional'
+    ? 'professional'
+    : senderRole === 'customer'
+      ? 'customer'
+      : 'other';
+  return {
+    id: String(item.id || ''),
+    sender,
+    body: String(item.body || ''),
+    createdAt: item.createdAt || item.sentAt || null,
+    fileIds: Array.isArray(item.fileIds) ? item.fileIds : [],
+  };
+}
+
+export function normalizeWorkOrder(item = {}) {
+  const source = item?.workOrder || item || {};
+  const customer = String(source.customer || source.customerName || 'Customer').trim();
+  const initials = source.initials || customer
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join('') || 'CU';
+
+  const rawCompletion = source.completionSubmission;
+  const completionSubmission = rawCompletion
+    ? {
+        summary: String(rawCompletion.summary || ''),
+        partsUsed: String(rawCompletion.partsUsed || ''),
+        evidence: rawCompletion.evidence || (rawCompletion.evidenceFileName
+          ? {
+              id: rawCompletion.evidenceFileId || null,
+              name: rawCompletion.evidenceFileName,
+              size: rawCompletion.evidenceFileSize,
+            }
+          : { name: 'Uploaded evidence' }),
+        evidenceFileId: rawCompletion.evidenceFileId || rawCompletion.evidence?.id || null,
+        agreedTotal: rawCompletion.agreedTotal ?? source.acceptedQuote?.total ?? 0,
+        submittedAt: rawCompletion.submittedAt || null,
+        revision: rawCompletion.revision || 1,
+        correctionRequest: rawCompletion.correctionRequest || null,
+      }
+    : null;
+
+  return {
+    id: String(source.id || ''),
+    bookingId: source.bookingId || null,
+    quoteId: source.quoteId || null,
+    conversationId: source.conversationId || source.id || '',
+    title: String(source.title || 'Work order'),
+    status: String(source.status || 'SCHEDULED'),
+    customer,
+    initials,
+    location: String(source.location || source.area || 'Location unavailable'),
+    address: String(source.address || source.serviceAddress || source.location || ''),
+    serviceDate: String(source.serviceDate || 'Scheduled date'),
+    time: String(source.time || 'Scheduled time'),
+    summary: String(source.summary || ''),
+    acceptedQuote: source.acceptedQuote || { total: 0, warranty: 'Not specified', items: [] },
+    messages: Array.isArray(source.messages)
+      ? source.messages.map(normalizeWorkOrderMessage)
+      : [],
+    completionSubmission,
+    version: source.version,
+  };
+}
+
+export function createWorkOrdersApi(apiClient) {
+  const requiredMethods = ['get', 'getPage', 'post'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get, getPage, and post methods is required.');
+  }
+
+  return {
+    list(query = { page: 0, size: 20 }, options) {
+      return apiClient.getPage(
+        'professionals/me/work-orders',
+        { page: query?.page ?? 0, size: query?.size ?? 20, ...(query || {}) },
+        options,
+      );
+    },
+    getById(workOrderId, options) {
+      if (typeof workOrderId !== 'string' || !workOrderId.trim()) {
+        throw new TypeError('A work order ID is required.');
+      }
+      return apiClient.get(`work-orders/${encodeURIComponent(workOrderId.trim())}`, options);
+    },
+    startWork(workOrderId, { expectedVersion } = {}, options) {
+      if (typeof workOrderId !== 'string' || !workOrderId.trim()) {
+        throw new TypeError('A work order ID is required.');
+      }
+      return apiClient.post(
+        `work-orders/${encodeURIComponent(workOrderId.trim())}/start`,
+        expectedVersion !== undefined ? { expectedVersion } : {},
+        {
+          idempotent: true,
+          idempotencyOperation: 'work-order-start',
+          ...options,
+        },
+      );
+    },
+    listMessages(conversationId, query = { page: 0, size: 50 }, options) {
+      if (typeof conversationId !== 'string' || !conversationId.trim()) {
+        throw new TypeError('A conversation ID is required.');
+      }
+      return apiClient.getPage(
+        `conversations/${encodeURIComponent(conversationId.trim())}/messages`,
+        { page: query?.page ?? 0, size: query?.size ?? 50, ...(query || {}) },
+        options,
+      );
+    },
+    sendMessage(conversationId, { body, fileIds = [] } = {}, options) {
+      if (typeof conversationId !== 'string' || !conversationId.trim()) {
+        throw new TypeError('A conversation ID is required.');
+      }
+      const cleanBody = typeof body === 'string' ? body.trim() : '';
+      if (!cleanBody && (!Array.isArray(fileIds) || fileIds.length === 0)) {
+        throw new TypeError('A message body or attachment is required.');
+      }
+      return apiClient.post(
+        `conversations/${encodeURIComponent(conversationId.trim())}/messages`,
+        {
+          ...(cleanBody ? { body: cleanBody } : {}),
+          ...(Array.isArray(fileIds) && fileIds.length > 0 ? { fileIds } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'service-chat-send',
+          ...options,
+        },
+      );
+    },
+    submitCompletion(
+      workOrderId,
+      {
+        summary,
+        partsUsed = '',
+        evidenceFileId,
+        agreedTotal,
+        expectedVersion,
+      } = {},
+      options,
+    ) {
+      if (typeof workOrderId !== 'string' || !workOrderId.trim()) {
+        throw new TypeError('A work order ID is required.');
+      }
+      if (typeof evidenceFileId !== 'string' || !evidenceFileId.trim()) {
+        throw new TypeError('An uploaded completion evidence file ID is required.');
+      }
+      return apiClient.post(
+        `work-orders/${encodeURIComponent(workOrderId.trim())}/completion`,
+        {
+          summary: String(summary || '').trim(),
+          partsUsed: String(partsUsed || '').trim(),
+          evidenceFileId: evidenceFileId.trim(),
+          ...(agreedTotal !== undefined ? { agreedTotal } : {}),
+          ...(expectedVersion !== undefined ? { expectedVersion } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'work-order-completion',
+          ...options,
+        },
+      );
     },
   };
 }

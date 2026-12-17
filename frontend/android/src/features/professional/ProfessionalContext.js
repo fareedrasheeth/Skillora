@@ -34,11 +34,26 @@ import {
   createVerificationSubmissionPreview,
   normalizeVerificationResponse,
 } from './verification.js';
-import { initialServiceRequests } from './serviceRequests.js';
+import {
+  calculateQuoteTotal,
+  formatLkr,
+  normalizeQuoteResponse,
+} from './quotes.js';
+import {
+  initialServiceRequests,
+  normalizeServiceRequest,
+  normalizeServiceRequestsPage,
+} from './serviceRequests.js';
 import { initialAvailability, initialScheduleEvents } from './schedule.js';
 import { sampleSupportTickets } from './support.js';
 import { initialProfessionalNotifications } from './notifications.js';
-import { initialWorkOrders } from './workOrders.js';
+import {
+  appendWorkOrderPreviewMessage,
+  initialWorkOrders,
+  normalizeWorkOrder,
+  normalizeWorkOrderMessage,
+  submitWorkCompletionPreview,
+} from './workOrders.js';
 
 const initialProfile = {
   fullName: 'Nimal Perera',
@@ -125,6 +140,10 @@ export function ProfessionalProvider({
   const [verificationStatus, setVerificationStatus] = useState('idle');
   const [verificationError, setVerificationError] = useState('');
   const [verificationUploadProgress, setVerificationUploadProgress] = useState(0);
+  const [requestsStatus, setRequestsStatus] = useState('idle');
+  const [requestsError, setRequestsError] = useState('');
+  const [workOrdersStatus, setWorkOrdersStatus] = useState('idle');
+  const [workOrdersError, setWorkOrdersError] = useState('');
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -215,6 +234,10 @@ export function ProfessionalProvider({
     setVerificationStatus('idle');
     setVerificationError('');
     setVerificationUploadProgress(0);
+    setRequestsStatus('idle');
+    setRequestsError('');
+    setWorkOrdersStatus('idle');
+    setWorkOrdersError('');
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -699,6 +722,307 @@ export function ProfessionalProvider({
     [accessToken, professionalApi, uploadFiles, verification],
   );
 
+  const refreshServiceRequests = useCallback(
+    async ({ signal, filter } = {}) => {
+      if (!accessToken) {
+        setRequestsStatus('idle');
+        return null;
+      }
+
+      setRequestsStatus('loading');
+      setRequestsError('');
+      try {
+        const response = await professionalApi.requests.list(
+          { page: 0, size: 20, ...(filter ? { filter } : {}) },
+          { signal },
+        );
+        const normalized = normalizeServiceRequestsPage(response);
+        setServiceRequests(normalized);
+        setRequestsStatus('loaded');
+        return normalized;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setRequestsStatus('error');
+        setRequestsError(error?.message || 'Unable to load service requests.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshServiceRequestDetail = useCallback(
+    async (requestId, { signal } = {}) => {
+      if (!accessToken || !requestId) {
+        return null;
+      }
+
+      const response = await professionalApi.requests.getById(requestId, { signal });
+      const normalized = normalizeServiceRequest(response);
+      setServiceRequests((current) => {
+        const exists = current.some((item) => item.id === normalized.id);
+        return exists
+          ? current.map((item) => (item.id === normalized.id ? { ...item, ...normalized } : item))
+          : [...current, normalized];
+      });
+      return normalized;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const submitQuoteForRequest = useCallback(
+    async ({ requestId, quote, existingQuote }) => {
+      const quoteTotal = calculateQuoteTotal(quote.items);
+      if (quoteTotal === null) {
+        throw new Error('The quote total is too large to calculate safely.');
+      }
+
+      if (!accessToken) {
+        const previewQuote = {
+          items: quote.items.map((item) => ({ ...item })),
+          warranty: quote.warranty,
+          status: 'preview_prepared',
+          total: quoteTotal,
+          formattedTotal: formatLkr(quoteTotal),
+        };
+        setServiceRequests((current) => current.map((item) => (
+          item.id === requestId ? { ...item, quote: previewQuote } : item
+        )));
+        return { mode: 'preview', quote: previewQuote };
+      }
+
+      const shouldRevise = existingQuote?.id
+        && ['sent', 'declined', 'revised'].includes(existingQuote.status);
+      const response = shouldRevise
+        ? await professionalApi.quotes.reviseQuote(existingQuote.id, {
+            ...quote,
+            expectedVersion: existingQuote.version,
+          })
+        : await professionalApi.quotes.submitQuote(requestId, quote);
+
+      const normalized = normalizeQuoteResponse({
+        ...(response && typeof response === 'object' ? response : {}),
+        items: response?.items || quote.items,
+        warranty: response?.warranty || quote.warranty,
+        total: response?.total ?? quoteTotal,
+        status: response?.status || (shouldRevise ? 'revised' : 'sent'),
+      });
+      setServiceRequests((current) => current.map((item) => (
+        item.id === requestId ? { ...item, quote: normalized } : item
+      )));
+      return { mode: 'live', quote: normalized };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshWorkOrders = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setWorkOrdersStatus('idle');
+        return null;
+      }
+
+      setWorkOrdersStatus('loading');
+      setWorkOrdersError('');
+      try {
+        const response = await professionalApi.workOrders.list({ page: 0, size: 20 }, { signal });
+        const rawItems = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.items)
+            ? response.items
+            : [];
+        const normalized = rawItems
+          .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+          .map(normalizeWorkOrder);
+        setWorkOrders(normalized);
+        setWorkOrdersStatus('loaded');
+        return normalized;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setWorkOrdersStatus('error');
+        setWorkOrdersError(error?.message || 'Unable to load work orders.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshWorkOrderDetail = useCallback(
+    async (workOrderId, { signal } = {}) => {
+      if (!accessToken || !workOrderId) {
+        return null;
+      }
+
+      const response = await professionalApi.workOrders.getById(workOrderId, { signal });
+      const normalized = normalizeWorkOrder(response);
+      setWorkOrders((current) => {
+        const exists = current.some((item) => item.id === normalized.id);
+        return exists
+          ? current.map((item) => (item.id === normalized.id ? { ...item, ...normalized } : item))
+          : [...current, normalized];
+      });
+      return normalized;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const startWorkOrder = useCallback(
+    async (workOrder) => {
+      if (!accessToken) {
+        setWorkOrders((current) => current.map((item) => (
+          item.id === workOrder.id ? { ...item, status: 'IN_PROGRESS' } : item
+        )));
+        return { mode: 'preview' };
+      }
+
+      const response = await professionalApi.workOrders.startWork(workOrder.id, {
+        expectedVersion: workOrder.version,
+      });
+      const updated = normalizeWorkOrder(response?.workOrder || response || { ...workOrder, status: 'IN_PROGRESS' });
+      setWorkOrders((current) => current.map((item) => (
+        item.id === workOrder.id ? { ...item, ...updated, status: updated.status || 'IN_PROGRESS' } : item
+      )));
+      return { mode: 'live' };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshWorkOrderMessages = useCallback(
+    async (workOrder, { signal } = {}) => {
+      if (!accessToken || !workOrder) {
+        return null;
+      }
+
+      const conversationId = workOrder.conversationId || workOrder.id;
+      const response = await professionalApi.workOrders.listMessages(
+        conversationId,
+        { page: 0, size: 50 },
+        { signal },
+      );
+      const rawMessages = Array.isArray(response)
+        ? response
+        : Array.isArray(response?.items)
+          ? response.items
+          : [];
+      const normalized = rawMessages.map(normalizeWorkOrderMessage);
+      setWorkOrders((current) => current.map((item) => (
+        item.id === workOrder.id ? { ...item, messages: normalized } : item
+      )));
+      return normalized;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const sendWorkOrderMessage = useCallback(
+    async (workOrder, body) => {
+      if (!accessToken) {
+        const result = appendWorkOrderPreviewMessage(
+          workOrder,
+          body,
+          `${workOrder?.id}-M${(workOrder?.messages?.length || 0) + 1}-${Date.now()}`,
+          new Date().toISOString(),
+        );
+        if (!result.ok) {
+          return { mode: 'preview', ...result };
+        }
+        setWorkOrders((current) => current.map((item) => (
+          item.id === result.workOrder.id ? result.workOrder : item
+        )));
+        return { mode: 'preview', ...result };
+      }
+
+      const conversationId = workOrder.conversationId || workOrder.id;
+      const response = await professionalApi.workOrders.sendMessage(conversationId, { body });
+      const newMessage = normalizeWorkOrderMessage({
+        ...(response && typeof response === 'object' ? response : {}),
+        id: response?.id || `msg-${Date.now()}`,
+        sender: response?.sender || 'professional',
+        body: response?.body || body.trim(),
+        createdAt: response?.createdAt || new Date().toISOString(),
+      });
+      setWorkOrders((current) => current.map((item) => (
+        item.id === workOrder.id
+          ? {
+              ...item,
+              messages: item.messages.some((m) => m.id === newMessage.id)
+                ? item.messages
+                : [...item.messages, newMessage],
+            }
+          : item
+      )));
+      return { mode: 'live', ok: true, message: newMessage };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const submitWorkOrderCompletion = useCallback(
+    async ({ workOrder, summary, partsUsed, evidence, onProgress }) => {
+      if (!accessToken) {
+        const result = submitWorkCompletionPreview(
+          workOrder,
+          { summary, partsUsed },
+          evidence,
+          new Date().toISOString(),
+        );
+        if (!result.ok) {
+          return { mode: 'preview', ...result };
+        }
+        setWorkOrders((current) => current.map((item) => (
+          item.id === result.workOrder.id ? result.workOrder : item
+        )));
+        return { mode: 'preview', ...result };
+      }
+
+      let evidenceFileId = evidence?.fileId || evidence?.id || null;
+      if (!evidenceFileId && evidence?.uri) {
+        const uploaded = await uploadFiles({
+          files: [evidence],
+          purpose: FILE_UPLOAD_PURPOSES.WORK_COMPLETION_EVIDENCE,
+          extraFields: { workOrderId: workOrder.id },
+          maxRetries: 1,
+          onProgress,
+        });
+        evidenceFileId = uploaded.fileIds[0] || null;
+      }
+
+      const response = await professionalApi.workOrders.submitCompletion(workOrder.id, {
+        summary,
+        partsUsed,
+        evidenceFileId,
+        agreedTotal: workOrder.acceptedQuote?.total,
+        expectedVersion: workOrder.version,
+      });
+      const updated = normalizeWorkOrder(response?.workOrder || response || {
+        ...workOrder,
+        status: 'AWAITING_REVIEW',
+        completionSubmission: {
+          summary: String(summary || '').trim(),
+          partsUsed: String(partsUsed || '').trim(),
+          evidence: { ...evidence, fileId: evidenceFileId },
+          evidenceFileId,
+          agreedTotal: workOrder.acceptedQuote?.total,
+          submittedAt: new Date().toISOString(),
+          revision: (workOrder.completionSubmission?.revision || 0) + 1,
+          correctionRequest: null,
+        },
+      });
+      setWorkOrders((current) => current.map((item) => (
+        item.id === workOrder.id
+          ? {
+              ...item,
+              ...updated,
+              status: updated.status || 'AWAITING_REVIEW',
+            }
+          : item
+      )));
+      return { mode: 'live', ok: true, workOrder: updated };
+    },
+    [accessToken, professionalApi, uploadFiles],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -749,6 +1073,11 @@ export function ProfessionalProvider({
       submitVerification,
       serviceRequests,
       setServiceRequests,
+      requestsStatus,
+      requestsError,
+      refreshServiceRequests,
+      refreshServiceRequestDetail,
+      submitQuoteForRequest,
       availability,
       setAvailability,
       scheduleEvents,
@@ -759,6 +1088,14 @@ export function ProfessionalProvider({
       setArticleFeedback,
       workOrders,
       setWorkOrders,
+      workOrdersStatus,
+      workOrdersError,
+      refreshWorkOrders,
+      refreshWorkOrderDetail,
+      startWorkOrder,
+      refreshWorkOrderMessages,
+      sendWorkOrderMessage,
+      submitWorkOrderCompletion,
       notifications,
       setNotifications,
       applications,
@@ -811,11 +1148,24 @@ export function ProfessionalProvider({
       refreshVerificationStatus,
       submitVerification,
       serviceRequests,
+      requestsStatus,
+      requestsError,
+      refreshServiceRequests,
+      refreshServiceRequestDetail,
+      submitQuoteForRequest,
       availability,
       scheduleEvents,
       supportTickets,
       articleFeedback,
       workOrders,
+      workOrdersStatus,
+      workOrdersError,
+      refreshWorkOrders,
+      refreshWorkOrderDetail,
+      startWorkOrder,
+      refreshWorkOrderMessages,
+      sendWorkOrderMessage,
+      submitWorkOrderCompletion,
       notifications,
       applications,
       registrationPreviewComplete,

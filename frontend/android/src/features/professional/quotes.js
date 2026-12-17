@@ -106,3 +106,115 @@ export function getQuoteStatus(status) {
     tone: 'danger',
   };
 }
+
+export function normalizeQuoteStatus(status) {
+  if (typeof status !== 'string' || !status.trim()) {
+    return 'sent';
+  }
+
+  const normalized = status.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const map = {
+    preview_prepared: 'preview_prepared',
+    sent: 'sent',
+    submitted: 'sent',
+    pending: 'sent',
+    accepted: 'accepted',
+    declined: 'declined',
+    rejected: 'declined',
+    revised: 'revised',
+  };
+  return map[normalized] || normalized;
+}
+
+export function buildQuoteSubmissionPayload(quote = {}) {
+  const items = Array.isArray(quote.items) ? quote.items : [];
+  const normalizedItems = items.map((item) => {
+    const amount = parseQuoteAmount(item.amount);
+    if (amount === null || amount < 1) {
+      throw new TypeError('Every quote item must have a valid positive whole LKR amount.');
+    }
+    return {
+      ...(item.id ? { id: String(item.id) } : {}),
+      description: String(item.description || '').trim(),
+      amount,
+    };
+  });
+
+  const total = calculateQuoteTotal(normalizedItems);
+  if (total === null || total < 1) {
+    throw new TypeError('Quote total could not be calculated.');
+  }
+
+  return {
+    items: normalizedItems,
+    total,
+    warranty: String(quote.warranty || '').trim(),
+    ...(quote.expectedVersion !== undefined ? { expectedVersion: quote.expectedVersion } : {}),
+  };
+}
+
+export function normalizeQuoteResponse(response = {}) {
+  const source = response?.quote || response || {};
+  const total = typeof source.total === 'number'
+    ? source.total
+    : calculateQuoteTotal(source.items || []);
+
+  return {
+    id: source.id || null,
+    requestId: source.requestId || source.serviceRequestId || null,
+    bookingId: source.bookingId || null,
+    status: normalizeQuoteStatus(source.status),
+    items: Array.isArray(source.items)
+      ? source.items.map((item, index) => ({
+          id: String(item.id || `item-${index + 1}`),
+          description: String(item.description || ''),
+          amount: String(item.amount ?? ''),
+        }))
+      : [],
+    warranty: String(source.warranty || ''),
+    total,
+    formattedTotal: Number.isSafeInteger(total) && total >= 0 ? formatLkr(total) : 'LKR —',
+    version: source.version,
+  };
+}
+
+export function createQuotesApi(apiClient) {
+  const requiredMethods = ['get', 'post', 'put'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get, post, and put methods is required.');
+  }
+
+  return {
+    getQuote(quoteId, options) {
+      if (typeof quoteId !== 'string' || !quoteId.trim()) {
+        throw new TypeError('A quote ID is required.');
+      }
+      return apiClient.get(`quotes/${encodeURIComponent(quoteId.trim())}`, options);
+    },
+    submitQuote(requestId, quote, options) {
+      if (typeof requestId !== 'string' || !requestId.trim()) {
+        throw new TypeError('A service request ID is required.');
+      }
+      return apiClient.post(
+        `service-requests/${encodeURIComponent(requestId.trim())}/quotes`,
+        buildQuoteSubmissionPayload(quote),
+        {
+          idempotent: true,
+          idempotencyOperation: 'quote-submit',
+          ...options,
+        },
+      );
+    },
+    reviseQuote(quoteId, quote, options) {
+      if (typeof quoteId !== 'string' || !quoteId.trim()) {
+        throw new TypeError('A quote ID is required.');
+      }
+      return apiClient.put(
+        `quotes/${encodeURIComponent(quoteId.trim())}`,
+        buildQuoteSubmissionPayload(quote),
+        options,
+      );
+    },
+  };
+}
