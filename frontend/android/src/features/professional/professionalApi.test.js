@@ -27,6 +27,11 @@ test('professional API adapter requires the shared request helpers', () => {
   assert.equal(typeof api.auth.verifyEmail, 'function');
   assert.equal(typeof api.auth.requestPasswordReset, 'function');
   assert.equal(typeof api.auth.submitSuspensionAppeal, 'function');
+  assert.equal(typeof api.profile.getDashboard, 'function');
+  assert.equal(typeof api.profile.getProfile, 'function');
+  assert.equal(typeof api.profile.updateProfile, 'function');
+  assert.equal(typeof api.profile.selectPrimaryCategory, 'function');
+  assert.equal(typeof api.categories.list, 'function');
 });
 
 test('career adapter follows the proposed vacancy and training routes', async () => {

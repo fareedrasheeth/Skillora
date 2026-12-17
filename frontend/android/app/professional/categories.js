@@ -1,6 +1,9 @@
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
+  ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
@@ -9,30 +12,88 @@ import {
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
-import {
-  professionalCategories,
-  searchProfessionalCategories,
-} from '../../src/features/professional/categories.js';
+import { searchProfessionalCategories } from '../../src/features/professional/categories.js';
 
 export default function ProfessionalCategoriesScreen() {
   const theme = useProfessionalTheme();
-  const { profile, setProfile } = useProfessionalProfile();
+  const {
+    profile,
+    isAuthenticated,
+    categories,
+    categoriesStatus,
+    categoriesError,
+    loadServiceCategories,
+    selectPrimaryCategory,
+  } = useProfessionalProfile();
   const [query, setQuery] = useState('');
-  const [selectionMessage, setSelectionMessage] = useState('');
-  const filteredCategories = useMemo(() => {
-    return searchProfessionalCategories(professionalCategories, query);
-  }, [query]);
+  const [savingCategoryId, setSavingCategoryId] = useState('');
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadServiceCategories({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [loadServiceCategories]);
+
+  const filteredCategories = useMemo(
+    () => searchProfessionalCategories(categories, query),
+    [categories, query],
+  );
+
+  async function handleSelectCategory(category) {
+    if (savingCategoryId) {
+      return;
+    }
+
+    setSavingCategoryId(category.id);
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await selectPrimaryCategory(category);
+      setFeedback({
+        message: result.mode === 'live'
+          ? `${category.name} saved as your primary service category.`
+          : `${category.name} is selected in this preview profile. Sign in to save to the server.`,
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['categoryId', 'serviceCategory']);
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setSavingCategoryId('');
+    }
+  }
 
   return (
     <Screen footer={<ProfessionalTabs />}>
       <ScreenTitle
         eyebrow="Professional services"
         title="Service categories"
-        subtitle="Browse the kinds of services available to professionals."
+        subtitle="Browse and choose your primary service category."
       />
       <PreviewNotice>
-        Sample catalogue for preview only. Categories are not loaded from or saved to the server.
+        {categoriesStatus === 'loaded'
+          ? 'Loaded from the Skillora service catalogue.'
+          : 'Showing sample service categories. Connect to the Skillora API to load the live catalogue.'}
       </PreviewNotice>
+
+      {categoriesStatus === 'loading' ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.resultCount, { color: theme.textMuted }]}>Loading service categories...</Text>
+        </View>
+      ) : null}
+
+      {categoriesStatus === 'error' ? (
+        <View style={styles.errorBox}>
+          <FeedbackMessage message={categoriesError} tone="info" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => loadServiceCategories().catch(() => {})} secondary>
+            Retry loading categories
+          </ActionButton>
+        </View>
+      ) : null}
 
       <TextInput
         accessibilityLabel="Search service categories"
@@ -54,22 +115,25 @@ export default function ProfessionalCategoriesScreen() {
         {filteredCategories.length} {filteredCategories.length === 1 ? 'category' : 'categories'}
       </Text>
 
+      <FeedbackMessage message={feedback.message} tone={feedback.tone} style={styles.selectionMessage} />
+
       <View style={styles.list}>
         {filteredCategories.map((category) => {
-          const isSelected = profile.serviceCategory === category.name;
+          const isSelected = profile.serviceCategoryId === category.id
+            || profile.serviceCategory === category.name;
+          const isSaving = savingCategoryId === category.id;
           return (
             <Pressable
               key={category.id}
               accessibilityRole="button"
-              accessibilityState={{ selected: isSelected }}
-              onPress={() => {
-                setProfile((current) => ({ ...current, serviceCategory: category.name }));
-                setSelectionMessage(`${category.name} is selected in this preview profile. It was not saved to a server.`);
-              }}
+              accessibilityState={{ selected: isSelected, busy: isSaving, disabled: Boolean(savingCategoryId) }}
+              disabled={Boolean(savingCategoryId)}
+              onPress={() => handleSelectCategory(category)}
             >
               <Surface style={[
                 styles.categoryCard,
                 isSelected && { borderColor: theme.primary, borderWidth: 2 },
+                savingCategoryId && !isSaving && { opacity: 0.65 },
               ]}>
                 <View style={[styles.categoryIcon, { backgroundColor: theme.surfaceMuted }]}>
                   <Text style={[styles.categoryInitial, { color: theme.primary }]}>
@@ -79,7 +143,9 @@ export default function ProfessionalCategoriesScreen() {
                 <View style={styles.categoryCopy}>
                   <Text style={[styles.categoryName, { color: theme.text }]}>{category.name}</Text>
                   <Text style={[styles.categoryDescription, { color: theme.textMuted }]}>
-                    {category.description}
+                    {isSaving
+                      ? (isAuthenticated ? 'Saving selection...' : 'Updating preview...')
+                      : (category.description || 'Service category')}
                   </Text>
                 </View>
                 <Text accessibilityElementsHidden style={[styles.chevron, { color: theme.textMuted }]}>
@@ -99,18 +165,24 @@ export default function ProfessionalCategoriesScreen() {
           </Text>
         </Surface>
       ) : null}
-
-      {selectionMessage ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.selectionMessage, { color: theme.primary }]}>
-          {selectionMessage}
-        </Text>
-      ) : null}
-
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  errorBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   search: {
     minHeight: 50,
     marginTop: 18,
@@ -170,9 +242,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   selectionMessage: {
-    marginBottom: 18,
-    fontSize: 13,
-    fontWeight: '600',
-    lineHeight: 19,
+    marginTop: 0,
+    marginBottom: 12,
   },
 });

@@ -1,4 +1,6 @@
 import { createProfessionalAuthApi } from './auth.js';
+import { createCategoriesApi } from './categories.js';
+import { createProfessionalProfileApi } from './profile.js';
 
 function requireResourceId(id, resourceName) {
   if (typeof id !== 'string' || !id.trim()) {
@@ -35,6 +37,8 @@ export function createProfessionalApi(apiClient) {
 
   return {
     auth: createProfessionalAuthApi(apiClient),
+    profile: createProfessionalProfileApi(apiClient),
+    categories: createCategoriesApi(apiClient),
     career: {
       listVacancyMatches(query, options) {
         return apiClient.getPage(

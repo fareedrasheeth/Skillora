@@ -20,7 +20,7 @@
     "start": "expo start",
     "android": "expo start --android",
     "bundle": "expo export --platform android",
-    "test": "node --test src/features/professional/validation.test.js src/features/professional/layout.test.js src/features/professional/categories.test.js src/features/professional/portfolio.test.js src/features/professional/verification.test.js src/features/professional/quotes.test.js src/features/professional/schedule.test.js src/features/professional/completedJobs.test.js src/features/professional/career.test.js src/features/professional/support.test.js src/features/professional/workOrders.test.js src/features/professional/notifications.test.js src/features/professional/auth.test.js src/features/professional/professionalApi.test.js src/features/professional/professionalJourney.test.js"
+    "test": "node --test src/features/professional/validation.test.js src/features/professional/layout.test.js src/features/professional/categories.test.js src/features/professional/profile.test.js src/features/professional/portfolio.test.js src/features/professional/verification.test.js src/features/professional/quotes.test.js src/features/professional/schedule.test.js src/features/professional/completedJobs.test.js src/features/professional/career.test.js src/features/professional/support.test.js src/features/professional/workOrders.test.js src/features/professional/notifications.test.js src/features/professional/auth.test.js src/features/professional/professionalApi.test.js src/features/professional/professionalJourney.test.js"
   },
   "private": true
 }

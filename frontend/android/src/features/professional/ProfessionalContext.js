@@ -18,6 +18,11 @@ import {
   createSessionTokenStore,
   normalizeAuthSessionResult,
 } from './auth.js';
+import {
+  normalizeServiceCategoriesResponse,
+  professionalCategories,
+} from './categories.js';
+import { buildProfessionalProfileUpdatePayload } from './profile.js';
 import { createProfessionalApi } from './professionalApi.js';
 import { initialServiceRequests } from './serviceRequests.js';
 import { initialAvailability, initialScheduleEvents } from './schedule.js';
@@ -33,6 +38,7 @@ const initialProfile = {
   location: 'Nugegoda',
   experience: '6 years',
   serviceCategory: 'Air conditioning',
+  serviceCategoryId: 'air-conditioning',
   skills: ['AC servicing', 'Leak testing'],
   skillIds: ['ac_servicing', 'leak_testing'],
   portfolioSamples: [
@@ -95,6 +101,14 @@ export function ProfessionalProvider({
   const [pendingRegistration, setPendingRegistration] = useState(null);
   const [suspensionRef, setSuspensionRef] = useState(null);
   const [realtimeStatus, setRealtimeStatus] = useState('disconnected');
+  const [categories, setCategories] = useState(professionalCategories);
+  const [categoriesStatus, setCategoriesStatus] = useState('idle');
+  const [categoriesError, setCategoriesError] = useState('');
+  const [profileStatus, setProfileStatus] = useState('idle');
+  const [profileError, setProfileError] = useState('');
+  const [dashboardSummary, setDashboardSummary] = useState(null);
+  const [dashboardStatus, setDashboardStatus] = useState('idle');
+  const [dashboardError, setDashboardError] = useState('');
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -175,8 +189,165 @@ export function ProfessionalProvider({
     setAccessToken(null);
     setSessionStatus('anonymous');
     setPendingRegistration(null);
+    setDashboardSummary(null);
+    setDashboardStatus('idle');
+    setDashboardError('');
+    setProfileStatus('idle');
+    setProfileError('');
     realtime.disconnect();
   }, [realtime, tokenStore]);
+
+  const loadServiceCategories = useCallback(
+    async ({ signal } = {}) => {
+      setCategoriesStatus('loading');
+      setCategoriesError('');
+      try {
+        const response = await professionalApi.categories.list({ signal });
+        const normalized = normalizeServiceCategoriesResponse(response);
+        if (normalized.length > 0) {
+          setCategories(normalized);
+        }
+        setCategoriesStatus('loaded');
+        return normalized;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setCategoriesStatus('error');
+        setCategoriesError(error?.message || 'Unable to load service categories from the server.');
+        return null;
+      }
+    },
+    [professionalApi],
+  );
+
+  const refreshProfile = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setProfileStatus('idle');
+        return null;
+      }
+
+      setProfileStatus('loading');
+      setProfileError('');
+      try {
+        const response = await professionalApi.profile.getProfile({ signal });
+        const serverProfile = response?.professional || response?.profile || response;
+        if (serverProfile && typeof serverProfile === 'object') {
+          setProfile((current) => ({ ...current, ...serverProfile }));
+          if (serverProfile.verification) {
+            setVerification(serverProfile.verification);
+          }
+        }
+        setProfileStatus('loaded');
+        return serverProfile;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setProfileStatus('error');
+        setProfileError(error?.message || 'Unable to refresh your profile.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const saveProfile = useCallback(
+    async (draft) => {
+      const payload = buildProfessionalProfileUpdatePayload(draft);
+      if (!accessToken) {
+        setProfile((current) => ({ ...current, ...payload }));
+        return { mode: 'preview', profile: { ...profile, ...payload } };
+      }
+
+      setProfileStatus('saving');
+      setProfileError('');
+      try {
+        const response = await professionalApi.profile.updateProfile(payload);
+        const serverProfile = response?.professional || response?.profile || response;
+        const merged = {
+          ...profile,
+          ...payload,
+          ...(serverProfile && typeof serverProfile === 'object' ? serverProfile : {}),
+        };
+        setProfile(merged);
+        setProfileStatus('loaded');
+        return { mode: 'live', profile: merged };
+      } catch (error) {
+        setProfileStatus('error');
+        setProfileError(error?.message || 'Unable to save profile changes.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi, profile],
+  );
+
+  const selectPrimaryCategory = useCallback(
+    async (category) => {
+      if (!category || typeof category.id !== 'string' || typeof category.name !== 'string') {
+        throw new TypeError('A valid service category is required.');
+      }
+
+      if (!accessToken) {
+        setProfile((current) => ({
+          ...current,
+          serviceCategory: category.name,
+          serviceCategoryId: category.id,
+        }));
+        return { mode: 'preview' };
+      }
+
+      const response = await professionalApi.profile.selectPrimaryCategory({
+        categoryId: category.id,
+        serviceCategory: category.name,
+      });
+      const updatedName = response?.serviceCategory || category.name;
+      const updatedId = response?.serviceCategoryId || category.id;
+      setProfile((current) => ({
+        ...current,
+        serviceCategory: updatedName,
+        serviceCategoryId: updatedId,
+      }));
+      return { mode: 'live' };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshDashboard = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setDashboardStatus('idle');
+        return null;
+      }
+
+      setDashboardStatus('loading');
+      setDashboardError('');
+      try {
+        const response = await professionalApi.profile.getDashboard({ signal });
+        if (response?.profile && typeof response.profile === 'object') {
+          setProfile((current) => ({ ...current, ...response.profile }));
+        }
+        if (Array.isArray(response?.scheduleEvents)) {
+          setScheduleEvents(response.scheduleEvents);
+        }
+        if (Array.isArray(response?.serviceRequests)) {
+          setServiceRequests(response.serviceRequests);
+        }
+        setDashboardSummary(response || null);
+        setDashboardStatus('loaded');
+        return response;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setDashboardStatus('error');
+        setDashboardError(error?.message || 'Unable to load your Today dashboard.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
 
   const registerProfessional = useCallback(
     async ({ fullName, email, phone, password, trade }) => {
@@ -288,8 +459,21 @@ export function ProfessionalProvider({
       requestPasswordRecovery,
       submitSuspensionAppeal,
       signOut,
+      categories,
+      categoriesStatus,
+      categoriesError,
+      loadServiceCategories,
       profile,
       setProfile,
+      profileStatus,
+      profileError,
+      refreshProfile,
+      saveProfile,
+      selectPrimaryCategory,
+      dashboardSummary,
+      dashboardStatus,
+      dashboardError,
+      refreshDashboard,
       verification,
       setVerification,
       serviceRequests,
@@ -330,7 +514,20 @@ export function ProfessionalProvider({
       requestPasswordRecovery,
       submitSuspensionAppeal,
       signOut,
+      categories,
+      categoriesStatus,
+      categoriesError,
+      loadServiceCategories,
       profile,
+      profileStatus,
+      profileError,
+      refreshProfile,
+      saveProfile,
+      selectPrimaryCategory,
+      dashboardSummary,
+      dashboardStatus,
+      dashboardError,
+      refreshDashboard,
       verification,
       serviceRequests,
       availability,

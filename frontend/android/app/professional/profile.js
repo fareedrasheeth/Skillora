@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
@@ -7,13 +8,17 @@ import {
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   TextField,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
+import {
+  PROFILE_EDITABLE_FIELDS,
+  validateProfessionalProfileDraft,
+} from '../../src/features/professional/profile.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
-const editableFields = ['fullName', 'trade', 'phone', 'location', 'experience'];
 const labels = {
   fullName: 'Full name',
   trade: 'Trade or profession',
@@ -26,29 +31,84 @@ export default function ProfessionalProfileScreen() {
   const theme = useProfessionalTheme();
   const {
     profile,
-    setProfile,
+    isAuthenticated,
+    profileStatus,
+    profileError,
+    refreshProfile,
+    saveProfile,
     registrationPreviewComplete,
   } = useProfessionalProfile();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(profile);
-  const [message, setMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshProfile({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshProfile]);
 
   function startEditing() {
     setDraft(profile);
-    setMessage('');
+    setFieldErrors({});
+    setFeedback({ message: '', tone: 'info' });
     setEditing(true);
   }
 
-  function savePreview() {
-    if (editableFields.some((field) => !draft[field].trim())) {
-      setMessage('Complete each profile field before saving this preview.');
+  function updateDraftField(field, value) {
+    setDraft((current) => ({ ...current, [field]: value }));
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    setFeedback({ message: '', tone: 'info' });
+  }
+
+  async function handleSave() {
+    const validationErrors = validateProfessionalProfileDraft(draft);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setFeedback({
+        message: 'Complete each highlighted profile field before saving.',
+        tone: 'danger',
+      });
       return;
     }
 
-    setProfile((current) => ({ ...current, ...draft }));
-    setEditing(false);
-    setMessage('Preview changes are active in this session only; they were not sent to a server.');
+    setSaving(true);
+    setFieldErrors({});
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await saveProfile(draft);
+      setEditing(false);
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Profile updated and saved to your Skillora account.'
+          : 'Preview changes are active in this session only; sign in to persist them to the server.',
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, PROFILE_EDITABLE_FIELDS);
+      setFieldErrors(mapped.fieldErrors);
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setSaving(false);
+    }
   }
+
+  const initials = String(profile.fullName || 'PR')
+    .split(' ')
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
@@ -58,16 +118,25 @@ export default function ProfessionalProfileScreen() {
         subtitle="Review the profile information shown to customers."
       />
       <PreviewNotice>
-        {registrationPreviewComplete
-          ? 'Registration details were validated and applied to this in-session profile preview. No account was created and nothing was sent to a server.'
-          : 'Example profile for preview only. This is not a signed-in account and profile changes are not persisted.'}
+        {isAuthenticated
+          ? 'Signed in. Profile edits are validated and saved via the Skillora backend.'
+          : registrationPreviewComplete
+            ? 'Registration details were validated and applied to this in-session profile preview. No live session exists and changes are not persisted.'
+            : 'Example profile for preview only. Sign in to load and persist live profile data.'}
       </PreviewNotice>
+
+      {isAuthenticated && profileStatus === 'error' && !editing ? (
+        <View style={styles.retryRow}>
+          <FeedbackMessage message={profileError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshProfile().catch(() => {})} secondary>
+            Retry loading profile
+          </ActionButton>
+        </View>
+      ) : null}
 
       <Surface style={styles.identity}>
         <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
-          <Text style={[styles.avatarText, { color: theme.primary }]}>
-            {profile.fullName.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
-          </Text>
+          <Text style={[styles.avatarText, { color: theme.primary }]}>{initials || 'PR'}</Text>
         </View>
         <View style={styles.identityCopy}>
           <Text style={[styles.name, { color: theme.text }]}>{profile.fullName}</Text>
@@ -76,7 +145,12 @@ export default function ProfessionalProfileScreen() {
             {profile.location || 'Service area not added'}
           </Text>
         </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
       </Surface>
+
       <Surface style={styles.categoryCard}>
         <View style={styles.categoryCopy}>
           <Text style={[styles.categoryLabel, { color: theme.textMuted }]}>Primary service category</Text>
@@ -120,21 +194,32 @@ export default function ProfessionalProfileScreen() {
 
       {editing ? (
         <View style={styles.form}>
-          {editableFields.map((field) => (
+          {PROFILE_EDITABLE_FIELDS.map((field) => (
             <TextField
               key={field}
               label={labels[field]}
-              value={draft[field]}
-              onChangeText={(value) => setDraft((current) => ({ ...current, [field]: value }))}
+              value={draft[field] || ''}
+              error={fieldErrors[field]}
+              disabled={saving}
+              keyboardType={field === 'phone' ? 'phone-pad' : 'default'}
+              onChangeText={(value) => updateDraftField(field, value)}
             />
           ))}
           <View style={styles.actions}>
-            <ActionButton onPress={savePreview}>Save preview changes</ActionButton>
             <ActionButton
+              loading={saving}
+              loadingLabel="Saving profile..."
+              onPress={handleSave}
+            >
+              {isAuthenticated ? 'Save profile' : 'Save preview changes'}
+            </ActionButton>
+            <ActionButton
+              disabled={saving}
               onPress={() => {
                 setDraft(profile);
+                setFieldErrors({});
                 setEditing(false);
-                setMessage('');
+                setFeedback({ message: '', tone: 'info' });
               }}
               secondary
             >
@@ -143,13 +228,12 @@ export default function ProfessionalProfileScreen() {
           </View>
         </View>
       ) : (
-        <ActionButton onPress={startEditing}>Edit profile preview</ActionButton>
+        <ActionButton onPress={startEditing}>
+          {isAuthenticated ? 'Edit profile' : 'Edit profile preview'}
+        </ActionButton>
       )}
 
-      <FeedbackMessage
-        message={message}
-        tone={message.startsWith('Complete') ? 'danger' : 'success'}
-      />
+      <FeedbackMessage message={feedback.message} tone={feedback.tone} />
 
       <View style={styles.stats}>
         <Surface style={styles.stat}>
@@ -157,7 +241,9 @@ export default function ProfessionalProfileScreen() {
           <Text style={[styles.statLabel, { color: theme.textMuted }]}>Experience</Text>
         </Surface>
         <Surface style={styles.stat}>
-          <Text style={[styles.statValue, { color: theme.text }]}>Preview</Text>
+          <Text style={[styles.statValue, { color: theme.text }]}>
+            {isAuthenticated ? (profileStatus === 'loading' ? 'Syncing' : 'Live') : 'Preview'}
+          </Text>
           <Text style={[styles.statLabel, { color: theme.textMuted }]}>Profile status</Text>
         </Surface>
       </View>
@@ -166,6 +252,13 @@ export default function ProfessionalProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  retryRow: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   identity: {
     flexDirection: 'row',
     alignItems: 'center',
