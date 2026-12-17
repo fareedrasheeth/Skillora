@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
@@ -16,23 +16,45 @@ import {
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import {
   getSupportStatusLabel,
-  sampleSupportArticles,
   searchSupportArticles,
 } from '../../../src/features/professional/support.js';
 
 function formatActivityDate(value) {
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(value));
+  const parsed = value ? new Date(value) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return 'Recent';
+  }
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(parsed);
 }
 
 export default function ProfessionalSupportScreen() {
   const theme = useProfessionalTheme();
-  const { supportTickets, articleFeedback } = useProfessionalProfile();
+  const {
+    accessToken,
+    supportTickets,
+    supportArticles,
+    supportStatus,
+    supportError,
+    refreshSupportHome,
+    articleFeedback,
+  } = useProfessionalProfile();
   const [query, setQuery] = useState('');
+  const isAuthenticated = Boolean(accessToken);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    refreshSupportHome({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshSupportHome]);
+
   const articles = useMemo(
-    () => searchSupportArticles(sampleSupportArticles, query),
-    [query],
+    () => searchSupportArticles(supportArticles, query),
+    [query, supportArticles],
   );
-  const recentTickets = supportTickets.slice(0, 3);
+  const recentTickets = supportTickets.slice(0, 5);
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
@@ -42,9 +64,29 @@ export default function ProfessionalSupportScreen() {
         </Pressable>
       </Link>
       <ScreenTitle title="Help centre" subtitle="Find guidance or contact the support team." />
-      <PreviewNotice>
-        Preview only. Articles and tickets are examples; new tickets and replies stay in this app session and are not sent to support.
-      </PreviewNotice>
+      {!isAuthenticated ? (
+        <PreviewNotice>
+          Preview only. Articles and tickets are examples; sign in to sync your support history and send live requests.
+        </PreviewNotice>
+      ) : null}
+      {isAuthenticated && supportStatus === 'error' && supportError ? (
+        <Surface style={styles.errorBanner}>
+          <Text style={[styles.ticketMeta, { color: theme.danger || theme.text }]}>{supportError}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => refreshSupportHome().catch(() => {})}
+            style={styles.retryAction}
+          >
+            <Text style={[styles.actionText, { color: theme.primary }]}>Retry</Text>
+          </Pressable>
+        </Surface>
+      ) : null}
+      {isAuthenticated && supportStatus === 'loading' ? (
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>Syncing help centre...</Text>
+        </View>
+      ) : null}
 
       <TextInput
         accessibilityLabel="Search help articles and questions"
@@ -92,7 +134,7 @@ export default function ProfessionalSupportScreen() {
                       {ticket.id}
                     </Text>
                     <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-                      {formatActivityDate(ticket.createdAt)}  ·  {ticket.messages.length} messages
+                      {formatActivityDate(ticket.createdAt)}  ·  {ticket.messages?.length || 0} messages
                     </Text>
                   </View>
                   <Text style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
@@ -246,5 +288,23 @@ const styles = StyleSheet.create({
   contactAction: {
     marginTop: 22,
     marginBottom: 12,
+  },
+  errorBanner: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  retryAction: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 10,
   },
 });

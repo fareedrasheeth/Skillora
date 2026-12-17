@@ -1,6 +1,8 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { mapApiErrorToForm, validateUploadFile } from '@skillora/shared';
 import {
   ActionButton,
   PreviewNotice,
@@ -11,43 +13,159 @@ import {
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import {
-  createSupportPreviewTicket,
   getSupportBookingContext,
-  supportCategories,
+  validateSupportTicketDraft,
 } from '../../../src/features/professional/support.js';
 
 export default function ProfessionalContactSupportScreen() {
   const theme = useProfessionalTheme();
   const router = useRouter();
   const { bookingId } = useLocalSearchParams();
-  const { scheduleEvents, setSupportTickets } = useProfessionalProfile();
+  const {
+    accessToken,
+    scheduleEvents,
+    supportTicketCategories,
+    refreshSupportHome,
+    createSupportTicket,
+  } = useProfessionalProfile();
+  const isAuthenticated = Boolean(accessToken);
   const relatedBooking = getSupportBookingContext(scheduleEvents, bookingId);
-  const [category, setCategory] = useState(relatedBooking ? 'Bookings' : 'Other');
+  const [categoryId, setCategoryId] = useState(() => {
+    const preferred = supportTicketCategories.find((item) => (
+      relatedBooking
+        ? item.name.toLowerCase().includes('book')
+        : item.name.toLowerCase() === 'other'
+    ));
+    return preferred?.id || supportTicketCategories[0]?.id || 'Other';
+  });
   const [subject, setSubject] = useState(relatedBooking ? 'Help with a booking' : '');
   const [description, setDescription] = useState('');
+  const [attachments, setAttachments] = useState([]);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
 
-  function submitTicket() {
-    const result = createSupportPreviewTicket(
-      { subject, category, description },
-      {
-        id: `SUP-${Date.now()}`,
-        createdAt: new Date().toISOString(),
-        bookingId: relatedBooking?.id || null,
-      },
-    );
-    if (!result.ok) {
-      setErrors(result.errors);
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    refreshSupportHome({ signal: controller.signal })
+      .then(() => {
+        setCategoryId((current) => {
+          if (supportTicketCategories.some((item) => item.id === current)) {
+            return current;
+          }
+          const preferred = supportTicketCategories.find((item) => (
+            relatedBooking
+              ? item.name.toLowerCase().includes('book')
+              : item.name.toLowerCase() === 'other'
+          ));
+          return preferred?.id || supportTicketCategories[0]?.id || current;
+        });
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshSupportHome, relatedBooking, supportTicketCategories]);
+
+  async function pickAttachment() {
+    if (attachments.length >= 3 || submitting) {
+      return;
+    }
+    setMessage('');
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'],
+        copyToCacheDirectory: true,
+        multiple: false,
+      });
+      if (result.canceled) {
+        return;
+      }
+      const asset = result.assets?.[0];
+      if (!asset) {
+        setMessage('The picker did not return a file. Please try again.');
+        return;
+      }
+      const validation = validateUploadFile(asset);
+      if (!validation.valid) {
+        setMessage(validation.reason || 'Unsupported attachment.');
+        return;
+      }
+      setAttachments((current) => [
+        ...current,
+        {
+          name: asset.name || 'attachment',
+          mimeType: asset.mimeType || 'application/octet-stream',
+          size: asset.size,
+          uri: asset.uri,
+        },
+      ]);
+    } catch (error) {
+      setMessage(error instanceof Error
+        ? `Could not attach file: ${error.message}`
+        : 'Could not attach file.');
+    }
+  }
+
+  async function submitTicket() {
+    const selectedCategory = supportTicketCategories.find((item) => item.id === categoryId);
+    const draftErrors = validateSupportTicketDraft({
+      subject,
+      category: 'Other',
+      description,
+    });
+    if (!selectedCategory) {
+      draftErrors.category = 'Choose a support category.';
+    } else {
+      delete draftErrors.category;
+    }
+
+    if (Object.keys(draftErrors).length > 0) {
+      setErrors(draftErrors);
       setMessage('');
       return;
     }
 
-    setSupportTickets((current) => [result.ticket, ...current]);
-    router.replace({
-      pathname: '/professional/support/ticket/[id]',
-      params: { id: result.ticket.id },
-    });
+    setSubmitting(true);
+    setUploadProgress(0);
+    setErrors({});
+    setMessage('');
+    try {
+      const result = await createSupportTicket({
+        subject,
+        description,
+        categoryId: selectedCategory.id,
+        categoryLabel: selectedCategory.name,
+        bookingId: relatedBooking?.id || null,
+        attachments,
+        onUploadProgress: (event) => {
+          if (typeof event?.percent === 'number') {
+            setUploadProgress(event.percent);
+          }
+        },
+      });
+      if (!result?.ok) {
+        setErrors(result?.errors || {});
+        setMessage(result?.error || 'Check the details highlighted below.');
+        return;
+      }
+
+      router.replace({
+        pathname: '/professional/support/ticket/[id]',
+        params: { id: result.ticket.id },
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['subject', 'description', 'categoryId']);
+      setErrors({
+        ...(mapped.fieldErrors || {}),
+        ...(mapped.fieldErrors?.categoryId ? { category: mapped.fieldErrors.categoryId } : {}),
+      });
+      setMessage(mapped.formError || error?.message || 'Unable to submit support ticket.');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -58,9 +176,15 @@ export default function ProfessionalContactSupportScreen() {
         </Pressable>
       </Link>
       <ScreenTitle title="Contact support" subtitle="Tell us what you need help with." />
-      <PreviewNotice>
-        Preview only. Creating this ticket does not send it to a support team. Do not include passwords, identity documents, payment details, or other sensitive information.
-      </PreviewNotice>
+      {!isAuthenticated ? (
+        <PreviewNotice>
+          Preview only. Sign in to send live support requests. Do not include passwords, identity documents, payment details, or other sensitive information.
+        </PreviewNotice>
+      ) : (
+        <PreviewNotice>
+          Do not include passwords, identity documents, or payment credentials in your message.
+        </PreviewNotice>
+      )}
 
       {relatedBooking ? (
         <Surface style={[styles.referenceCard, { backgroundColor: theme.surfaceMuted }]}>
@@ -69,22 +193,22 @@ export default function ProfessionalContactSupportScreen() {
             {relatedBooking.id}  ·  {relatedBooking.title}
           </Text>
           <Text style={[styles.referenceHelp, { color: theme.textMuted }]}>
-            Only this booking reference is attached to the preview ticket.
+            Only this booking reference is attached to the ticket.
           </Text>
         </Surface>
       ) : null}
 
       <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Category</Text>
       <View style={styles.categories}>
-        {supportCategories.map((item) => {
-          const selected = category === item;
+        {supportTicketCategories.map((item) => {
+          const selected = categoryId === item.id;
           return (
             <Pressable
-              key={item}
+              key={item.id}
               accessibilityRole="button"
               accessibilityState={{ selected }}
               onPress={() => {
-                setCategory(item);
+                setCategoryId(item.id);
                 setErrors({});
               }}
               style={[
@@ -99,7 +223,7 @@ export default function ProfessionalContactSupportScreen() {
                 styles.categoryText,
                 { color: selected ? theme.onPrimary : theme.text },
               ]}>
-                {item}
+                {item.name}
               </Text>
             </Pressable>
           );
@@ -167,8 +291,45 @@ export default function ProfessionalContactSupportScreen() {
         </Text>
       ) : null}
 
+      <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Attachments (optional, up to 3)</Text>
+      <View style={styles.attachmentRow}>
+        <Pressable
+          accessibilityRole="button"
+          disabled={attachments.length >= 3 || submitting}
+          onPress={pickAttachment}
+          style={[
+            styles.category,
+            { backgroundColor: theme.surface, borderColor: theme.border, opacity: attachments.length >= 3 ? 0.5 : 1 },
+          ]}
+        >
+          <Text style={[styles.categoryText, { color: theme.primary }]}>Add screenshot or PDF</Text>
+        </Pressable>
+      </View>
+      {attachments.map((file, index) => (
+        <View key={`${file.uri}-${index}`} style={[styles.attachmentChip, { backgroundColor: theme.surfaceMuted, borderColor: theme.border }]}>
+          <Text numberOfLines={1} style={[styles.attachmentName, { color: theme.text }]}>
+            {file.name}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setAttachments((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+          >
+            <Text style={[styles.categoryText, { color: theme.danger }]}>Remove</Text>
+          </Pressable>
+        </View>
+      ))}
+      {submitting && uploadProgress > 0 && uploadProgress < 100 ? (
+        <Text style={[styles.referenceHelp, { color: theme.textMuted }]}>
+          Uploading attachment ({uploadProgress}%)...
+        </Text>
+      ) : null}
+
       <View style={styles.submit}>
-        <ActionButton onPress={submitTicket}>Create preview ticket</ActionButton>
+        <ActionButton disabled={submitting} onPress={submitTicket}>
+          {submitting ? (
+            <ActivityIndicator color={theme.onPrimary} size="small" />
+          ) : isAuthenticated ? 'Send support ticket' : 'Create preview ticket'}
+        </ActionButton>
       </View>
     </Screen>
   );
@@ -241,5 +402,26 @@ const styles = StyleSheet.create({
   submit: {
     marginTop: 22,
     marginBottom: 14,
+  },
+  attachmentRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  attachmentChip: {
+    marginTop: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  attachmentName: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '600',
   },
 });

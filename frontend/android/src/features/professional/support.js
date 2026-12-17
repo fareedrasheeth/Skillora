@@ -252,3 +252,72 @@ export function submitSupportPreviewFeedback(ticket, { rating, comment = '', sub
     },
   };
 }
+
+export function normalizeSupportArticle(item = {}) {
+  const paragraphs = Array.isArray(item.body)
+    ? item.body.filter((p) => typeof p === 'string' && p.trim())
+    : (typeof item.content === 'string'
+      ? item.content.split(/\n{2,}|\r?\n/).map((p) => p.trim()).filter(Boolean)
+      : []);
+
+  return {
+    id: String(item.id || ''),
+    title: String(item.title || 'Help article'),
+    category: String(item.category || item.categoryName || 'General'),
+    categoryId: item.categoryId || null,
+    summary: String(item.summary || paragraphs[0] || ''),
+    body: paragraphs,
+    revision: item.revision || null,
+    version: item.version,
+  };
+}
+
+export function normalizeSupportMessage(item = {}) {
+  const senderRole = String(item.sender || item.senderRole || '').toLowerCase();
+  const sender = senderRole === 'professional' || senderRole === 'provider' || senderRole === 'user'
+    ? 'professional'
+    : 'support';
+
+  return {
+    id: String(item.id || ''),
+    sequence: item.sequence ?? null,
+    sender,
+    body: String(item.body || ''),
+    createdAt: item.createdAt || item.sentAt || new Date().toISOString(),
+    fileIds: Array.isArray(item.fileIds) ? item.fileIds : [],
+  };
+}
+
+export function normalizeSupportReferral(item = {}) {
+  return {
+    id: String(item.id || ''),
+    ticketId: String(item.ticketId || ''),
+    caseType: item.caseType ? String(item.caseType) : null,
+    state: String(item.state || 'REFERRED'),
+    createdAt: item.createdAt || null,
+    updatedAt: item.updatedAt || null,
+  };
+}
+
+export function normalizeSupportTicket(item = {}) {
+  const source = item?.ticket || item || {};
+  return {
+    id: String(source.id || ''),
+    subject: String(source.subject || 'Support ticket'),
+    category: String(source.category || source.categoryName || 'Other'),
+    categoryId: source.categoryId || null,
+    description: String(source.description || ''),
+    status: String(source.status || 'OPEN'),
+    bookingId: source.bookingId || null,
+    createdAt: source.createdAt || new Date().toISOString(),
+    updatedAt: source.updatedAt || source.createdAt || null,
+    version: source.version,
+    messages: Array.isArray(source.messages)
+      ? source.messages.map(normalizeSupportMessage)
+      : [],
+    referrals: Array.isArray(source.referrals)
+      ? source.referrals.map(normalizeSupportReferral)
+      : [],
+    feedback: source.feedback || null,
+  };
+}

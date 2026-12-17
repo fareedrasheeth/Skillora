@@ -156,4 +156,20 @@ test('adapter rejects missing IDs and incomplete paged queries before network ca
   assert.throws(() => api.support.listTickets({ page: 0, size: 10 }), TypeError);
   assert.throws(() => api.support.getTicket(''), TypeError);
   assert.throws(() => api.support.listMessages('SUP-1', { page: 0 }), TypeError);
+  assert.throws(() => api.notifications.markRead(' '), TypeError);
+});
+
+test('notifications adapter routes list, markRead, and markAllRead through shared client', async () => {
+  const { calls, result, client } = createRecordingClient();
+  const api = createProfessionalApi(client);
+  const options = { signal: 'caller-owned-signal' };
+
+  assert.equal(await api.notifications.list({ page: 1, size: 15 }, options), result);
+  assert.equal(await api.notifications.markRead('NOTIF/1', options), result);
+  assert.equal(await api.notifications.markAllRead(options), result);
+  assert.deepEqual(calls, [
+    { method: 'getPage', args: ['notifications', { page: 1, size: 15 }, options] },
+    { method: 'put', args: ['notifications/NOTIF%2F1/read', {}, options] },
+    { method: 'put', args: ['notifications/read-all', {}, options] },
+  ]);
 });

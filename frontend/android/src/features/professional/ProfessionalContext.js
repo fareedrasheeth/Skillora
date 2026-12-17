@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import {
   FILE_UPLOAD_PURPOSES,
+  REALTIME_TOPICS,
   createApiClient,
   createRealtimeClient,
   resolveApiBaseUrl,
@@ -72,8 +73,22 @@ import {
   scheduleDays,
   timeToMinutes,
 } from './schedule.js';
-import { sampleSupportTickets } from './support.js';
-import { initialProfessionalNotifications } from './notifications.js';
+import {
+  appendSupportPreviewReply,
+  createSupportPreviewTicket,
+  normalizeSupportArticle,
+  normalizeSupportMessage,
+  normalizeSupportReferral,
+  normalizeSupportTicket,
+  sampleSupportArticles,
+  sampleSupportTickets,
+  submitSupportPreviewFeedback,
+  supportCategories,
+} from './support.js';
+import {
+  initialProfessionalNotifications,
+  normalizeNotification,
+} from './notifications.js';
 import {
   appendWorkOrderPreviewMessage,
   initialWorkOrders,
@@ -189,6 +204,14 @@ export function ProfessionalProvider({
   const [vacancyComparisons, setVacancyComparisons] = useState({});
   const [trainingByVacancy, setTrainingByVacancy] = useState({});
   const [trainingCatalogue, setTrainingCatalogue] = useState(sampleTrainingResources);
+  const [notificationsStatus, setNotificationsStatus] = useState('idle');
+  const [notificationsError, setNotificationsError] = useState('');
+  const [supportArticles, setSupportArticles] = useState(sampleSupportArticles);
+  const [supportTicketCategories, setSupportTicketCategories] = useState(
+    () => supportCategories.map((name) => ({ id: name, name })),
+  );
+  const [supportStatus, setSupportStatus] = useState('idle');
+  const [supportError, setSupportError] = useState('');
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -301,6 +324,15 @@ export function ProfessionalProvider({
     setVacancyComparisons({});
     setTrainingByVacancy({});
     setTrainingCatalogue(sampleTrainingResources);
+    setNotifications(initialProfessionalNotifications);
+    setNotificationsStatus('idle');
+    setNotificationsError('');
+    setSupportTickets(sampleSupportTickets);
+    setSupportArticles(sampleSupportArticles);
+    setSupportTicketCategories(supportCategories.map((name) => ({ id: name, name })));
+    setArticleFeedback({});
+    setSupportStatus('idle');
+    setSupportError('');
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -1555,6 +1587,480 @@ export function ProfessionalProvider({
     [accessToken, professionalApi, profile],
   );
 
+  const refreshNotifications = useCallback(
+    async ({ page = 0, size = 30, signal } = {}) => {
+      if (!accessToken) {
+        setNotificationsStatus('idle');
+        setNotificationsError('');
+        return null;
+      }
+
+      setNotificationsStatus('loading');
+      setNotificationsError('');
+      try {
+        const response = await professionalApi.notifications.list({ page, size }, { signal });
+        const rawItems = Array.isArray(response)
+          ? response
+          : Array.isArray(response?.content)
+            ? response.content
+            : Array.isArray(response?.items)
+              ? response.items
+              : [];
+        const items = rawItems.map(normalizeNotification).filter((item) => Boolean(item.id));
+        setNotifications(items);
+        setNotificationsStatus('loaded');
+        return items;
+      } catch (error) {
+        if (error?.name === 'AbortError' || signal?.aborted) {
+          throw error;
+        }
+        setNotificationsStatus('error');
+        setNotificationsError(error?.message || 'Unable to load notifications.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  useEffect(() => {
+    if (!accessToken || !profile?.id) {
+      return undefined;
+    }
+
+    const topic = REALTIME_TOPICS.notifications(profile.id);
+    const unsubscribeTopic = realtime.subscribe(topic, (payload) => {
+      if (!payload || typeof payload !== 'object') {
+        return;
+      }
+      const incoming = normalizeNotification(payload?.notification || payload);
+      if (!incoming.id) {
+        return;
+      }
+      setNotifications((current) => {
+        const exists = current.some((item) => item.id === incoming.id);
+        return exists
+          ? current.map((item) => (item.id === incoming.id ? { ...item, ...incoming } : item))
+          : [incoming, ...current];
+      });
+    });
+    const unsubscribeReconnect = realtime.onReconnect(() => {
+      refreshNotifications().catch(() => {});
+    });
+
+    return () => {
+      unsubscribeTopic();
+      unsubscribeReconnect();
+    };
+  }, [accessToken, profile?.id, realtime, refreshNotifications]);
+
+  const markNotificationRead = useCallback(
+    async (notificationId) => {
+      if (!notificationId) {
+        return { mode: accessToken ? 'live' : 'preview', ok: false };
+      }
+
+      if (!accessToken) {
+        setNotifications((current) => current.map((item) => (
+          item.id === notificationId ? { ...item, read: true } : item
+        )));
+        return { mode: 'preview', ok: true };
+      }
+
+      await professionalApi.notifications.markRead(notificationId);
+      setNotifications((current) => current.map((item) => (
+        item.id === notificationId ? { ...item, read: true } : item
+      )));
+      return { mode: 'live', ok: true };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const markAllNotificationsRead = useCallback(
+    async () => {
+      if (!accessToken) {
+        setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+        return { mode: 'preview', ok: true };
+      }
+
+      await professionalApi.notifications.markAllRead();
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+      return { mode: 'live', ok: true };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshSupportHome = useCallback(
+    async ({ page = 0, size = 20, signal } = {}) => {
+      if (!accessToken) {
+        setSupportStatus('idle');
+        setSupportError('');
+        return null;
+      }
+
+      setSupportStatus('loading');
+      setSupportError('');
+      try {
+        const [ticketsResult, articlesResult, categoriesResult] = await Promise.allSettled([
+          professionalApi.support.listTickets({ scope: 'own', page, size }, { signal }),
+          professionalApi.support.listHelpArticles({ page: 0, size: 30 }, { signal }),
+          professionalApi.support.listTicketCategories({ signal }),
+        ]);
+
+        if (signal?.aborted) {
+          return null;
+        }
+
+        if (ticketsResult.status === 'rejected' && articlesResult.status === 'rejected') {
+          throw ticketsResult.reason || articlesResult.reason || new Error('Unable to load help centre.');
+        }
+
+        if (ticketsResult.status === 'fulfilled') {
+          const rawTickets = Array.isArray(ticketsResult.value)
+            ? ticketsResult.value
+            : Array.isArray(ticketsResult.value?.content)
+              ? ticketsResult.value.content
+              : Array.isArray(ticketsResult.value?.items)
+                ? ticketsResult.value.items
+                : [];
+          const normalizedTickets = rawTickets
+            .map(normalizeSupportTicket)
+            .filter((item) => Boolean(item.id));
+          setSupportTickets((current) => {
+            const byId = new Map(current.map((item) => [item.id, item]));
+            return normalizedTickets.map((ticket) => {
+              const previous = byId.get(ticket.id);
+              if (!previous) {
+                return ticket;
+              }
+              return {
+                ...previous,
+                ...ticket,
+                messages: ticket.messages.length > 0 ? ticket.messages : (previous.messages || []),
+                referrals: ticket.referrals.length > 0 ? ticket.referrals : (previous.referrals || []),
+                feedback: ticket.feedback || previous.feedback || null,
+              };
+            });
+          });
+        }
+
+        if (articlesResult.status === 'fulfilled') {
+          const rawArticles = Array.isArray(articlesResult.value)
+            ? articlesResult.value
+            : Array.isArray(articlesResult.value?.content)
+              ? articlesResult.value.content
+              : Array.isArray(articlesResult.value?.items)
+                ? articlesResult.value.items
+                : [];
+          const normalizedArticles = rawArticles
+            .map(normalizeSupportArticle)
+            .filter((item) => Boolean(item.id));
+          if (normalizedArticles.length > 0) {
+            setSupportArticles(normalizedArticles);
+          }
+        }
+
+        if (categoriesResult.status === 'fulfilled') {
+          const rawCategories = Array.isArray(categoriesResult.value)
+            ? categoriesResult.value
+            : Array.isArray(categoriesResult.value?.items)
+              ? categoriesResult.value.items
+              : [];
+          const normalizedCategories = rawCategories
+            .filter((item) => item && (item.id || item.name))
+            .map((item) => ({
+              id: String(item.id || item.name),
+              name: String(item.name || item.label || item.id),
+            }));
+          if (normalizedCategories.length > 0) {
+            setSupportTicketCategories(normalizedCategories);
+          }
+        }
+
+        setSupportStatus('loaded');
+        return { mode: 'live', ok: true };
+      } catch (error) {
+        if (error?.name === 'AbortError' || signal?.aborted) {
+          throw error;
+        }
+        setSupportStatus('error');
+        setSupportError(error?.message || 'Unable to load support centre.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshHelpArticle = useCallback(
+    async (articleId, { signal } = {}) => {
+      if (!accessToken || !articleId) {
+        return null;
+      }
+
+      const response = await professionalApi.support.getHelpArticle(articleId, { signal });
+      const normalized = normalizeSupportArticle(response?.article || response);
+      if (normalized.id) {
+        setSupportArticles((current) => {
+          const exists = current.some((item) => item.id === normalized.id);
+          return exists
+            ? current.map((item) => (item.id === normalized.id ? { ...item, ...normalized } : item))
+            : [normalized, ...current];
+        });
+      }
+      if (typeof response?.userHelpful === 'boolean') {
+        setArticleFeedback((current) => ({ ...current, [articleId]: response.userHelpful }));
+      }
+      return normalized;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const submitHelpArticleHelpfulVote = useCallback(
+    async (articleId, helpful) => {
+      if (!articleId || typeof helpful !== 'boolean') {
+        return { ok: false };
+      }
+
+      setArticleFeedback((current) => ({ ...current, [articleId]: helpful }));
+      if (!accessToken) {
+        return { mode: 'preview', ok: true, helpful };
+      }
+
+      try {
+        await professionalApi.support.submitHelpArticleFeedback(articleId, { helpful });
+        return { mode: 'live', ok: true, helpful };
+      } catch (error) {
+        setArticleFeedback((current) => {
+          const next = { ...current };
+          delete next[articleId];
+          return next;
+        });
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const refreshSupportTicketDetail = useCallback(
+    async (ticketId, { signal } = {}) => {
+      if (!accessToken || !ticketId) {
+        return null;
+      }
+
+      const [ticketRes, messagesRes, referralsRes] = await Promise.all([
+        professionalApi.support.getTicket(ticketId, { signal }),
+        professionalApi.support.listMessages(ticketId, { page: 0, size: 50 }, { signal }).catch(() => null),
+        professionalApi.support.listReferrals(ticketId, { page: 0, size: 20 }, { signal }).catch(() => null),
+      ]);
+
+      const normalizedTicket = normalizeSupportTicket(ticketRes);
+      const rawMessages = Array.isArray(messagesRes)
+        ? messagesRes
+        : Array.isArray(messagesRes?.content)
+          ? messagesRes.content
+          : Array.isArray(messagesRes?.items)
+            ? messagesRes.items
+            : null;
+      const rawReferrals = Array.isArray(referralsRes)
+        ? referralsRes
+        : Array.isArray(referralsRes?.content)
+          ? referralsRes.content
+          : Array.isArray(referralsRes?.items)
+            ? referralsRes.items
+            : null;
+
+      const merged = {
+        ...normalizedTicket,
+        messages: rawMessages
+          ? rawMessages.map(normalizeSupportMessage).filter((item) => Boolean(item.id))
+          : normalizedTicket.messages,
+        referrals: rawReferrals
+          ? rawReferrals.map(normalizeSupportReferral).filter((item) => Boolean(item.id))
+          : normalizedTicket.referrals,
+      };
+
+      if (merged.id) {
+        setSupportTickets((current) => {
+          const exists = current.some((item) => item.id === merged.id);
+          return exists
+            ? current.map((item) => (item.id === merged.id ? { ...item, ...merged } : item))
+            : [merged, ...current];
+        });
+      }
+      return merged;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const markSupportConversationRead = useCallback(
+    async (ticketId, throughMessageId) => {
+      if (!accessToken || !ticketId || !throughMessageId) {
+        return { mode: accessToken ? 'live' : 'preview', ok: true };
+      }
+
+      await professionalApi.support.markConversationRead(ticketId, { throughMessageId });
+      return { mode: 'live', ok: true };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const createSupportTicket = useCallback(
+    async ({
+      subject,
+      description,
+      categoryId,
+      categoryLabel,
+      bookingId = null,
+      attachments = [],
+      onUploadProgress,
+    }) => {
+      const resolvedCategoryLabel = categoryLabel
+        || supportTicketCategories.find((item) => item.id === categoryId)?.name
+        || categoryId;
+
+      if (!accessToken) {
+        const createdAt = new Date().toISOString();
+        const id = `SUP-${Math.floor(1000 + Math.random() * 9000)}`;
+        const result = createSupportPreviewTicket(
+          {
+            subject,
+            category: resolvedCategoryLabel,
+            description,
+          },
+          { id, createdAt, bookingId },
+        );
+        if (!result.ok) {
+          return { mode: 'preview', ...result };
+        }
+        setSupportTickets((current) => [result.ticket, ...current]);
+        return { mode: 'preview', ok: true, ticket: result.ticket };
+      }
+
+      const fileIds = [];
+      const pendingAttachments = Array.isArray(attachments) ? attachments : [];
+      const existingIds = pendingAttachments.map((file) => file?.fileId).filter(Boolean);
+      const filesToUpload = pendingAttachments.filter((file) => file && !file.fileId);
+      fileIds.push(...existingIds);
+
+      if (filesToUpload.length > 0) {
+        const uploaded = await uploadFiles({
+          files: filesToUpload,
+          purpose: FILE_UPLOAD_PURPOSES.SUPPORT_ATTACHMENT,
+          maxRetries: 1,
+          onProgress: onUploadProgress,
+        });
+        fileIds.push(...(uploaded.fileIds || []));
+      }
+
+      const response = await professionalApi.support.createTicket({
+        subject: subject.trim(),
+        description: description.trim(),
+        categoryId,
+        ...(fileIds.length > 0 ? { fileIds } : {}),
+        ...(bookingId ? { bookingId } : {}),
+      });
+
+      const created = normalizeSupportTicket({
+        ...(response && typeof response === 'object' ? response : {}),
+        subject: response?.subject || subject.trim(),
+        description: response?.description || description.trim(),
+        category: response?.category || response?.categoryName || resolvedCategoryLabel || 'Other',
+        categoryId: response?.categoryId || categoryId,
+        bookingId: response?.bookingId ?? bookingId,
+      });
+
+      if (created.id) {
+        setSupportTickets((current) => [created, ...current.filter((item) => item.id !== created.id)]);
+      }
+      return { mode: 'live', ok: true, ticket: created };
+    },
+    [accessToken, professionalApi, supportTicketCategories, uploadFiles],
+  );
+
+  const replyToSupportTicket = useCallback(
+    async ({ ticket, body }) => {
+      const trimmed = typeof body === 'string' ? body.trim() : '';
+      if (!ticket?.id) {
+        return { ok: false, error: 'This ticket is not available.' };
+      }
+
+      if (!accessToken) {
+        const result = appendSupportPreviewReply(ticket, trimmed, {
+          id: `${ticket.id}-M${(ticket.messages?.length || 0) + 1}-${Date.now()}`,
+          createdAt: new Date().toISOString(),
+        });
+        if (!result.ok) {
+          return { mode: 'preview', ...result };
+        }
+        setSupportTickets((current) => current.map((item) => (
+          item.id === ticket.id ? result.ticket : item
+        )));
+        return { mode: 'preview', ...result };
+      }
+
+      const response = await professionalApi.support.sendMessage(ticket.id, { body: trimmed });
+      const newMessage = normalizeSupportMessage({
+        ...(response && typeof response === 'object' ? response : {}),
+        id: response?.id || `msg-${Date.now()}`,
+        sender: response?.sender || 'professional',
+        body: response?.body || trimmed,
+        createdAt: response?.createdAt || new Date().toISOString(),
+      });
+
+      setSupportTickets((current) => current.map((item) => {
+        if (item.id !== ticket.id) {
+          return item;
+        }
+        const alreadyPresent = item.messages.some((msg) => msg.id === newMessage.id);
+        return {
+          ...item,
+          status: item.status === 'WAITING_FOR_USER' ? 'IN_PROGRESS' : item.status,
+          messages: alreadyPresent ? item.messages : [...item.messages, newMessage],
+        };
+      }));
+      return { mode: 'live', ok: true, message: newMessage };
+    },
+    [accessToken, professionalApi],
+  );
+
+  const submitSupportTicketFeedback = useCallback(
+    async ({ ticket, rating, comment = '' }) => {
+      if (!ticket?.id) {
+        return { ok: false, error: 'This ticket is not available.' };
+      }
+
+      if (!accessToken) {
+        const result = submitSupportPreviewFeedback(ticket, {
+          rating,
+          comment,
+          submittedAt: new Date().toISOString(),
+        });
+        if (!result.ok) {
+          return { mode: 'preview', ...result };
+        }
+        setSupportTickets((current) => current.map((item) => (
+          item.id === ticket.id ? result.ticket : item
+        )));
+        return { mode: 'preview', ...result };
+      }
+
+      const response = await professionalApi.support.submitTicketFeedback(ticket.id, {
+        rating,
+        comment: comment.trim(),
+      });
+
+      const savedFeedback = {
+        rating: response?.rating ?? rating,
+        comment: response?.comment ?? comment.trim(),
+        submittedAt: response?.submittedAt || new Date().toISOString(),
+      };
+      setSupportTickets((current) => current.map((item) => (
+        item.id === ticket.id ? { ...item, feedback: savedFeedback } : item
+      )));
+      return { mode: 'live', ok: true, feedback: savedFeedback };
+    },
+    [accessToken, professionalApi],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -1645,6 +2151,18 @@ export function ProfessionalProvider({
       submitVacancyApplication,
       supportTickets,
       setSupportTickets,
+      supportArticles,
+      supportTicketCategories,
+      supportStatus,
+      supportError,
+      refreshSupportHome,
+      refreshSupportTicketDetail,
+      refreshHelpArticle,
+      submitHelpArticleHelpfulVote,
+      markSupportConversationRead,
+      createSupportTicket,
+      replyToSupportTicket,
+      submitSupportTicketFeedback,
       articleFeedback,
       setArticleFeedback,
       workOrders,
@@ -1659,6 +2177,11 @@ export function ProfessionalProvider({
       submitWorkOrderCompletion,
       notifications,
       setNotifications,
+      notificationsStatus,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
       applications,
       setApplications,
       registrationPreviewComplete,
@@ -1746,6 +2269,18 @@ export function ProfessionalProvider({
       refreshVacancyTraining,
       submitVacancyApplication,
       supportTickets,
+      supportArticles,
+      supportTicketCategories,
+      supportStatus,
+      supportError,
+      refreshSupportHome,
+      refreshSupportTicketDetail,
+      refreshHelpArticle,
+      submitHelpArticleHelpfulVote,
+      markSupportConversationRead,
+      createSupportTicket,
+      replyToSupportTicket,
+      submitSupportTicketFeedback,
       articleFeedback,
       workOrders,
       workOrdersStatus,
@@ -1757,6 +2292,11 @@ export function ProfessionalProvider({
       sendWorkOrderMessage,
       submitWorkOrderCompletion,
       notifications,
+      notificationsStatus,
+      notificationsError,
+      refreshNotifications,
+      markNotificationRead,
+      markAllNotificationsRead,
       applications,
       registrationPreviewComplete,
     ],

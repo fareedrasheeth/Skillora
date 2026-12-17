@@ -4,6 +4,10 @@ import {
   appendSupportPreviewReply,
   createSupportPreviewTicket,
   getSupportBookingContext,
+  normalizeSupportArticle,
+  normalizeSupportMessage,
+  normalizeSupportReferral,
+  normalizeSupportTicket,
   sampleSupportArticles,
   sampleSupportTickets,
   searchSupportArticles,
@@ -95,4 +99,49 @@ test('ticket feedback is available once only after resolution', () => {
     rating: 5,
     submittedAt: '2026-12-15T10:21:00.000Z',
   }).ok, false);
+});
+
+test('support normalizers map articles, messages, referrals, and nested ticket payloads', () => {
+  const article = normalizeSupportArticle({
+    id: 'HELP-10',
+    title: 'Using schedule controls',
+    categoryName: 'Schedule & bookings',
+    content: 'First paragraph.\n\nSecond paragraph.',
+  });
+  assert.deepEqual(article.body, ['First paragraph.', 'Second paragraph.']);
+  assert.equal(article.category, 'Schedule & bookings');
+
+  assert.equal(normalizeSupportMessage({ id: 'M-1', senderRole: 'PROVIDER', body: 'Hello' }).sender, 'professional');
+  assert.equal(normalizeSupportMessage({ id: 'M-2', senderRole: 'SUPPORT_AGENT', body: 'Hi' }).sender, 'support');
+
+  const referral = normalizeSupportReferral({
+    id: 'REF-1',
+    ticketId: 'SUP-9',
+    caseType: 'VERIFICATION_REVIEW',
+    state: 'REFERRED',
+    internalAdminNotes: 'Should never be retained',
+  });
+  assert.deepEqual(referral, {
+    id: 'REF-1',
+    ticketId: 'SUP-9',
+    caseType: 'VERIFICATION_REVIEW',
+    state: 'REFERRED',
+    createdAt: null,
+    updatedAt: null,
+  });
+
+  const ticket = normalizeSupportTicket({
+    ticket: {
+      id: 'SUP-9',
+      subject: 'Verification review',
+      categoryName: 'Verification',
+      status: 'REFERRED_TO_ADMIN',
+      messages: [{ id: 'M-1', senderRole: 'SUPPORT_AGENT', body: 'Escalated.' }],
+      referrals: [referral],
+    },
+  });
+  assert.equal(ticket.id, 'SUP-9');
+  assert.equal(ticket.status, 'REFERRED_TO_ADMIN');
+  assert.equal(ticket.messages[0].sender, 'support');
+  assert.equal(ticket.referrals.length, 1);
 });

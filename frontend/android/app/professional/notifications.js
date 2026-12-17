@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   FeedbackMessage,
@@ -19,21 +19,57 @@ import {
 export default function ProfessionalNotificationsScreen() {
   const theme = useProfessionalTheme();
   const router = useRouter();
-  const { notifications, setNotifications } = useProfessionalProfile();
+  const {
+    accessToken,
+    notifications,
+    notificationsStatus,
+    notificationsError,
+    refreshNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
+    workOrders,
+    serviceRequests,
+    vacancies,
+  } = useProfessionalProfile();
   const [message, setMessage] = useState('');
+  const isAuthenticated = Boolean(accessToken);
   const unreadCount = notifications.filter((item) => !item.read).length;
 
-  function openNotification(notification) {
-    const result = getProfessionalNotificationDestination(notification);
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    refreshNotifications({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshNotifications]);
+
+  async function openNotification(notification) {
+    const result = getProfessionalNotificationDestination(
+      notification,
+      isAuthenticated ? { workOrders, serviceRequests, vacancies } : null,
+    );
     if (!result.ok) {
       setMessage(result.error);
       return;
     }
 
-    setNotifications((current) => current.map((item) => (
-      item.id === notification.id ? { ...item, read: true } : item
-    )));
+    setMessage('');
+    try {
+      await markNotificationRead(notification.id);
+    } catch (error) {
+      setMessage(error?.message || 'Unable to update notification status.');
+    }
     router.push(result.destination);
+  }
+
+  async function handleMarkAllRead() {
+    setMessage('');
+    try {
+      await markAllNotificationsRead();
+    } catch (error) {
+      setMessage(error?.message || 'Unable to mark notifications as read.');
+    }
   }
 
   return (
@@ -43,16 +79,36 @@ export default function ProfessionalNotificationsScreen() {
         {unreadCount ? (
           <Pressable
             accessibilityRole="button"
-            onPress={() => setNotifications((current) => current.map((item) => ({ ...item, read: true })))}
+            onPress={handleMarkAllRead}
             style={styles.markAll}
           >
             <Text style={[styles.markAllText, { color: theme.primary }]}>Mark all read</Text>
           </Pressable>
         ) : null}
       </View>
-      <PreviewNotice>
-        Sample notifications only. Live delivery and read state require the notification service.
-      </PreviewNotice>
+      {!isAuthenticated ? (
+        <PreviewNotice>
+          Sample notifications only. Sign in for live delivery and synced read state.
+        </PreviewNotice>
+      ) : null}
+      {isAuthenticated && notificationsStatus === 'error' && notificationsError ? (
+        <Surface style={styles.banner}>
+          <Text style={[styles.detail, { color: theme.danger || theme.text }]}>{notificationsError}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => refreshNotifications().catch(() => {})}
+            style={styles.retryButton}
+          >
+            <Text style={[styles.markAllText, { color: theme.primary }]}>Retry</Text>
+          </Pressable>
+        </Surface>
+      ) : null}
+      {isAuthenticated && notificationsStatus === 'loading' && notifications.length === 0 ? (
+        <Surface style={styles.loadingBox}>
+          <ActivityIndicator color={theme.primary} />
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Loading notifications...</Text>
+        </Surface>
+      ) : null}
 
       <View style={styles.list}>
         {notifications.map((notification) => (
@@ -168,5 +224,23 @@ const styles = StyleSheet.create({
   },
   empty: {
     gap: 7,
+  },
+  banner: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  retryButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+  },
+  loadingBox: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
   },
 });

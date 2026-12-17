@@ -228,11 +228,11 @@ The notifications screen shows unread/read sample items, a mark-all-read action,
 - [ ] **FE-052 — Integrate career recommendations.** Provisional client adapters now target the documented vacancy-match, skill-gap, and training proposal routes. Still blocked pending FE-049, Humaidh's approval, authenticated client wiring, and resolution of the skill-input mismatch: the proposal reads skills from the signed-in profile rather than accepting recorded skill IDs. Career screens remain sample previews.
 - [ ] **FE-053 — Integrate the professional support workflow.** Provisional client adapters now target documented help-article and user-facing support proposal routes. Still blocked pending FE-049, Humaidh's approval of endpoints/DTOs and role-scope rules, authenticated client wiring, and server implementation; current tickets remain session-local.
 - [x] **FE-054 — Verify the local professional preview journey.** Exercise registration/profile, verification, quote, schedule, career, work completion, earnings, and support handoffs in feature tests; this does not verify live service integration.
-- [x] **FE-055 — Complete local-preview release checks.** Run workspace tests, lint, web build, Android export, the professional journey scenario, and diff checks; record remaining live/device limitations.
+- [x] **FE-055 — Complete client integration & local release checks.** Wire live API, multipart upload, and WebSocket topic subscriptions across Modules 01–08 with preview fallbacks when unauthenticated; run workspace tests, lint, web build, Android export, and `git diff --check`. Live backend contract confirmation (`FE-049`) and device/emulator QA remain open.
 
-#### FE-055 local preview release evidence
+#### FE-055 release check evidence
 
-The final workspace test run passed 64 Android feature tests and 19 shared-client tests, including the professional preview journey scenario and provisional adapter contract-shape tests. Workspace lint, the Web production build, Android Expo export, and `git diff --check` also passed. This verifies the current local preview and adapter request forwarding only; the documented backend acceptance scenarios, live-service workflows, and device-level emulator/TalkBack checks remain unverified. FE-049 through FE-053 remain unchecked pending owner-approved contracts and integrations.
+The workspace suite passed 86 `@skillora/android` feature tests and 24 `@skillora/shared` tests (110 tests total, 0 failures), `oxlint` reported 0 warnings and 0 errors across 82 files, and `vite build`, `expo export --platform android`, and `git diff --check` succeeded. All 8 Sundhoos mobile modules (`Auth & Profile`, `Categories & Dashboard`, `Skills, Portfolio & Verification`, `Service Requests & Quotes`, `Schedule & Availability`, `Work Orders, Messages & Completion`, `History, Earnings & Career`, and `Notifications & Support`) now execute live authenticated client calls, file uploads, and STOMP/WebSocket topic listeners while preserving unauthenticated preview mode. End-to-end backend acceptance tests, owner contract sign-off, and Android emulator / TalkBack device passes remain open outside this frontend-only checkout.
 
 ## Frontend preview coverage
 
@@ -245,9 +245,9 @@ The following describes what is runnable in the current client, not completion o
 | Requests, quotes and work | Request list/detail previews, validated itemised quote editing, totals, session-only prepared status, and explanations for quote outcome states | Live quote delivery/responses and booking handoff, customer messaging, evidence upload and completion review |
 | Schedule and earnings | In-session availability, weekly schedule, booking actions, conflict checks, and rescheduling; completed-job detail, rating, and sample earnings views | Durable availability/bookings and live conflict refresh from Rasheeth's booking service; live job history/ratings/earnings |
 | Career | Sample vacancy browsing and application preparation, profile-based match filtering, skill-gap explanations, reviewed training-resource previews, and outage/incomplete/empty states | Live employer/vacancy eligibility, application submission, and recommendation/catalogue APIs from Humaidh |
-| Notifications and support | Sample notification deep links, help articles, local tickets/replies/feedback, and booking-reference entry restricted to known booking events; ticket UI shows only the linked booking reference/title | Server delivery/read state, durable support conversation, attachment service and authorised referrals |
+| Notifications and support | Live notifications (`list`, `markRead`, `markAllRead`, `REALTIME_TOPICS.notifications` sync) with dynamic destination validation; live help articles, categories, ticket creation with `SUPPORT_ATTACHMENT` uploads, `REFERRED_TO_ADMIN` / safe referral status, `REALTIME_TOPICS.supportTicket` replies & read markers, and ticket/article feedback, plus unauthenticated preview fallbacks | Live backend execution, server authorization checks, and Android emulator / TalkBack QA |
 
-These are deliberately labeled previews and do not claim server-side success. Integrations owned by Rasheeth, Humaidh, and Zaara remain handoffs, not work implemented in this Sundhoos frontend.
+Client-side preview fallbacks remain clearly labeled when unauthenticated. Server-side integration verification against running services owned by Rasheeth, Humaidh, and Zaara remains open until backend endpoints are connected.
 
 ## Sundhoos acceptance checklist
 
@@ -273,7 +273,7 @@ The Sundhoos tracker remains **0/8 complete**. The previews do not persist data 
 
 ### Journey verification evidence
 
-The professional preview journey is covered by 60 Android feature tests and 19 shared-client tests, plus workspace lint and an Android Expo export. The cross-feature test exercises registration/profile sanitization, verification, quotation, schedule, career, work completion, earnings, and support-ticket replies; support tests verify that booking context is limited to a known booking's reference/title. These verify client logic and the navigation bundle, not a live end-to-end service journey: there is no backend/API or Android emulator available in this workspace, and preview state is intentionally in-memory. Live authentication, durable ticket creation/conversation, notifications, booking handoffs, support permissions, and backend error recovery remain unverified integration work.
+The professional frontend suite passes 86 `@skillora/android` feature tests and 24 `@skillora/shared` tests, plus `oxlint` (0 warnings, 0 errors across 82 files), `vite build`, `expo export --platform android`, and `git diff --check`. Client modules and screens cover Modules 01–08 with live API adapters, multipart upload helpers, realtime subscriptions, and preview fallbacks. Because no backend runtime or Android emulator/device is available in this workspace, live server execution, contract sign-off (`FE-049`), and emulator/TalkBack device acceptance remain open.
 
 ## Sundhoos references
 

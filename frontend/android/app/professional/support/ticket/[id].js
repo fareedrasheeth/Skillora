@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { REALTIME_TOPICS } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
@@ -12,38 +13,149 @@ import {
 } from '../../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../../src/features/professional/ProfessionalContext.js';
 import {
-  appendSupportPreviewReply,
   getSupportBookingContext,
   getSupportStatusLabel,
-  submitSupportPreviewFeedback,
+  normalizeSupportMessage,
+  normalizeSupportReferral,
 } from '../../../../src/features/professional/support.js';
 
 function formatMessageTime(value) {
+  const parsed = value ? new Date(value) : null;
+  if (!parsed || Number.isNaN(parsed.getTime())) {
+    return 'Recent';
+  }
   return new Intl.DateTimeFormat('en', {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-  }).format(new Date(value));
+  }).format(parsed);
 }
 
 export default function ProfessionalSupportTicketScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
   const {
+    accessToken,
+    realtime,
     scheduleEvents,
     supportTickets,
     setSupportTickets,
+    refreshSupportTicketDetail,
+    markSupportConversationRead,
+    replyToSupportTicket,
+    submitSupportTicketFeedback,
   } = useProfessionalProfile();
-  const ticket = typeof id === 'string'
-    ? supportTickets.find((item) => item.id === id)
+  const isAuthenticated = Boolean(accessToken);
+  const ticketId = typeof id === 'string' ? id : '';
+  const ticket = ticketId
+    ? supportTickets.find((item) => item.id === ticketId)
     : undefined;
   const relatedBooking = getSupportBookingContext(scheduleEvents, ticket?.bookingId);
   const [reply, setReply] = useState('');
   const [rating, setRating] = useState(null);
   const [comment, setComment] = useState('');
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && ticketId && !ticket));
+  const [loadError, setLoadError] = useState('');
+  const [sendingReply, setSendingReply] = useState(false);
+  const [sendingFeedback, setSendingFeedback] = useState(false);
   const [message, setMessage] = useState('');
   const [messageIsError, setMessageIsError] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || !ticketId) {
+      return undefined;
+    }
+    const controller = new AbortController();
+    refreshSupportTicketDetail(ticketId, { signal: controller.signal })
+      .then(() => {
+        setLoadError('');
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setLoadError(error?.message || 'Unable to load ticket details.');
+        }
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+    return () => controller.abort();
+  }, [isAuthenticated, refreshSupportTicketDetail, ticketId]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !ticketId) {
+      return undefined;
+    }
+    const topic = REALTIME_TOPICS.supportTicket(ticketId);
+    const unsubscribeTopic = realtime.subscribe(topic, (payload) => {
+      if (!payload || typeof payload !== 'object') {
+        return;
+      }
+      const nextStatus = payload.status || payload.ticket?.status;
+      const rawMessage = payload.message || (payload.body ? payload : null);
+      const rawReferral = payload.referral || null;
+
+      setSupportTickets((current) => current.map((item) => {
+        if (item.id !== ticketId) {
+          return item;
+        }
+        let nextMessages = item.messages || [];
+        if (rawMessage) {
+          const normalizedMsg = normalizeSupportMessage(rawMessage);
+          if (normalizedMsg.id && !nextMessages.some((m) => m.id === normalizedMsg.id)) {
+            nextMessages = [...nextMessages, normalizedMsg];
+          }
+        }
+        let nextReferrals = item.referrals || [];
+        if (rawReferral) {
+          const normalizedRef = normalizeSupportReferral(rawReferral);
+          if (normalizedRef.id && !nextReferrals.some((r) => r.id === normalizedRef.id)) {
+            nextReferrals = [...nextReferrals, normalizedRef];
+          }
+        }
+        return {
+          ...item,
+          ...(nextStatus ? { status: String(nextStatus) } : {}),
+          messages: nextMessages,
+          referrals: nextReferrals,
+        };
+      }));
+    });
+    const unsubscribeReconnect = realtime.onReconnect(() => {
+      refreshSupportTicketDetail(ticketId).catch(() => {});
+    });
+
+    return () => {
+      unsubscribeTopic();
+      unsubscribeReconnect();
+    };
+  }, [isAuthenticated, realtime, refreshSupportTicketDetail, setSupportTickets, ticketId]);
+
+  const lastMessageId = ticket?.messages?.length
+    ? ticket.messages[ticket.messages.length - 1]?.id
+    : null;
+
+  useEffect(() => {
+    if (!isAuthenticated || !ticketId || !lastMessageId) {
+      return undefined;
+    }
+    markSupportConversationRead(ticketId, lastMessageId).catch(() => {});
+    return undefined;
+  }, [isAuthenticated, lastMessageId, markSupportConversationRead, ticketId]);
+
+  if (!ticket && loading) {
+    return (
+      <Screen>
+        <ScreenTitle title="Loading support ticket" />
+        <Surface style={styles.stateCard}>
+          <ActivityIndicator color={theme.primary} />
+          <Text style={[styles.body, { color: theme.textMuted }]}>
+            Fetching conversation and ticket status...
+          </Text>
+        </Surface>
+      </Screen>
+    );
+  }
 
   if (!ticket) {
     return (
@@ -51,7 +163,9 @@ export default function ProfessionalSupportTicketScreen() {
         <ScreenTitle title="Ticket not found" />
         <Surface style={styles.stateCard}>
           <Text style={[styles.body, { color: theme.textMuted }]}>
-            This support ticket is not available in the current preview session.
+            {loadError || (isAuthenticated
+              ? 'This support ticket could not be loaded.'
+              : 'This support ticket is not available in the current preview session.')}
           </Text>
           <ActionButton href="/professional/support">Back to help centre</ActionButton>
         </Surface>
@@ -62,46 +176,48 @@ export default function ProfessionalSupportTicketScreen() {
   const canReply = ['OPEN', 'ASSIGNED', 'IN_PROGRESS', 'WAITING_FOR_USER', 'REOPENED']
     .includes(ticket.status);
   const canRate = ['RESOLVED', 'CLOSED'].includes(ticket.status);
-
-  function updateTicket(updatedTicket) {
-    setSupportTickets((current) => current.map((item) => (
-      item.id === ticket.id ? updatedTicket : item
-    )));
-  }
+  const referrals = Array.isArray(ticket.referrals) ? ticket.referrals : [];
 
   function showMessage(value, isError = false) {
     setMessage(value);
     setMessageIsError(isError);
   }
 
-  function sendReply() {
-    const result = appendSupportPreviewReply(ticket, reply, {
-      id: `${ticket.id}-M${ticket.messages.length + 1}-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-    });
-    if (!result.ok) {
-      showMessage(result.error, true);
-      return;
-    }
+  async function sendReply() {
+    setSendingReply(true);
+    try {
+      const result = await replyToSupportTicket({ ticket, body: reply });
+      if (!result?.ok) {
+        showMessage(result?.error || 'Unable to send reply.', true);
+        return;
+      }
 
-    updateTicket(result.ticket);
-    setReply('');
-    showMessage('Reply added to this preview ticket only.');
+      setReply('');
+      showMessage(isAuthenticated ? 'Reply sent to support.' : 'Reply added to this preview ticket only.');
+    } catch (error) {
+      showMessage(error?.message || 'Unable to send reply.', true);
+    } finally {
+      setSendingReply(false);
+    }
   }
 
-  function sendFeedback() {
-    const result = submitSupportPreviewFeedback(ticket, {
-      rating,
-      comment,
-      submittedAt: new Date().toISOString(),
-    });
-    if (!result.ok) {
-      showMessage(result.error, true);
-      return;
-    }
+  async function sendFeedback() {
+    setSendingFeedback(true);
+    try {
+      const result = await submitSupportTicketFeedback({ ticket, rating, comment });
+      if (!result?.ok) {
+        showMessage(result?.error || 'Unable to submit feedback.', true);
+        return;
+      }
 
-    updateTicket(result.ticket);
-    showMessage('Feedback saved in this preview session only.');
+      showMessage(isAuthenticated
+        ? 'Thank you for rating your support experience.'
+        : 'Feedback saved in this preview session only.');
+    } catch (error) {
+      showMessage(error?.message || 'Unable to submit feedback.', true);
+    } finally {
+      setSendingFeedback(false);
+    }
   }
 
   return (
@@ -116,16 +232,23 @@ export default function ProfessionalSupportTicketScreen() {
         title={ticket.subject}
         subtitle={`${ticket.category}  ·  ${getSupportStatusLabel(ticket.status)}`}
       />
-      <PreviewNotice>
-        Sample ticket view. Replies, status changes, and feedback are not sent to or stored by the support service.
-      </PreviewNotice>
+      {!isAuthenticated ? (
+        <PreviewNotice>
+          Sample ticket view. Replies, status changes, and feedback are not sent to or stored by the support service.
+        </PreviewNotice>
+      ) : null}
 
-      {ticket.status === 'REFERRED_TO_ADMIN' ? (
+      {ticket.status === 'REFERRED_TO_ADMIN' || referrals.length > 0 ? (
         <Surface style={[styles.stateCard, { backgroundColor: theme.surfaceMuted }]}>
           <Text style={[styles.statusTitle, { color: theme.primary }]}>Referred for authorised review</Text>
           <Text style={[styles.body, { color: theme.textMuted }]}>
-            Support can share an authorised status update here. Administrative case details and decisions are not shown in this ticket preview.
+            Support can share an authorised status update here. Administrative case notes and internal decisions remain private.
           </Text>
+          {referrals.map((referral) => (
+            <Text key={referral.id} style={[styles.messageTime, { color: theme.textMuted }]}>
+              Status: {referral.state}{referral.caseType ? ` · ${referral.caseType}` : ''}
+            </Text>
+          ))}
         </Surface>
       ) : null}
 
@@ -164,7 +287,7 @@ export default function ProfessionalSupportTicketScreen() {
               ]}
             >
               <Text style={[styles.messageSender, { color: ownMessage ? theme.primary : theme.text }]}>
-                {ownMessage ? 'You' : 'Support · sample reply'}
+                {ownMessage ? 'You' : isAuthenticated ? 'Support' : 'Support · sample reply'}
               </Text>
               <Text style={[styles.body, { color: theme.text }]}>{item.body}</Text>
               <Text style={[styles.messageTime, { color: theme.textMuted }]}>
@@ -195,7 +318,9 @@ export default function ProfessionalSupportTicketScreen() {
               { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text },
             ]}
           />
-          <ActionButton onPress={sendReply}>Add preview reply</ActionButton>
+          <ActionButton disabled={sendingReply} onPress={sendReply}>
+            {sendingReply ? 'Sending...' : isAuthenticated ? 'Send reply' : 'Add preview reply'}
+          </ActionButton>
         </View>
       ) : null}
 
@@ -259,7 +384,9 @@ export default function ProfessionalSupportTicketScreen() {
                   { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text },
                 ]}
               />
-              <ActionButton onPress={sendFeedback}>Submit preview feedback</ActionButton>
+              <ActionButton disabled={sendingFeedback} onPress={sendFeedback}>
+                {sendingFeedback ? 'Submitting...' : isAuthenticated ? 'Submit feedback' : 'Submit preview feedback'}
+              </ActionButton>
             </>
           )}
         </Surface>
@@ -267,7 +394,7 @@ export default function ProfessionalSupportTicketScreen() {
         <Surface style={styles.feedbackCard}>
           <Text style={[styles.statusTitle, { color: theme.primary }]}>Feedback submitted</Text>
           <Text style={[styles.body, { color: theme.textMuted }]}>
-            {ticket.feedback.rating}/5 rating saved in this preview session.
+            {ticket.feedback.rating}/5 rating{isAuthenticated ? '.' : ' saved in this preview session.'}
           </Text>
         </Surface>
       ) : null}
