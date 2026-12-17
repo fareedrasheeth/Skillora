@@ -70,3 +70,126 @@ export function getRecentDailyEarnings(completedJobs, dayCount = 12) {
     };
   });
 }
+
+const MONTH_SHORT_NAMES = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+export function normalizeCompletedJob(item = {}) {
+  let day = Number.isInteger(item.day) ? item.day : null;
+  let month = typeof item.month === 'string' && item.month.trim() ? item.month.trim() : '';
+
+  if ((day === null || !month) && typeof item.completedAt === 'string') {
+    const parsed = new Date(item.completedAt);
+    if (!Number.isNaN(parsed.getTime())) {
+      day = parsed.getUTCDate();
+      month = MONTH_SHORT_NAMES[parsed.getUTCMonth()] || 'Dec';
+    }
+  }
+
+  const rawAmount = Number(item.amount ?? item.earnings ?? item.total ?? 0);
+  const amount = Number.isSafeInteger(rawAmount) && rawAmount >= 0
+    ? rawAmount
+    : Math.max(0, Math.round(Number.isFinite(rawAmount) ? rawAmount : 0));
+
+  return {
+    id: String(item.id || ''),
+    title: String(item.title || 'Completed job'),
+    customer: String(item.customer || item.customerName || 'Customer').trim(),
+    day: day || 1,
+    month: month || 'Dec',
+    amount,
+    rating: isValidCustomerRating(item.rating) ? item.rating : null,
+    completedAt: item.completedAt || null,
+    bookingId: item.bookingId || null,
+    workOrderId: item.workOrderId || null,
+  };
+}
+
+export function normalizeHistoryPageResponse(response = {}) {
+  const rawItems = Array.isArray(response)
+    ? response
+    : Array.isArray(response?.items)
+      ? response.items
+      : [];
+  const jobs = rawItems
+    .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+    .map(normalizeCompletedJob);
+
+  const page = Number.isInteger(response?.page) ? response.page : 0;
+  const size = Number.isInteger(response?.size) ? response.size : jobs.length;
+  const totalItems = Number.isInteger(response?.totalItems) ? response.totalItems : jobs.length;
+
+  return {
+    jobs,
+    page,
+    size,
+    totalItems,
+    hasMore: (page + 1) * Math.max(size, 1) < totalItems,
+  };
+}
+
+export function normalizeEarningsSummaryResponse(response, jobs = []) {
+  const computedSummary = calculateEarningsSummary(jobs);
+  const computedDaily = getRecentDailyEarnings(jobs);
+  if (!response || typeof response !== 'object') {
+    return {
+      summary: computedSummary,
+      dailyEarnings: computedDaily,
+    };
+  }
+
+  const summary = {
+    total: Number.isSafeInteger(response.total) && response.total >= 0
+      ? response.total
+      : computedSummary.total,
+    jobCount: Number.isInteger(response.jobCount) && response.jobCount >= 0
+      ? response.jobCount
+      : computedSummary.jobCount,
+    averageRating: typeof response.averageRating === 'number'
+      ? Math.round(response.averageRating * 10) / 10
+      : computedSummary.averageRating,
+    ratingCount: Number.isInteger(response.ratingCount) && response.ratingCount >= 0
+      ? response.ratingCount
+      : computedSummary.ratingCount,
+  };
+
+  const dailyEarnings = Array.isArray(response.dailyEarnings)
+    ? response.dailyEarnings
+        .filter((entry) => entry && Number.isInteger(entry.day) && entry.day >= 1 && entry.day <= 31)
+        .map((entry) => ({
+          day: entry.day,
+          amount: Number.isSafeInteger(entry.amount) && entry.amount >= 0 ? entry.amount : 0,
+        }))
+    : computedDaily;
+
+  return {
+    summary,
+    dailyEarnings,
+  };
+}
+
+export function createHistoryApi(apiClient) {
+  const requiredMethods = ['get', 'getPage'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get and getPage methods is required.');
+  }
+
+  return {
+    listCompletedJobs(query = { page: 0, size: 20 }, options) {
+      return apiClient.getPage(
+        'professionals/me/completed-jobs',
+        { page: query?.page ?? 0, size: query?.size ?? 20, ...(query || {}) },
+        options,
+      );
+    },
+    getEarningsSummary(query, options) {
+      return apiClient.get('professionals/me/earnings', {
+        ...(query ? { query } : {}),
+        ...options,
+      });
+    },
+  };
+}

@@ -45,6 +45,8 @@ test('professional API adapter requires the shared request helpers', () => {
   assert.equal(typeof api.schedule.rescheduleBooking, 'function');
   assert.equal(typeof api.workOrders.list, 'function');
   assert.equal(typeof api.workOrders.submitCompletion, 'function');
+  assert.equal(typeof api.history.listCompletedJobs, 'function');
+  assert.equal(typeof api.history.getEarningsSummary, 'function');
 });
 
 test('career adapter follows the proposed vacancy and training routes', async () => {

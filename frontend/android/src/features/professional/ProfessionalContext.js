@@ -25,6 +25,11 @@ import {
   professionalCategories,
 } from './categories.js';
 import {
+  normalizeEarningsSummaryResponse,
+  normalizeHistoryPageResponse,
+  sampleCompletedJobs,
+} from './completedJobs.js';
+import {
   normalizePortfolioResponse,
   resolveSkillIdsWithCatalogue,
 } from './portfolio.js';
@@ -160,6 +165,12 @@ export function ProfessionalProvider({
   const [scheduleError, setScheduleError] = useState('');
   const [availabilityStatus, setAvailabilityStatus] = useState('idle');
   const [availabilityError, setAvailabilityError] = useState('');
+  const [completedJobs, setCompletedJobs] = useState(sampleCompletedJobs);
+  const [earningsData, setEarningsData] = useState(null);
+  const [historyStatus, setHistoryStatus] = useState('idle');
+  const [historyError, setHistoryError] = useState('');
+  const [historyPage, setHistoryPage] = useState(0);
+  const [historyHasMore, setHistoryHasMore] = useState(false);
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -258,6 +269,12 @@ export function ProfessionalProvider({
     setScheduleError('');
     setAvailabilityStatus('idle');
     setAvailabilityError('');
+    setCompletedJobs(sampleCompletedJobs);
+    setEarningsData(null);
+    setHistoryStatus('idle');
+    setHistoryError('');
+    setHistoryPage(0);
+    setHistoryHasMore(false);
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -1249,6 +1266,56 @@ export function ProfessionalProvider({
     [accessToken, professionalApi, refreshSchedule, scheduleEvents],
   );
 
+  const refreshHistory = useCallback(
+    async ({ page = 0, size = 20, append = false, signal } = {}) => {
+      if (!accessToken) {
+        setHistoryStatus('idle');
+        return null;
+      }
+
+      setHistoryStatus(append ? 'loading_more' : 'loading');
+      setHistoryError('');
+      try {
+        const [jobsResponse, earningsResponse] = await Promise.all([
+          professionalApi.history.listCompletedJobs({ page, size }, { signal }),
+          page === 0
+            ? professionalApi.history.getEarningsSummary(undefined, { signal }).catch(() => null)
+            : Promise.resolve(null),
+        ]);
+        const normalizedPage = normalizeHistoryPageResponse(jobsResponse);
+        let mergedJobs = normalizedPage.jobs;
+        if (append) {
+          setCompletedJobs((current) => {
+            const seen = new Set(current.map((item) => item.id));
+            mergedJobs = [...current, ...normalizedPage.jobs.filter((item) => !seen.has(item.id))];
+            return mergedJobs;
+          });
+        } else {
+          setCompletedJobs(normalizedPage.jobs);
+        }
+
+        if (earningsResponse) {
+          setEarningsData(normalizeEarningsSummaryResponse(earningsResponse, mergedJobs));
+        } else if (page === 0) {
+          setEarningsData(normalizeEarningsSummaryResponse(null, mergedJobs));
+        }
+
+        setHistoryPage(normalizedPage.page);
+        setHistoryHasMore(normalizedPage.hasMore);
+        setHistoryStatus('loaded');
+        return normalizedPage;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setHistoryStatus('error');
+        setHistoryError(error?.message || 'Unable to load completed job history.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -1317,6 +1384,13 @@ export function ProfessionalProvider({
       refreshBookingDetail,
       updateBookingStatus,
       rescheduleBooking,
+      completedJobs,
+      earningsData,
+      historyStatus,
+      historyError,
+      historyPage,
+      historyHasMore,
+      refreshHistory,
       supportTickets,
       setSupportTickets,
       articleFeedback,
@@ -1399,6 +1473,13 @@ export function ProfessionalProvider({
       refreshBookingDetail,
       updateBookingStatus,
       rescheduleBooking,
+      completedJobs,
+      earningsData,
+      historyStatus,
+      historyError,
+      historyPage,
+      historyHasMore,
+      refreshHistory,
       supportTickets,
       articleFeedback,
       workOrders,

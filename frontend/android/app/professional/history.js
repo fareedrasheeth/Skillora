@@ -1,13 +1,15 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ActionButton,
   ContentList,
   EmptyState,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
@@ -15,25 +17,77 @@ import {
   calculateEarningsSummary,
   getRecentDailyEarnings,
   isValidCustomerRating,
-  sampleCompletedJobs,
 } from '../../src/features/professional/completedJobs.js';
+import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import { formatLkr } from '../../src/features/professional/quotes.js';
 
 export default function ProfessionalHistoryScreen() {
   const theme = useProfessionalTheme();
+  const {
+    isAuthenticated,
+    completedJobs,
+    earningsData,
+    historyStatus,
+    historyError,
+    historyPage,
+    historyHasMore,
+    refreshHistory,
+  } = useProfessionalProfile();
   const [showAllJobs, setShowAllJobs] = useState(false);
-  const summary = calculateEarningsSummary(sampleCompletedJobs);
-  const dailyEarnings = getRecentDailyEarnings(sampleCompletedJobs);
-  const maxDailyEarnings = Math.max(...dailyEarnings.map((day) => day.amount), 1);
-  const visibleJobs = showAllJobs ? sampleCompletedJobs : sampleCompletedJobs.slice(0, 2);
   const [expandedJobId, setExpandedJobId] = useState(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshHistory({ page: 0, size: 20, signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshHistory]);
+
+  const summary = isAuthenticated && earningsData?.summary
+    ? earningsData.summary
+    : calculateEarningsSummary(completedJobs);
+  const dailyEarnings = isAuthenticated && earningsData?.dailyEarnings
+    ? earningsData.dailyEarnings
+    : getRecentDailyEarnings(completedJobs);
+  const maxDailyEarnings = Math.max(...dailyEarnings.map((day) => day.amount), 1);
+  const visibleJobs = showAllJobs ? completedJobs : completedJobs.slice(0, 2);
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
-      <ScreenTitle title="History & earnings" subtitle="Completed work, customer ratings, and earnings." />
+      <View style={styles.headerRow}>
+        <View style={styles.headerTitleWrap}>
+          <ScreenTitle title="History & earnings" subtitle="Completed work, customer ratings, and earnings." />
+        </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
+      </View>
+
       <PreviewNotice>
-        Example figures only. These completed jobs, ratings, and earnings are sample data, not account records.
+        {isAuthenticated
+          ? 'Live completed-job history, verified customer ratings, and earnings from your Skillora account.'
+          : 'Example figures only. These completed jobs, ratings, and earnings are sample data, not account records.'}
       </PreviewNotice>
+
+      {isAuthenticated && historyStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.count, { color: theme.textMuted }]}>Loading completed jobs and earnings...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && historyStatus === 'error' ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={historyError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshHistory({ page: 0, size: 20 }).catch(() => {})} secondary>
+            Retry loading history
+          </ActionButton>
+        </View>
+      ) : null}
 
       <Surface style={[styles.summary, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
         <Text style={[styles.summaryEyebrow, { color: theme.onPrimary }]}>DECEMBER  ·  EARNINGS</Text>
@@ -91,7 +145,7 @@ export default function ProfessionalHistoryScreen() {
           Completed work
         </Text>
         <Text style={[styles.count, { color: theme.textMuted }]}>
-          {showAllJobs ? sampleCompletedJobs.length : Math.min(2, sampleCompletedJobs.length)} of {summary.jobCount}
+          {showAllJobs ? completedJobs.length : Math.min(2, completedJobs.length)} of {summary.jobCount}
         </Text>
       </View>
       <ContentList style={styles.jobList}>
@@ -148,7 +202,7 @@ export default function ProfessionalHistoryScreen() {
         ) : null}
       </ContentList>
 
-      {sampleCompletedJobs.length > 2 ? (
+      {completedJobs.length > 2 ? (
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: showAllJobs }}
@@ -159,6 +213,19 @@ export default function ProfessionalHistoryScreen() {
             {showAllJobs ? 'Show recent work only' : 'View all completed jobs'}
           </Text>
         </Pressable>
+      ) : null}
+
+      {isAuthenticated && historyHasMore ? (
+        <View style={styles.loadMore}>
+          <ActionButton
+            loading={historyStatus === 'loading_more'}
+            loadingLabel="Loading more jobs..."
+            onPress={() => refreshHistory({ page: historyPage + 1, size: 20, append: true }).catch(() => {})}
+            secondary
+          >
+            Load more completed jobs
+          </ActionButton>
+        </View>
       ) : null}
 
       {summary.jobCount > 0 && summary.ratingCount === 0 ? (
@@ -177,6 +244,28 @@ export default function ProfessionalHistoryScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerTitleWrap: {
+    flex: 1,
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   summary: {
     gap: 9,
     marginTop: 16,
@@ -301,16 +390,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
   },
   toggle: {
-    minHeight: 48,
-    alignItems: 'center',
+    minHeight: 44,
+    alignSelf: 'flex-start',
     justifyContent: 'center',
+    marginTop: 10,
   },
   toggleText: {
     fontSize: 13,
     fontWeight: '700',
   },
+  loadMore: {
+    marginTop: 10,
+  },
   emptyRating: {
-    marginTop: 14,
+    marginTop: 12,
   },
   actions: {
     marginTop: 14,

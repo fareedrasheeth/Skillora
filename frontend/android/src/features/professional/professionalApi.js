@@ -1,5 +1,6 @@
 import { createProfessionalAuthApi } from './auth.js';
 import { createCategoriesApi } from './categories.js';
+import { createHistoryApi } from './completedJobs.js';
 import { createPortfolioApi } from './portfolio.js';
 import { createProfessionalProfileApi } from './profile.js';
 import { createQuotesApi } from './quotes.js';
@@ -51,6 +52,7 @@ export function createProfessionalApi(apiClient) {
     quotes: createQuotesApi(apiClient),
     schedule: createScheduleApi(apiClient),
     workOrders: createWorkOrdersApi(apiClient),
+    history: createHistoryApi(apiClient),
     career: {
       listVacancyMatches(query, options) {
         return apiClient.getPage(
