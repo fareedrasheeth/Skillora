@@ -1,23 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { useRouter } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   TextField,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
-  createVerificationSubmissionPreview,
   getVerificationStatus,
   updateVerificationDraft,
   validateVerificationDocument,
+  validateVerificationSubmission,
 } from '../../src/features/professional/verification.js';
 
 const documentFields = [
@@ -25,14 +28,47 @@ const documentFields = [
   { key: 'tradeCertificate', label: 'Trade qualification', hint: 'Certificate or trade qualification' },
 ];
 
+const VERIFICATION_FIELDS = ['legalName', 'identityDocument', 'tradeCertificate'];
+
 export default function ProfessionalVerificationScreen() {
   const router = useRouter();
   const theme = useProfessionalTheme();
-  const { profile, verification, setVerification } = useProfessionalProfile();
+  const {
+    profile,
+    isAuthenticated,
+    verification,
+    setVerification,
+    verificationStatus,
+    verificationError,
+    verificationUploadProgress,
+    refreshVerificationStatus,
+    submitVerification,
+  } = useProfessionalProfile();
   const [legalName, setLegalName] = useState(verification.legalName || profile.fullName);
   const [fieldErrors, setFieldErrors] = useState({});
   const [pageError, setPageError] = useState('');
+  const [feedbackMessage, setFeedbackMessage] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshVerificationStatus({ signal: controller.signal })
+      .then((loaded) => {
+        if (loaded?.legalName) {
+          setLegalName(loaded.legalName);
+        }
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshVerificationStatus]);
+
   const status = getVerificationStatus(verification.status);
+  const statusTone = status.tone === 'muted' ? 'neutral' : status.tone;
   const statusColor = {
     muted: theme.textMuted,
     warning: theme.warning,
@@ -42,6 +78,7 @@ export default function ProfessionalVerificationScreen() {
 
   async function chooseDocument(field) {
     setPageError('');
+    setFeedbackMessage('');
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
 
     try {
@@ -67,6 +104,7 @@ export default function ProfessionalVerificationScreen() {
         return;
       }
 
+      const fileIdKey = field === 'identityDocument' ? 'identityFileId' : 'tradeCertificateFileId';
       setVerification((current) => ({
         ...updateVerificationDraft(current, {
           [field]: {
@@ -75,6 +113,7 @@ export default function ProfessionalVerificationScreen() {
             size: asset.size,
             uri: asset.uri,
           },
+          [fileIdKey]: null,
         }),
       }));
     } catch (error) {
@@ -85,23 +124,52 @@ export default function ProfessionalVerificationScreen() {
   }
 
   function removeDocument(field) {
+    const fileIdKey = field === 'identityDocument' ? 'identityFileId' : 'tradeCertificateFileId';
     setVerification((current) => ({
-      ...updateVerificationDraft(current, { [field]: null }),
+      ...updateVerificationDraft(current, { [field]: null, [fileIdKey]: null }),
     }));
     setFieldErrors((current) => ({ ...current, [field]: undefined }));
+    setFeedbackMessage('');
   }
 
-  function submitPreview() {
-    const result = createVerificationSubmissionPreview(verification, legalName);
+  async function handleSubmit() {
     setPageError('');
-    if (!result.ok) {
-      setFieldErrors(result.errors);
+    setFeedbackMessage('');
+    const validationErrors = validateVerificationSubmission({
+      legalName,
+      identityDocument: verification.identityDocument,
+      tradeCertificate: verification.tradeCertificate,
+    });
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
       return;
     }
 
+    setSubmitting(true);
     setFieldErrors({});
-    setVerification(result.verification);
+    try {
+      const result = await submitVerification({
+        legalName,
+        identityDocument: verification.identityDocument,
+        tradeCertificate: verification.tradeCertificate,
+      });
+      if (!result.ok) {
+        setFieldErrors(result.errors || {});
+        return;
+      }
+      setFeedbackMessage(result.mode === 'live'
+        ? 'Verification documents uploaded and submitted for administrative review.'
+        : 'Preview submission prepared locally. Sign in to upload and submit to Administration.');
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, VERIFICATION_FIELDS);
+      setFieldErrors(mapped.fieldErrors);
+      setPageError(mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError);
+    } finally {
+      setSubmitting(false);
+    }
   }
+
+  const uploadPercent = Math.round(verificationUploadProgress * 100);
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
@@ -115,20 +183,40 @@ export default function ProfessionalVerificationScreen() {
       <ScreenTitle
         eyebrow="Professional account"
         title="Verification"
-        subtitle="Prepare your identity and trade qualification documents for review."
+        subtitle="Upload your identity and trade qualification documents for administrative review."
       />
       <PreviewNotice>
-        Preview only. Selected file references stay in app memory and are not uploaded or reviewed. Changing your name or documents resets the local status. Do not use real identity documents in this preview.
+        {isAuthenticated
+          ? 'Signed in. Documents upload securely via Skillora and enter Administration review. Updating your legal name or replacing a document resets local review status for resubmission.'
+          : 'Preview only. Selected file references stay in app memory and are not uploaded or reviewed. Sign in to submit real verification documents.'}
       </PreviewNotice>
+
+      {isAuthenticated && verificationStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.documentHint, { color: theme.textMuted }]}>Checking verification status...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && verificationStatus === 'error' && !submitting ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={verificationError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshVerificationStatus().catch(() => {})} secondary>
+            Retry status check
+          </ActionButton>
+        </View>
+      ) : null}
 
       <View style={styles.form}>
         <TextField
           label="Legal name"
           value={legalName}
+          disabled={submitting}
           onChangeText={(value) => {
             setLegalName(value);
             setVerification((current) => updateVerificationDraft(current, { legalName: value }));
             setFieldErrors((current) => ({ ...current, legalName: undefined }));
+            setFeedbackMessage('');
           }}
           error={fieldErrors.legalName}
           autoComplete="name"
@@ -138,6 +226,9 @@ export default function ProfessionalVerificationScreen() {
       <View style={styles.documents}>
         {documentFields.map((field) => {
           const document = verification[field.key];
+          const uploadedId = field.key === 'identityDocument'
+            ? verification.identityFileId
+            : verification.tradeCertificateFileId;
           return (
             <View key={field.key}>
               <Text style={[styles.documentLabel, { color: theme.textMuted }]}>{field.label}</Text>
@@ -148,7 +239,7 @@ export default function ProfessionalVerificationScreen() {
                   </Text>
                   <Text style={[styles.documentHint, { color: theme.textMuted }]}>
                     {document
-                      ? `${typeof document.size === 'number' ? `${Math.ceil(document.size / 1024)} KB` : 'File size unavailable'} · Stored locally for preview`
+                      ? `${typeof document.size === 'number' ? `${Math.ceil(document.size / 1024)} KB` : 'File attached'} · ${uploadedId ? 'Uploaded' : (isAuthenticated ? 'Ready to upload' : 'Stored locally for preview')}`
                       : field.hint}
                   </Text>
                 </View>
@@ -156,6 +247,7 @@ export default function ProfessionalVerificationScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Remove ${field.label}`}
+                    disabled={submitting}
                     onPress={() => removeDocument(field.key)}
                     style={styles.removeButton}
                   >
@@ -165,6 +257,7 @@ export default function ProfessionalVerificationScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Choose ${field.label}`}
+                  disabled={submitting}
                   onPress={() => chooseDocument(field.key)}
                   style={[styles.chooseButton, { backgroundColor: theme.surfaceMuted }]}
                 >
@@ -184,19 +277,41 @@ export default function ProfessionalVerificationScreen() {
       </View>
 
       <Surface style={[styles.statusCard, { backgroundColor: theme.surfaceMuted }]}>
-        <Text accessibilityLiveRegion="polite" style={[styles.statusLabel, { color: statusColor }]}>
-          {status.label}
-        </Text>
+        <View style={styles.statusHeader}>
+          <Text accessibilityLiveRegion="polite" style={[styles.statusLabel, { color: statusColor }]}>
+            {status.label}
+          </Text>
+          <StatusBadge label={status.label.toUpperCase()} tone={statusTone} />
+        </View>
         <Text style={[styles.statusDescription, { color: theme.text }]}>{status.description}</Text>
+        {verification.reviewNotes ? (
+          <Text style={[styles.reviewNotes, { color: theme.danger }]}>
+            Reviewer note: {verification.reviewNotes}
+          </Text>
+        ) : null}
       </Surface>
 
-      {pageError ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.error, { color: theme.danger }]}>
-          {pageError}
+      {submitting && isAuthenticated ? (
+        <Text accessibilityLiveRegion="polite" style={[styles.uploadHint, { color: theme.primary }]}>
+          Uploading verification documents ({uploadPercent}%)...
         </Text>
       ) : null}
+
+      <FeedbackMessage message={pageError} tone="danger" />
+      <FeedbackMessage message={feedbackMessage} tone="success" />
+
       <View style={styles.submit}>
-        <ActionButton onPress={submitPreview}>Prepare submission preview</ActionButton>
+        <ActionButton
+          loading={submitting}
+          loadingLabel="Submitting verification..."
+          onPress={handleSubmit}
+        >
+          {isAuthenticated
+            ? (verification.status === 'correction_requested' || verification.status === 'rejected'
+              ? 'Resubmit for verification'
+              : 'Upload & submit for verification')
+            : 'Prepare submission preview'}
+        </ActionButton>
       </View>
     </Screen>
   );
@@ -211,6 +326,19 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
   },
   form: {
     marginTop: 16,
@@ -265,9 +393,15 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   statusCard: {
-    gap: 6,
+    gap: 8,
     marginTop: 22,
     borderWidth: 0,
+  },
+  statusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
   },
   statusLabel: {
     fontSize: 14,
@@ -277,6 +411,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  reviewNotes: {
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 18,
+  },
+  uploadHint: {
+    marginTop: 12,
+    fontSize: 12,
+    fontWeight: '700',
+  },
   error: {
     marginTop: 8,
     fontSize: 12,
@@ -284,5 +428,6 @@ const styles = StyleSheet.create({
   },
   submit: {
     marginTop: 20,
+    marginBottom: 24,
   },
 });

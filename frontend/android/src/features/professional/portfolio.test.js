@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   MAX_PORTFOLIO_EVIDENCE_FILE_SIZE,
+  buildWorkSamplePayload,
+  createPortfolioApi,
+  normalizePortfolioResponse,
   removeSkill,
+  resolveSkillIdsWithCatalogue,
   upsertSkill,
   validatePortfolioEvidence,
   validatePortfolioSample,
@@ -83,4 +87,98 @@ test('portfolio evidence rejects unsupported types, missing file references, and
     size: MAX_PORTFOLIO_EVIDENCE_FILE_SIZE + 1,
     uri: 'file:///repair.pdf',
   }), 'Choose a file smaller than 10 MB.');
+});
+
+test('resolveSkillIdsWithCatalogue maps canonical skill IDs and buildWorkSamplePayload uses uploaded file IDs', () => {
+  const ids = resolveSkillIdsWithCatalogue(
+    ['AC servicing', 'Leak Testing', 'AC servicing'],
+    [
+      { id: 'skill-ac', name: 'AC servicing' },
+      { id: 'skill-leak', name: 'Leak testing' },
+    ],
+  );
+  assert.deepEqual(ids, ['skill-ac', 'skill-leak']);
+
+  assert.deepEqual(
+    buildWorkSamplePayload({
+      title: ' Inverter install ',
+      description: ' Full installation ',
+      evidenceReference: 'https://example.com/proof',
+      evidenceFile: { name: 'proof.pdf', fileId: 'file-77' },
+    }),
+    {
+      title: 'Inverter install',
+      description: 'Full installation',
+      evidenceReference: 'https://example.com/proof',
+      evidenceFileId: 'file-77',
+    },
+  );
+
+  const normalized = normalizePortfolioResponse({
+    skills: [' AC servicing '],
+    skillIds: ['skill-ac'],
+    samples: [
+      {
+        id: 'smp-1',
+        title: 'AC install',
+        description: 'Done',
+        evidenceFileId: 'file-1',
+        evidenceFileName: 'photo.jpg',
+        evidenceFileSize: 2048,
+      },
+    ],
+  });
+  assert.deepEqual(normalized.skills, ['AC servicing']);
+  assert.equal(normalized.portfolioSamples[0].evidenceFile.name, 'photo.jpg');
+});
+
+test('createPortfolioApi forwards canonical skills and portfolio routes', async () => {
+  const calls = [];
+  const client = {
+    get: (...args) => {
+      calls.push({ method: 'get', args });
+      return Promise.resolve({});
+    },
+    post: (...args) => {
+      calls.push({ method: 'post', args });
+      return Promise.resolve({});
+    },
+    put: (...args) => {
+      calls.push({ method: 'put', args });
+      return Promise.resolve({});
+    },
+    delete: (...args) => {
+      calls.push({ method: 'delete', args });
+      return Promise.resolve(null);
+    },
+  };
+
+  const api = createPortfolioApi(client);
+  await api.listCanonicalSkills({ q: 'ac' });
+  await api.getPortfolio();
+  await api.savePortfolio({
+    serviceCategory: 'Air conditioning',
+    serviceCategoryId: 'air-conditioning',
+    skills: ['AC servicing'],
+    skillIds: ['ac_servicing'],
+    portfolioSamples: [
+      {
+        id: 's1',
+        title: 'Install',
+        description: 'Clean work',
+        evidenceFileId: 'file-10',
+      },
+    ],
+  });
+  await api.createWorkSample({ title: 'New', description: 'Sample' });
+  await api.updateWorkSample('s1', { title: 'Updated', description: 'Sample' });
+  await api.deleteWorkSample('s1');
+
+  assert.equal(calls[0].args[0], 'skills');
+  assert.equal(calls[1].args[0], 'professionals/me/portfolio');
+  assert.equal(calls[2].args[0], 'professionals/me/portfolio');
+  assert.equal(calls[2].args[1].portfolioSamples[0].evidenceFileId, 'file-10');
+  assert.equal(calls[3].args[0], 'professionals/me/portfolio/samples');
+  assert.equal(calls[4].args[0], 'professionals/me/portfolio/samples/s1');
+  assert.equal(calls[5].args[0], 'professionals/me/portfolio/samples/s1');
 });

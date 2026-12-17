@@ -9,6 +9,7 @@ import {
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import {
+  FILE_UPLOAD_PURPOSES,
   createApiClient,
   createRealtimeClient,
   resolveApiBaseUrl,
@@ -18,12 +19,21 @@ import {
   createSessionTokenStore,
   normalizeAuthSessionResult,
 } from './auth.js';
+import { getProfileSkillIds } from './career.js';
 import {
   normalizeServiceCategoriesResponse,
   professionalCategories,
 } from './categories.js';
+import {
+  normalizePortfolioResponse,
+  resolveSkillIdsWithCatalogue,
+} from './portfolio.js';
 import { buildProfessionalProfileUpdatePayload } from './profile.js';
 import { createProfessionalApi } from './professionalApi.js';
+import {
+  createVerificationSubmissionPreview,
+  normalizeVerificationResponse,
+} from './verification.js';
 import { initialServiceRequests } from './serviceRequests.js';
 import { initialAvailability, initialScheduleEvents } from './schedule.js';
 import { sampleSupportTickets } from './support.js';
@@ -109,6 +119,12 @@ export function ProfessionalProvider({
   const [dashboardSummary, setDashboardSummary] = useState(null);
   const [dashboardStatus, setDashboardStatus] = useState('idle');
   const [dashboardError, setDashboardError] = useState('');
+  const [canonicalSkills, setCanonicalSkills] = useState([]);
+  const [portfolioStatus, setPortfolioStatus] = useState('idle');
+  const [portfolioError, setPortfolioError] = useState('');
+  const [verificationStatus, setVerificationStatus] = useState('idle');
+  const [verificationError, setVerificationError] = useState('');
+  const [verificationUploadProgress, setVerificationUploadProgress] = useState(0);
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -194,6 +210,11 @@ export function ProfessionalProvider({
     setDashboardError('');
     setProfileStatus('idle');
     setProfileError('');
+    setPortfolioStatus('idle');
+    setPortfolioError('');
+    setVerificationStatus('idle');
+    setVerificationError('');
+    setVerificationUploadProgress(0);
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -438,6 +459,246 @@ export function ProfessionalProvider({
     [professionalApi, uploadFiles],
   );
 
+  const refreshPortfolio = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setPortfolioStatus('idle');
+        return null;
+      }
+
+      setPortfolioStatus('loading');
+      setPortfolioError('');
+      try {
+        const [portfolioResponse, canonicalResponse] = await Promise.all([
+          professionalApi.portfolio.getPortfolio({ signal }),
+          professionalApi.portfolio.listCanonicalSkills(undefined, { signal }).catch(() => []),
+        ]);
+        const catalogue = Array.isArray(canonicalResponse?.items)
+          ? canonicalResponse.items
+          : Array.isArray(canonicalResponse)
+            ? canonicalResponse
+            : [];
+        if (catalogue.length > 0) {
+          setCanonicalSkills(catalogue);
+        }
+        const normalized = normalizePortfolioResponse(portfolioResponse);
+        setProfile((current) => ({
+          ...current,
+          ...(normalized.skills ? { skills: normalized.skills } : {}),
+          ...(normalized.skillIds ? { skillIds: normalized.skillIds } : {}),
+          portfolioSamples: normalized.portfolioSamples,
+        }));
+        setPortfolioStatus('loaded');
+        return normalized;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setPortfolioStatus('error');
+        setPortfolioError(error?.message || 'Unable to load your skills and portfolio.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const saveSkillsAndPortfolio = useCallback(
+    async ({
+      serviceCategory,
+      serviceCategoryId,
+      skills = [],
+      portfolioSamples = [],
+      onUploadProgress,
+    }) => {
+      const resolvedSkillIds = resolveSkillIdsWithCatalogue(
+        skills,
+        canonicalSkills,
+        getProfileSkillIds,
+      );
+
+      if (!accessToken) {
+        const nextProfile = {
+          serviceCategory,
+          ...(serviceCategoryId ? { serviceCategoryId } : {}),
+          skills,
+          skillIds: resolvedSkillIds,
+          portfolioSamples,
+        };
+        setProfile((current) => ({ ...current, ...nextProfile }));
+        return { mode: 'preview', profile: nextProfile };
+      }
+
+      setPortfolioStatus('saving');
+      setPortfolioError('');
+      try {
+        const uploadedSamples = [];
+        for (let index = 0; index < portfolioSamples.length; index += 1) {
+          const sample = portfolioSamples[index];
+          let nextEvidenceFileId = sample.evidenceFileId || sample.evidenceFile?.fileId || sample.evidenceFile?.id || null;
+          if (sample.evidenceFile?.uri && !nextEvidenceFileId) {
+            const uploaded = await uploadFiles({
+              files: [sample.evidenceFile],
+              purpose: FILE_UPLOAD_PURPOSES.PORTFOLIO_EVIDENCE,
+              maxRetries: 1,
+              onProgress: (event) => onUploadProgress?.({
+                sampleIndex: index,
+                totalSamples: portfolioSamples.length,
+                ...event,
+              }),
+            });
+            nextEvidenceFileId = uploaded.fileIds[0] || null;
+          }
+          uploadedSamples.push({
+            ...sample,
+            evidenceFileId: nextEvidenceFileId,
+            evidenceFile: sample.evidenceFile
+              ? { ...sample.evidenceFile, fileId: nextEvidenceFileId }
+              : null,
+          });
+        }
+
+        const response = await professionalApi.portfolio.savePortfolio({
+          serviceCategory,
+          serviceCategoryId,
+          skills,
+          skillIds: resolvedSkillIds,
+          portfolioSamples: uploadedSamples,
+        });
+        const normalized = normalizePortfolioResponse(response);
+        setProfile((current) => ({
+          ...current,
+          serviceCategory,
+          ...(serviceCategoryId ? { serviceCategoryId } : {}),
+          skills: normalized.skills || skills,
+          skillIds: normalized.skillIds || resolvedSkillIds,
+          portfolioSamples: normalized.portfolioSamples.length > 0 || uploadedSamples.length === 0
+            ? normalized.portfolioSamples
+            : uploadedSamples,
+        }));
+        setPortfolioStatus('loaded');
+        return { mode: 'live' };
+      } catch (error) {
+        setPortfolioStatus('error');
+        setPortfolioError(error?.message || 'Unable to save skills and portfolio.');
+        throw error;
+      }
+    },
+    [accessToken, canonicalSkills, professionalApi, uploadFiles],
+  );
+
+  const refreshVerificationStatus = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setVerificationStatus('idle');
+        return null;
+      }
+
+      setVerificationStatus('loading');
+      setVerificationError('');
+      try {
+        const response = await professionalApi.verification.getStatus({ signal });
+        const normalized = normalizeVerificationResponse(response);
+        setVerification((current) => ({
+          ...current,
+          ...normalized,
+          legalName: normalized.legalName || current.legalName || profile.fullName,
+        }));
+        setVerificationStatus('loaded');
+        return normalized;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setVerificationStatus('error');
+        setVerificationError(error?.message || 'Unable to check verification status.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi, profile.fullName],
+  );
+
+  const submitVerification = useCallback(
+    async ({ legalName, identityDocument, tradeCertificate }) => {
+      if (!accessToken) {
+        const preview = createVerificationSubmissionPreview(
+          { ...verification, identityDocument, tradeCertificate },
+          legalName,
+        );
+        if (!preview.ok) {
+          return { mode: 'preview', ok: false, errors: preview.errors };
+        }
+        setVerification(preview.verification);
+        return { mode: 'preview', ok: true, verification: preview.verification };
+      }
+
+      setVerificationStatus('submitting');
+      setVerificationError('');
+      setVerificationUploadProgress(0);
+      try {
+        let identityFileId = verification.identityFileId
+          || identityDocument?.fileId
+          || identityDocument?.id
+          || null;
+        if (!identityFileId && identityDocument?.uri) {
+          const uploadedIdentity = await uploadFiles({
+            files: [identityDocument],
+            purpose: FILE_UPLOAD_PURPOSES.PROFESSIONAL_VERIFICATION,
+            extraFields: { documentType: 'IDENTITY' },
+            maxRetries: 1,
+            onProgress: (event) => setVerificationUploadProgress(event.progress >= 1 ? 0.5 : 0.2),
+          });
+          identityFileId = uploadedIdentity.fileIds[0] || null;
+        } else {
+          setVerificationUploadProgress(0.5);
+        }
+
+        let tradeCertificateFileId = verification.tradeCertificateFileId
+          || tradeCertificate?.fileId
+          || tradeCertificate?.id
+          || null;
+        if (!tradeCertificateFileId && tradeCertificate?.uri) {
+          const uploadedTrade = await uploadFiles({
+            files: [tradeCertificate],
+            purpose: FILE_UPLOAD_PURPOSES.PROFESSIONAL_VERIFICATION,
+            extraFields: { documentType: 'TRADE_CERTIFICATE' },
+            maxRetries: 1,
+            onProgress: (event) => setVerificationUploadProgress(event.progress >= 1 ? 0.9 : 0.65),
+          });
+          tradeCertificateFileId = uploadedTrade.fileIds[0] || null;
+        } else {
+          setVerificationUploadProgress(0.9);
+        }
+
+        const response = await professionalApi.verification.submit({
+          legalName,
+          identityFileId,
+          tradeCertificateFileId,
+          expectedVersion: verification.version,
+        });
+        const normalized = normalizeVerificationResponse(response);
+        const nextVerification = {
+          ...verification,
+          ...normalized,
+          legalName: normalized.legalName || String(legalName || '').trim(),
+          identityDocument: normalized.identityDocument || identityDocument,
+          tradeCertificate: normalized.tradeCertificate || tradeCertificate,
+          identityFileId: normalized.identityFileId || identityFileId,
+          tradeCertificateFileId: normalized.tradeCertificateFileId || tradeCertificateFileId,
+          status: normalized.status === 'not_submitted' ? 'pending' : normalized.status,
+        };
+        setVerification(nextVerification);
+        setVerificationUploadProgress(1);
+        setVerificationStatus('loaded');
+        return { mode: 'live', ok: true, verification: nextVerification };
+      } catch (error) {
+        setVerificationStatus('error');
+        setVerificationError(error?.message || 'Unable to submit verification documents.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi, uploadFiles, verification],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -474,8 +735,18 @@ export function ProfessionalProvider({
       dashboardStatus,
       dashboardError,
       refreshDashboard,
+      canonicalSkills,
+      portfolioStatus,
+      portfolioError,
+      refreshPortfolio,
+      saveSkillsAndPortfolio,
       verification,
       setVerification,
+      verificationStatus,
+      verificationError,
+      verificationUploadProgress,
+      refreshVerificationStatus,
+      submitVerification,
       serviceRequests,
       setServiceRequests,
       availability,
@@ -528,7 +799,17 @@ export function ProfessionalProvider({
       dashboardStatus,
       dashboardError,
       refreshDashboard,
+      canonicalSkills,
+      portfolioStatus,
+      portfolioError,
+      refreshPortfolio,
+      saveSkillsAndPortfolio,
       verification,
+      verificationStatus,
+      verificationError,
+      verificationUploadProgress,
+      refreshVerificationStatus,
+      submitVerification,
       serviceRequests,
       availability,
       scheduleEvents,

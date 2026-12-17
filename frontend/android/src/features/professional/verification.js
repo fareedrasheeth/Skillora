@@ -126,3 +126,112 @@ export function getVerificationStatus(status) {
     tone: 'danger',
   };
 }
+
+export function normalizeVerificationStatus(status) {
+  if (typeof status !== 'string' || !status.trim()) {
+    return 'not_submitted';
+  }
+
+  const normalized = status.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const map = {
+    not_submitted: 'not_submitted',
+    draft: 'draft',
+    preview_submitted: 'preview_submitted',
+    pending: 'pending',
+    pending_review: 'pending',
+    submitted: 'pending',
+    under_review: 'pending',
+    correction_requested: 'correction_requested',
+    changes_requested: 'correction_requested',
+    approved: 'approved',
+    verified: 'approved',
+    rejected: 'rejected',
+    not_approved: 'rejected',
+  };
+  return map[normalized] || normalized;
+}
+
+export function normalizeVerificationResponse(response = {}) {
+  const source = response?.verification || response || {};
+  const status = normalizeVerificationStatus(source.status);
+  const identityDoc = source.identityDocument || (source.identityFileName
+    ? {
+        id: source.identityFileId || null,
+        name: source.identityFileName,
+        size: source.identityFileSize,
+      }
+    : null);
+  const tradeDoc = source.tradeCertificate || (source.tradeCertificateFileName
+    ? {
+        id: source.tradeCertificateFileId || null,
+        name: source.tradeCertificateFileName,
+        size: source.tradeCertificateFileSize,
+      }
+    : null);
+
+  return {
+    id: source.id || null,
+    legalName: typeof source.legalName === 'string' ? source.legalName : '',
+    identityDocument: identityDoc,
+    tradeCertificate: tradeDoc,
+    identityFileId: source.identityFileId || identityDoc?.id || identityDoc?.fileId || null,
+    tradeCertificateFileId: source.tradeCertificateFileId || tradeDoc?.id || tradeDoc?.fileId || null,
+    status,
+    reviewNotes: typeof source.reviewNotes === 'string'
+      ? source.reviewNotes
+      : (typeof source.correctionNotes === 'string'
+        ? source.correctionNotes
+        : (typeof source.reviewReason === 'string' ? source.reviewReason : '')),
+    submittedAt: source.submittedAt || null,
+    reviewedAt: source.reviewedAt || null,
+    version: source.version,
+  };
+}
+
+export function createVerificationApi(apiClient) {
+  const requiredMethods = ['get', 'post'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get and post methods is required.');
+  }
+
+  return {
+    getStatus(options) {
+      return apiClient.get('professionals/me/verification', options);
+    },
+    submit(
+      {
+        legalName,
+        identityFileId,
+        tradeCertificateFileId,
+        expectedVersion,
+      } = {},
+      options,
+    ) {
+      if (typeof legalName !== 'string' || !legalName.trim()) {
+        throw new TypeError('Legal name is required for verification submission.');
+      }
+      if (typeof identityFileId !== 'string' || !identityFileId.trim()) {
+        throw new TypeError('An uploaded identity document file ID is required.');
+      }
+      if (typeof tradeCertificateFileId !== 'string' || !tradeCertificateFileId.trim()) {
+        throw new TypeError('An uploaded trade certificate file ID is required.');
+      }
+
+      return apiClient.post(
+        'professionals/me/verification',
+        {
+          legalName: legalName.trim(),
+          identityFileId: identityFileId.trim(),
+          tradeCertificateFileId: tradeCertificateFileId.trim(),
+          ...(expectedVersion !== undefined ? { expectedVersion } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'professional-verification',
+          ...options,
+        },
+      );
+    },
+  };
+}

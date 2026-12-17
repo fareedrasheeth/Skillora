@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  MAX_VERIFICATION_FILE_SIZE,
+  createVerificationApi,
   createVerificationSubmissionPreview,
   getVerificationStatus,
-  MAX_VERIFICATION_FILE_SIZE,
+  normalizeVerificationResponse,
+  normalizeVerificationStatus,
   updateVerificationDraft,
   validateVerificationDocument,
   validateVerificationSubmission,
@@ -108,4 +111,63 @@ test('verification preview submission validates and records only a local preview
   assert.equal(result.verification.legalName, 'Nimal Perera');
   assert.equal(result.verification.status, 'preview_submitted');
   assert.equal(verification.status, 'draft');
+});
+
+test('normalizeVerificationStatus and normalizeVerificationResponse map backend statuses and notes', () => {
+  assert.equal(normalizeVerificationStatus('PENDING_REVIEW'), 'pending');
+  assert.equal(normalizeVerificationStatus('CORRECTION_REQUESTED'), 'correction_requested');
+  assert.equal(normalizeVerificationStatus('APPROVED'), 'approved');
+  assert.equal(normalizeVerificationStatus('REJECTED'), 'rejected');
+
+  const normalized = normalizeVerificationResponse({
+    id: 'ver-1',
+    legalName: 'Nimal Perera',
+    status: 'CORRECTION_REQUESTED',
+    correctionNotes: 'Please upload a clearer trade certificate.',
+    identityFileId: 'file-id-1',
+    identityFileName: 'nic.pdf',
+    tradeCertificateFileId: 'file-trade-2',
+    tradeCertificateFileName: 'nvq.pdf',
+    version: 3,
+  });
+
+  assert.equal(normalized.status, 'correction_requested');
+  assert.equal(normalized.reviewNotes, 'Please upload a clearer trade certificate.');
+  assert.equal(normalized.identityDocument.name, 'nic.pdf');
+  assert.equal(normalized.tradeCertificateFileId, 'file-trade-2');
+  assert.equal(normalized.version, 3);
+});
+
+test('createVerificationApi validates required file IDs and forwards status and submit calls', async () => {
+  const calls = [];
+  const api = createVerificationApi({
+    get: (...args) => {
+      calls.push({ method: 'get', args });
+      return Promise.resolve({});
+    },
+    post: (...args) => {
+      calls.push({ method: 'post', args });
+      return Promise.resolve({});
+    },
+  });
+
+  assert.throws(() => api.submit({ legalName: 'Nimal', identityFileId: '', tradeCertificateFileId: 'f2' }), TypeError);
+  await api.getStatus();
+  await api.submit({
+    legalName: ' Nimal Perera ',
+    identityFileId: 'file-1',
+    tradeCertificateFileId: 'file-2',
+    expectedVersion: 2,
+  });
+
+  assert.equal(calls[0].method, 'get');
+  assert.equal(calls[0].args[0], 'professionals/me/verification');
+  assert.equal(calls[1].method, 'post');
+  assert.equal(calls[1].args[0], 'professionals/me/verification');
+  assert.deepEqual(calls[1].args[1], {
+    legalName: 'Nimal Perera',
+    identityFileId: 'file-1',
+    tradeCertificateFileId: 'file-2',
+    expectedVersion: 2,
+  });
 });

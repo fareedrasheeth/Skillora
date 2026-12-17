@@ -1,23 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import {
+  ActivityIndicator,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   TextField,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
-import { professionalCategories } from '../../src/features/professional/categories.js';
 import {
   removeSkill,
   upsertSkill,
@@ -25,7 +28,6 @@ import {
   validatePortfolioSample,
   validateSkillName,
 } from '../../src/features/professional/portfolio.js';
-import { getProfileSkillIds } from '../../src/features/professional/career.js';
 
 const emptySample = {
   title: '',
@@ -36,8 +38,18 @@ const emptySample = {
 
 export default function SkillsPortfolioScreen() {
   const theme = useProfessionalTheme();
-  const { profile, setProfile } = useProfessionalProfile();
+  const {
+    profile,
+    isAuthenticated,
+    categories,
+    portfolioStatus,
+    portfolioError,
+    refreshPortfolio,
+    saveSkillsAndPortfolio,
+  } = useProfessionalProfile();
+
   const [serviceCategory, setServiceCategory] = useState(profile.serviceCategory);
+  const [serviceCategoryId, setServiceCategoryId] = useState(profile.serviceCategoryId || '');
   const [skills, setSkills] = useState(profile.skills);
   const [portfolioSamples, setPortfolioSamples] = useState(profile.portfolioSamples);
   const [skillInput, setSkillInput] = useState('');
@@ -47,13 +59,32 @@ export default function SkillsPortfolioScreen() {
   const [editingSampleId, setEditingSampleId] = useState(null);
   const [sampleErrors, setSampleErrors] = useState({});
   const [pageError, setPageError] = useState('');
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+  const [saving, setSaving] = useState(false);
+  const [uploadStatusText, setUploadStatusText] = useState('');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshPortfolio({ signal: controller.signal })
+      .then((loaded) => {
+        if (!loaded) return;
+        if (loaded.skills) setSkills(loaded.skills);
+        if (loaded.portfolioSamples) setPortfolioSamples(loaded.portfolioSamples);
+      })
+      .catch(() => {});
+
+    return () => controller.abort();
+  }, [isAuthenticated, refreshPortfolio]);
 
   function saveSkill() {
     const error = validateSkillName(skillInput, skills, editingSkill);
     if (error) {
       setSkillError(error);
-      setMessage('');
+      setFeedback({ message: '', tone: 'info' });
       return;
     }
 
@@ -62,14 +93,17 @@ export default function SkillsPortfolioScreen() {
     setSkillInput('');
     setEditingSkill(null);
     setSkillError('');
-    setMessage(`Skill ${action} to this draft. Save preview changes to apply it to your profile.`);
+    setFeedback({
+      message: `Skill ${action} to this draft. ${isAuthenticated ? 'Save changes to persist to your profile.' : 'Save preview changes to apply it to your profile.'}`,
+      tone: 'success',
+    });
   }
 
   function editSkill(skill) {
     setSkillInput(skill);
     setEditingSkill(skill);
     setSkillError('');
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
   function deleteSkill(skill) {
@@ -79,18 +113,21 @@ export default function SkillsPortfolioScreen() {
       setEditingSkill(null);
       setSkillError('');
     }
-    setMessage('Skill removed from this draft. Save preview changes to apply it to your profile.');
+    setFeedback({
+      message: `Skill removed from this draft. ${isAuthenticated ? 'Save changes to persist to your profile.' : 'Save preview changes to apply it to your profile.'}`,
+      tone: 'info',
+    });
   }
 
   function updateSampleField(field, value) {
     setSampleForm((current) => ({ ...current, [field]: value }));
     setSampleErrors((current) => ({ ...current, [field]: undefined }));
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
   async function chooseSampleEvidence() {
     setPageError('');
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
     setSampleErrors((current) => ({ ...current, evidenceFile: undefined }));
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -122,7 +159,12 @@ export default function SkillsPortfolioScreen() {
       }
 
       setSampleForm((current) => ({ ...current, evidenceFile }));
-      setMessage('Evidence selected for this work-sample draft. It has not been uploaded.');
+      setFeedback({
+        message: isAuthenticated
+          ? 'Evidence selected for this work sample. Save portfolio to upload it.'
+          : 'Evidence selected for this work-sample draft. It has not been uploaded.',
+        tone: 'info',
+      });
     } catch (error) {
       setPageError(error instanceof Error
         ? `Could not open the evidence picker: ${error.message}`
@@ -133,11 +175,11 @@ export default function SkillsPortfolioScreen() {
   function removeSampleEvidence() {
     setSampleForm((current) => ({ ...current, evidenceFile: null }));
     setSampleErrors((current) => ({ ...current, evidenceFile: undefined }));
-    setMessage('Evidence removed from this work-sample draft.');
+    setFeedback({ message: 'Evidence removed from this work-sample draft.', tone: 'info' });
   }
 
   function saveSample() {
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
     const errors = validatePortfolioSample(sampleForm);
     setSampleErrors(errors);
     if (Object.keys(errors).length > 0) {
@@ -159,7 +201,10 @@ export default function SkillsPortfolioScreen() {
     setSampleForm(emptySample);
     setEditingSampleId(null);
     setSampleErrors({});
-    setMessage(`Work sample ${action} to this draft. Save preview changes to apply it to your profile.`);
+    setFeedback({
+      message: `Work sample ${action} to this draft. ${isAuthenticated ? 'Save changes to upload evidence and persist.' : 'Save preview changes to apply it to your profile.'}`,
+      tone: 'success',
+    });
   }
 
   function editSample(sample) {
@@ -171,7 +216,7 @@ export default function SkillsPortfolioScreen() {
     });
     setEditingSampleId(sample.id);
     setSampleErrors({});
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
   function deleteSample(id) {
@@ -181,23 +226,47 @@ export default function SkillsPortfolioScreen() {
       setEditingSampleId(null);
       setSampleErrors({});
     }
-    setMessage('Work sample removed from this draft. Save preview changes to apply it to your profile.');
+    setFeedback({
+      message: 'Work sample removed from this draft. Save changes to persist.',
+      tone: 'info',
+    });
   }
 
-  function savePreview() {
-    setProfile((current) => ({
-      ...current,
-      serviceCategory,
-      skills,
-      skillIds: getProfileSkillIds(skills),
-      portfolioSamples,
-    }));
+  async function handleSaveAll() {
+    setSaving(true);
     setPageError('');
-    setMessage('Preview changes are active in this session only. Evidence files were not uploaded.');
+    setUploadStatusText('');
+    setFeedback({ message: '', tone: 'info' });
+    try {
+      const result = await saveSkillsAndPortfolio({
+        serviceCategory,
+        serviceCategoryId,
+        skills,
+        portfolioSamples,
+        onUploadProgress: (event) => {
+          const itemLabel = `Uploading sample file ${event.sampleIndex + 1} of ${event.totalSamples}`;
+          setUploadStatusText(event.retrying ? `${itemLabel} (retrying)...` : `${itemLabel}...`);
+        },
+      });
+      setUploadStatusText('');
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Skills and portfolio saved to your Skillora profile.'
+          : 'Preview changes are active in this session only. Evidence files were not uploaded.',
+        tone: 'success',
+      });
+    } catch (error) {
+      setUploadStatusText('');
+      const mapped = mapApiErrorToForm(error, ['skills', 'portfolioSamples', 'serviceCategory']);
+      setPageError(mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function discardChanges() {
     setServiceCategory(profile.serviceCategory);
+    setServiceCategoryId(profile.serviceCategoryId || '');
     setSkills(profile.skills);
     setPortfolioSamples(profile.portfolioSamples);
     setSkillInput('');
@@ -207,32 +276,65 @@ export default function SkillsPortfolioScreen() {
     setEditingSampleId(null);
     setSampleErrors({});
     setPageError('');
-    setMessage('Unsaved skills, category, and work-sample changes were discarded.');
+    setUploadStatusText('');
+    setFeedback({
+      message: 'Unsaved skills, category, and work-sample changes were discarded.',
+      tone: 'info',
+    });
   }
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
-      <ScreenTitle
-        eyebrow="Professional profile"
-        title="Skills & portfolio"
-        subtitle="Keep your service skills and work samples together."
-      />
+      <View style={styles.headerRow}>
+        <View style={styles.headerTitleWrap}>
+          <ScreenTitle
+            eyebrow="Professional profile"
+            title="Skills & portfolio"
+            subtitle="Keep your canonical skills and work samples together."
+          />
+        </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
+      </View>
+
       <PreviewNotice>
-        Preview only. Skills and work samples stay in memory for this session. You can attach a PDF, JPG, or PNG as supporting evidence, but file upload and server saving are not connected.
+        {isAuthenticated
+          ? 'Signed in. Skills, category, and work-sample evidence files upload and persist to the Skillora API when you save.'
+          : 'Preview only. Skills and work samples stay in memory for this session. Sign in to upload evidence files and persist your portfolio.'}
       </PreviewNotice>
+
+      {isAuthenticated && portfolioStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.count, { color: theme.textMuted }]}>Loading skills and portfolio...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && portfolioStatus === 'error' && !saving ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={portfolioError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshPortfolio().catch(() => {})} secondary>
+            Retry loading portfolio
+          </ActionButton>
+        </View>
+      ) : null}
 
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Service category</Text>
       <View style={styles.categoryList}>
-        {professionalCategories.map((category) => {
-          const selected = serviceCategory === category.name;
+        {categories.map((category) => {
+          const selected = serviceCategory === category.name || serviceCategoryId === category.id;
           return (
             <Pressable
               key={category.id}
               accessibilityRole="button"
-              accessibilityState={{ selected }}
+              accessibilityState={{ selected, disabled: saving }}
+              disabled={saving}
               onPress={() => {
                 setServiceCategory(category.name);
-                setMessage('');
+                setServiceCategoryId(category.id);
+                setFeedback({ message: '', tone: 'info' });
               }}
               style={[
                 styles.categoryOption,
@@ -264,6 +366,7 @@ export default function SkillsPortfolioScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Edit ${skill}`}
+              disabled={saving}
               onPress={() => editSkill(skill)}
               style={styles.smallAction}
             >
@@ -272,6 +375,7 @@ export default function SkillsPortfolioScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Remove ${skill}`}
+              disabled={saving}
               onPress={() => deleteSkill(skill)}
               style={styles.smallAction}
             >
@@ -291,14 +395,15 @@ export default function SkillsPortfolioScreen() {
         <TextField
           label={editingSkill ? 'Edit skill' : 'Add a skill'}
           value={skillInput}
+          disabled={saving}
           onChangeText={(value) => {
             setSkillInput(value);
             setSkillError('');
-            setMessage('');
+            setFeedback({ message: '', tone: 'info' });
           }}
           error={skillError}
         />
-        <ActionButton onPress={saveSkill}>
+        <ActionButton disabled={saving} onPress={saveSkill}>
           {editingSkill ? 'Update skill' : 'Add skill'}
         </ActionButton>
       </View>
@@ -323,6 +428,7 @@ export default function SkillsPortfolioScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Edit ${sample.title}`}
+                disabled={saving}
                 onPress={() => editSample(sample)}
                 style={styles.smallAction}
               >
@@ -331,6 +437,7 @@ export default function SkillsPortfolioScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Remove ${sample.title}`}
+                disabled={saving}
                 onPress={() => deleteSample(sample.id)}
                 style={styles.smallAction}
               >
@@ -343,6 +450,7 @@ export default function SkillsPortfolioScreen() {
                 {typeof sample.evidenceFile.size === 'number'
                   ? ` · ${Math.ceil(sample.evidenceFile.size / 1024)} KB`
                   : ''}
+                {sample.evidenceFileId || sample.evidenceFile.fileId ? ' · Uploaded' : ''}
               </Text>
             ) : null}
           </Surface>
@@ -363,18 +471,21 @@ export default function SkillsPortfolioScreen() {
         <TextField
           label="Sample title"
           value={sampleForm.title}
+          disabled={saving}
           onChangeText={(value) => updateSampleField('title', value)}
           error={sampleErrors.title}
         />
         <TextField
           label="Description"
           value={sampleForm.description}
+          disabled={saving}
           onChangeText={(value) => updateSampleField('description', value)}
           error={sampleErrors.description}
         />
         <TextField
           label="Evidence link (optional)"
           value={sampleForm.evidenceReference}
+          disabled={saving}
           onChangeText={(value) => updateSampleField('evidenceReference', value)}
           error={sampleErrors.evidenceReference}
           keyboardType="url"
@@ -390,13 +501,18 @@ export default function SkillsPortfolioScreen() {
             </Text>
             <Text style={[styles.sampleDescription, { color: theme.textMuted }]}>
               {sampleForm.evidenceFile
-                ? 'Selected on this device only; not uploaded'
+                ? (sampleForm.evidenceFile.fileId
+                  ? 'Uploaded to your Skillora portfolio'
+                  : (isAuthenticated
+                    ? 'Ready to upload when you save'
+                    : 'Selected on this device only; not uploaded'))
                 : 'Choose a PDF, JPG, or PNG file smaller than 10 MB'}
             </Text>
           </View>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={sampleForm.evidenceFile ? 'Replace work-sample evidence' : 'Choose work-sample evidence'}
+            disabled={saving}
             onPress={chooseSampleEvidence}
             style={styles.smallAction}
           >
@@ -408,6 +524,7 @@ export default function SkillsPortfolioScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Remove work-sample evidence"
+              disabled={saving}
               onPress={removeSampleEvidence}
               style={styles.smallAction}
             >
@@ -420,30 +537,59 @@ export default function SkillsPortfolioScreen() {
             {sampleErrors.evidenceFile}
           </Text>
         ) : null}
-        <ActionButton onPress={saveSample}>
+        <ActionButton disabled={saving} onPress={saveSample}>
           {editingSampleId ? 'Update work sample' : 'Add work sample'}
         </ActionButton>
       </View>
 
-      {pageError ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.danger }]}>
-          {pageError}
-        </Text>
+      {uploadStatusText ? (
+        <FeedbackMessage message={uploadStatusText} tone="info" style={styles.message} />
       ) : null}
-      {message ? (
-        <Text accessibilityLiveRegion="polite" style={[styles.message, { color: theme.success }]}>
-          {message}
-        </Text>
+      {pageError ? (
+        <FeedbackMessage message={pageError} tone="danger" style={styles.message} />
+      ) : null}
+      {feedback.message ? (
+        <FeedbackMessage message={feedback.message} tone={feedback.tone} style={styles.message} />
       ) : null}
       <View style={styles.actions}>
-        <ActionButton onPress={savePreview}>Save preview changes</ActionButton>
-        <ActionButton onPress={discardChanges} secondary>Discard changes</ActionButton>
+        <ActionButton
+          loading={saving}
+          loadingLabel={uploadStatusText || 'Saving skills & portfolio...'}
+          onPress={handleSaveAll}
+        >
+          {isAuthenticated ? 'Save skills & portfolio' : 'Save preview changes'}
+        </ActionButton>
+        <ActionButton disabled={saving} onPress={discardChanges} secondary>
+          Discard changes
+        </ActionButton>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerTitleWrap: {
+    flex: 1,
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   sectionHeading: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -541,6 +687,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     lineHeight: 18,
   },
+  fieldError: {
+    marginTop: 6,
+    marginBottom: 10,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   sampleActions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -553,8 +705,6 @@ const styles = StyleSheet.create({
   },
   message: {
     marginTop: 16,
-    fontSize: 13,
-    lineHeight: 19,
   },
   actions: {
     gap: 10,

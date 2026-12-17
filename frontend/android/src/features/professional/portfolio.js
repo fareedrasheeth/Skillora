@@ -91,3 +91,169 @@ export function validatePortfolioSample(sample) {
 
   return errors;
 }
+
+export function resolveSkillIdsWithCatalogue(skills, catalogue = [], fallbackMapper = null) {
+  if (!Array.isArray(skills)) {
+    return [];
+  }
+
+  const byName = new Map();
+  for (const item of Array.isArray(catalogue) ? catalogue : []) {
+    if (item && typeof item.id === 'string' && item.id.trim() && typeof item.name === 'string' && item.name.trim()) {
+      byName.set(item.name.trim().toLowerCase(), item.id.trim());
+    }
+  }
+
+  const mapped = [];
+  for (const skill of skills) {
+    if (typeof skill !== 'string' || !skill.trim()) {
+      continue;
+    }
+    const normalized = skill.trim().toLowerCase();
+    if (byName.has(normalized)) {
+      mapped.push(byName.get(normalized));
+    } else if (typeof fallbackMapper === 'function') {
+      const fallback = fallbackMapper([skill]);
+      if (Array.isArray(fallback) && fallback[0]) {
+        mapped.push(fallback[0]);
+      }
+    }
+  }
+
+  return [...new Set(mapped)];
+}
+
+export function buildWorkSamplePayload(sample = {}) {
+  const payload = {
+    title: String(sample.title || '').trim(),
+    description: String(sample.description || '').trim(),
+  };
+
+  const reference = String(sample.evidenceReference || '').trim();
+  if (reference) {
+    payload.evidenceReference = reference;
+  }
+
+  const fileId = sample.evidenceFileId || sample.evidenceFile?.fileId || sample.evidenceFile?.id;
+  if (typeof fileId === 'string' && fileId.trim()) {
+    payload.evidenceFileId = fileId.trim();
+  }
+
+  return payload;
+}
+
+export function normalizePortfolioResponse(response = {}) {
+  const rawSamples = Array.isArray(response?.portfolioSamples)
+    ? response.portfolioSamples
+    : Array.isArray(response?.samples)
+      ? response.samples
+      : [];
+
+  return {
+    skills: Array.isArray(response?.skills)
+      ? response.skills.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+      : undefined,
+    skillIds: Array.isArray(response?.skillIds)
+      ? response.skillIds.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
+      : undefined,
+    portfolioSamples: rawSamples.map((sample) => ({
+      id: String(sample.id || ''),
+      title: String(sample.title || ''),
+      description: String(sample.description || ''),
+      evidenceReference: String(sample.evidenceReference || ''),
+      evidenceFileId: sample.evidenceFileId || sample.evidenceFile?.id || null,
+      evidenceFile: sample.evidenceFile || (sample.evidenceFileName
+        ? {
+            id: sample.evidenceFileId || null,
+            name: sample.evidenceFileName,
+            size: sample.evidenceFileSize,
+          }
+        : null),
+    })),
+  };
+}
+
+export function createPortfolioApi(apiClient) {
+  const requiredMethods = ['get', 'post', 'put'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get, post, and put methods is required.');
+  }
+
+  return {
+    listCanonicalSkills(query, options) {
+      return apiClient.get('skills', {
+        skipAuth: true,
+        ...(query ? { query } : {}),
+        ...options,
+      });
+    },
+    getPortfolio(options) {
+      return apiClient.get('professionals/me/portfolio', options);
+    },
+    savePortfolio(
+      {
+        serviceCategory,
+        serviceCategoryId,
+        skills = [],
+        skillIds = [],
+        portfolioSamples = [],
+      } = {},
+      options,
+    ) {
+      return apiClient.put(
+        'professionals/me/portfolio',
+        {
+          ...(typeof serviceCategory === 'string' && serviceCategory.trim()
+            ? { serviceCategory: serviceCategory.trim() }
+            : {}),
+          ...(typeof serviceCategoryId === 'string' && serviceCategoryId.trim()
+            ? { serviceCategoryId: serviceCategoryId.trim() }
+            : {}),
+          skills: Array.isArray(skills) ? skills : [],
+          skillIds: Array.isArray(skillIds) ? skillIds : [],
+          portfolioSamples: Array.isArray(portfolioSamples)
+            ? portfolioSamples.map((sample) => ({
+                ...(sample.id ? { id: String(sample.id) } : {}),
+                ...buildWorkSamplePayload(sample),
+              }))
+            : [],
+        },
+        options,
+      );
+    },
+    createWorkSample(sample, options) {
+      return apiClient.post(
+        'professionals/me/portfolio/samples',
+        buildWorkSamplePayload(sample),
+        {
+          idempotent: true,
+          idempotencyOperation: 'portfolio-sample-create',
+          ...options,
+        },
+      );
+    },
+    updateWorkSample(sampleId, sample, options) {
+      if (typeof sampleId !== 'string' || !sampleId.trim()) {
+        throw new TypeError('A work sample ID is required.');
+      }
+      return apiClient.put(
+        `professionals/me/portfolio/samples/${encodeURIComponent(sampleId.trim())}`,
+        buildWorkSamplePayload(sample),
+        options,
+      );
+    },
+    deleteWorkSample(sampleId, options) {
+      if (typeof sampleId !== 'string' || !sampleId.trim()) {
+        throw new TypeError('A work sample ID is required.');
+      }
+      if (typeof apiClient.delete !== 'function') {
+        throw new TypeError('An API client with a delete method is required.');
+      }
+      return apiClient.delete(
+        `professionals/me/portfolio/samples/${encodeURIComponent(sampleId.trim())}`,
+        options,
+      );
+    },
+  };
+}
