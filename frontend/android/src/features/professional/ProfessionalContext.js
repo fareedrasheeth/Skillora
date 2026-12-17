@@ -44,7 +44,19 @@ import {
   normalizeServiceRequest,
   normalizeServiceRequestsPage,
 } from './serviceRequests.js';
-import { initialAvailability, initialScheduleEvents } from './schedule.js';
+import {
+  findAvailabilityConflicts,
+  hasScheduleConflict,
+  initialAvailability,
+  initialScheduleEvents,
+  isWithinAvailability,
+  minutesToTime,
+  normalizeAvailability,
+  normalizeScheduleEvent,
+  normalizeScheduleResponse,
+  scheduleDays,
+  timeToMinutes,
+} from './schedule.js';
 import { sampleSupportTickets } from './support.js';
 import { initialProfessionalNotifications } from './notifications.js';
 import {
@@ -144,6 +156,10 @@ export function ProfessionalProvider({
   const [requestsError, setRequestsError] = useState('');
   const [workOrdersStatus, setWorkOrdersStatus] = useState('idle');
   const [workOrdersError, setWorkOrdersError] = useState('');
+  const [scheduleStatus, setScheduleStatus] = useState('idle');
+  const [scheduleError, setScheduleError] = useState('');
+  const [availabilityStatus, setAvailabilityStatus] = useState('idle');
+  const [availabilityError, setAvailabilityError] = useState('');
 
   const baseUrl = useMemo(() => resolveConfiguredBaseUrl(apiBaseUrl), [apiBaseUrl]);
 
@@ -238,6 +254,10 @@ export function ProfessionalProvider({
     setRequestsError('');
     setWorkOrdersStatus('idle');
     setWorkOrdersError('');
+    setScheduleStatus('idle');
+    setScheduleError('');
+    setAvailabilityStatus('idle');
+    setAvailabilityError('');
     realtime.disconnect();
   }, [realtime, tokenStore]);
 
@@ -1023,6 +1043,212 @@ export function ProfessionalProvider({
     [accessToken, professionalApi, uploadFiles],
   );
 
+  const refreshSchedule = useCallback(
+    async ({ signal } = {}) => {
+      if (!accessToken) {
+        setScheduleStatus('idle');
+        return null;
+      }
+
+      setScheduleStatus('loading');
+      setScheduleError('');
+      try {
+        const [scheduleResponse, availabilityResponse] = await Promise.all([
+          professionalApi.schedule.getSchedule(undefined, { signal }),
+          professionalApi.schedule.getAvailability({ signal }).catch(() => null),
+        ]);
+        const normalizedSchedule = normalizeScheduleResponse(scheduleResponse);
+        if (availabilityResponse || normalizedSchedule.availability) {
+          setAvailability(normalizeAvailability(availabilityResponse || normalizedSchedule.availability));
+        }
+        setScheduleEvents(normalizedSchedule.events);
+        setScheduleStatus('loaded');
+        return normalizedSchedule;
+      } catch (error) {
+        if (error?.name === 'AbortError') {
+          throw error;
+        }
+        setScheduleStatus('error');
+        setScheduleError(error?.message || 'Unable to load schedule.');
+        throw error;
+      }
+    },
+    [accessToken, professionalApi],
+  );
+
+  const saveAvailability = useCallback(
+    async (draft) => {
+      const normalized = {
+        ...normalizeAvailability(draft),
+        days: scheduleDays
+          .filter((day) => draft.days.includes(day.id))
+          .map((day) => day.id),
+      };
+      const localConflicts = findAvailabilityConflicts(normalized, scheduleEvents);
+      if (localConflicts.length > 0) {
+        return { mode: accessToken ? 'live' : 'preview', ok: false, conflicts: localConflicts };
+      }
+
+      if (!accessToken) {
+        setAvailability(normalized);
+        return { mode: 'preview', ok: true, availability: normalized };
+      }
+
+      setAvailabilityStatus('saving');
+      setAvailabilityError('');
+      try {
+        const response = await professionalApi.schedule.saveAvailability({
+          ...normalized,
+          expectedVersion: availability.version,
+        });
+        const saved = normalizeAvailability(response || normalized);
+        setAvailability(saved);
+        setAvailabilityStatus('loaded');
+        return { mode: 'live', ok: true, availability: saved };
+      } catch (error) {
+        setAvailabilityStatus('error');
+        setAvailabilityError(error?.message || 'Unable to save availability.');
+        const serverConflicts = Array.isArray(error?.raw?.conflicts)
+          ? error.raw.conflicts.map(normalizeScheduleEvent)
+          : [];
+        if (error?.status === 409 && serverConflicts.length > 0) {
+          return { mode: 'live', ok: false, conflicts: serverConflicts, error };
+        }
+        throw error;
+      }
+    },
+    [accessToken, availability.version, professionalApi, scheduleEvents],
+  );
+
+  const refreshBookingDetail = useCallback(
+    async (bookingId, { signal } = {}) => {
+      if (!accessToken || !bookingId) {
+        return null;
+      }
+
+      const response = await professionalApi.schedule.getBookingById(bookingId, { signal });
+      const normalized = normalizeScheduleEvent(response);
+      setScheduleEvents((current) => {
+        const exists = current.some((item) => item.id === normalized.id);
+        return exists
+          ? current.map((item) => (item.id === normalized.id ? { ...item, ...normalized } : item))
+          : [...current, normalized];
+      });
+      return normalized;
+    },
+    [accessToken, professionalApi],
+  );
+
+  const updateBookingStatus = useCallback(
+    async ({ booking, status, reason }) => {
+      if (status === 'confirmed') {
+        if (!isWithinAvailability(booking, availability)) {
+          return {
+            ok: false,
+            error: 'This visit is outside your saved availability. Update your hours before confirming.',
+          };
+        }
+
+        if (hasScheduleConflict({
+          day: booking.day,
+          start: booking.start,
+          end: booking.end,
+          events: scheduleEvents,
+          excludingEventId: booking.id,
+        })) {
+          return {
+            ok: false,
+            error: 'This visit conflicts with another booking or blocked time. Reschedule before confirming.',
+          };
+        }
+      }
+
+      if (!accessToken) {
+        setScheduleEvents((current) => current.map((event) => (
+          event.id === booking.id ? { ...event, status } : event
+        )));
+        return { mode: 'preview', ok: true, status };
+      }
+
+      let response;
+      if (status === 'confirmed') {
+        response = await professionalApi.schedule.confirmBooking(booking.id, {
+          expectedVersion: booking.version,
+        });
+      } else if (status === 'declined') {
+        response = await professionalApi.schedule.declineBooking(booking.id, {
+          reason,
+          expectedVersion: booking.version,
+        });
+      } else {
+        response = await professionalApi.schedule.cancelBooking(booking.id, {
+          reason,
+          expectedVersion: booking.version,
+        });
+      }
+
+      const updated = normalizeScheduleEvent(response || { ...booking, status });
+      setScheduleEvents((current) => current.map((event) => (
+        event.id === booking.id ? { ...event, ...updated, status: updated.status || status } : event
+      )));
+      return { mode: 'live', ok: true, status: updated.status || status };
+    },
+    [accessToken, availability, professionalApi, scheduleEvents],
+  );
+
+  const rescheduleBooking = useCallback(
+    async ({ booking, startTime }) => {
+      const startMinutes = timeToMinutes(startTime);
+      if (startMinutes === null) {
+        return { ok: false, error: 'Select an available time first.' };
+      }
+      const endTime = minutesToTime(startMinutes + booking.durationMinutes);
+      if (hasScheduleConflict({
+        day: booking.day,
+        start: startTime,
+        end: endTime,
+        events: scheduleEvents,
+        excludingEventId: booking.id,
+      })) {
+        return { ok: false, error: 'That time is no longer available. Choose another slot.' };
+      }
+
+      if (!accessToken) {
+        setScheduleEvents((current) => current.map((event) => (
+          event.id === booking.id
+            ? { ...event, start: startTime, end: endTime }
+            : event
+        )));
+        return { mode: 'preview', ok: true, start: startTime, end: endTime };
+      }
+
+      try {
+        const response = await professionalApi.schedule.rescheduleBooking(booking.id, {
+          day: booking.day,
+          date: booking.date,
+          start: startTime,
+          end: endTime,
+          expectedVersion: booking.version,
+        });
+        const updated = normalizeScheduleEvent(response || {
+          ...booking,
+          start: startTime,
+          end: endTime,
+        });
+        setScheduleEvents((current) => current.map((event) => (
+          event.id === booking.id ? { ...event, ...updated } : event
+        )));
+        return { mode: 'live', ok: true, start: updated.start, end: updated.end };
+      } catch (error) {
+        if (error?.status === 409) {
+          refreshSchedule().catch(() => {});
+        }
+        throw error;
+      }
+    },
+    [accessToken, professionalApi, refreshSchedule, scheduleEvents],
+  );
+
   const value = useMemo(
     () => ({
       baseUrl,
@@ -1080,8 +1306,17 @@ export function ProfessionalProvider({
       submitQuoteForRequest,
       availability,
       setAvailability,
+      availabilityStatus,
+      availabilityError,
+      saveAvailability,
       scheduleEvents,
       setScheduleEvents,
+      scheduleStatus,
+      scheduleError,
+      refreshSchedule,
+      refreshBookingDetail,
+      updateBookingStatus,
+      rescheduleBooking,
       supportTickets,
       setSupportTickets,
       articleFeedback,
@@ -1154,7 +1389,16 @@ export function ProfessionalProvider({
       refreshServiceRequestDetail,
       submitQuoteForRequest,
       availability,
+      availabilityStatus,
+      availabilityError,
+      saveAvailability,
       scheduleEvents,
+      scheduleStatus,
+      scheduleError,
+      refreshSchedule,
+      refreshBookingDetail,
+      updateBookingStatus,
+      rescheduleBooking,
       supportTickets,
       articleFeedback,
       workOrders,

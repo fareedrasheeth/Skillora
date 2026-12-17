@@ -203,3 +203,207 @@ export function getAvailableRescheduleTimes(booking, availability, events) {
 
   return slots;
 }
+
+export function normalizeBookingStatus(status) {
+  if (typeof status !== 'string' || !status.trim()) {
+    return 'requested';
+  }
+
+  const normalized = status.trim().toLowerCase().replace(/[\s-]+/g, '_');
+  const map = {
+    requested: 'requested',
+    pending: 'requested',
+    awaiting_response: 'requested',
+    confirmed: 'confirmed',
+    booked: 'confirmed',
+    scheduled: 'confirmed',
+    declined: 'declined',
+    rejected: 'declined',
+    cancelled: 'cancelled',
+    canceled: 'cancelled',
+    completed: 'completed',
+  };
+  return map[normalized] || normalized;
+}
+
+export function normalizeAvailability(input = {}) {
+  const source = input?.availability || input || {};
+  const validDayIds = new Set(scheduleDays.map((day) => day.id));
+  const rawDays = Array.isArray(source.days) ? source.days : initialAvailability.days;
+  const days = scheduleDays
+    .map((day) => day.id)
+    .filter((id) => rawDays.includes(id) && validDayIds.has(id));
+
+  return {
+    days,
+    start: typeof source.start === 'string' && timeToMinutes(source.start) !== null
+      ? source.start
+      : initialAvailability.start,
+    end: typeof source.end === 'string' && timeToMinutes(source.end) !== null
+      ? source.end
+      : initialAvailability.end,
+    repeatWeekly: source.repeatWeekly !== undefined ? Boolean(source.repeatWeekly) : true,
+    version: source.version,
+  };
+}
+
+export function normalizeScheduleEvent(item = {}) {
+  const source = item?.booking || item || {};
+  const start = typeof source.start === 'string' ? source.start : '09:00';
+  const end = typeof source.end === 'string' ? source.end : '10:00';
+  const startMin = timeToMinutes(start);
+  const endMin = timeToMinutes(end);
+  const computedDuration = startMin !== null && endMin !== null && endMin > startMin
+    ? endMin - startMin
+    : 60;
+
+  return {
+    id: String(source.id || ''),
+    kind: source.kind === 'blocked' ? 'blocked' : 'booking',
+    day: typeof source.day === 'string' && source.day.trim() ? source.day.trim().toLowerCase() : 'wed',
+    date: String(source.date || ''),
+    start,
+    end,
+    durationMinutes: Number.isInteger(source.durationMinutes) && source.durationMinutes > 0
+      ? source.durationMinutes
+      : computedDuration,
+    title: String(source.title || 'Service visit'),
+    customer: String(source.customer || source.customerName || 'Customer'),
+    location: String(source.location || source.area || 'Location unavailable'),
+    detail: String(source.detail || ''),
+    status: source.kind === 'blocked' ? undefined : normalizeBookingStatus(source.status),
+    quoteId: source.quoteId || null,
+    workOrderId: source.workOrderId || null,
+    version: source.version,
+  };
+}
+
+export function normalizeScheduleResponse(response = {}) {
+  const rawEvents = Array.isArray(response)
+    ? response
+    : Array.isArray(response?.events)
+      ? response.events
+      : Array.isArray(response?.items)
+        ? response.items
+        : [];
+
+  return {
+    availability: response?.availability ? normalizeAvailability(response.availability) : null,
+    events: rawEvents
+      .filter((item) => item && typeof item.id === 'string' && item.id.trim())
+      .map(normalizeScheduleEvent),
+  };
+}
+
+export function createScheduleApi(apiClient) {
+  const requiredMethods = ['get', 'post', 'put'];
+  if (!apiClient || typeof apiClient !== 'object'
+    || requiredMethods.some((method) => typeof apiClient[method] !== 'function')) {
+    throw new TypeError('A shared API client with get, post, and put methods is required.');
+  }
+
+  return {
+    getAvailability(options) {
+      return apiClient.get('professionals/me/availability', options);
+    },
+    saveAvailability(availability, options) {
+      const normalized = normalizeAvailability(availability);
+      return apiClient.put(
+        'professionals/me/availability',
+        {
+          days: normalized.days,
+          start: normalized.start,
+          end: normalized.end,
+          repeatWeekly: normalized.repeatWeekly,
+          ...(availability?.expectedVersion !== undefined
+            ? { expectedVersion: availability.expectedVersion }
+            : {}),
+        },
+        options,
+      );
+    },
+    getSchedule(query, options) {
+      return apiClient.get('professionals/me/schedule', {
+        ...(query ? { query } : {}),
+        ...options,
+      });
+    },
+    getBookingById(bookingId, options) {
+      if (typeof bookingId !== 'string' || !bookingId.trim()) {
+        throw new TypeError('A booking ID is required.');
+      }
+      return apiClient.get(`bookings/${encodeURIComponent(bookingId.trim())}`, options);
+    },
+    confirmBooking(bookingId, { expectedVersion } = {}, options) {
+      if (typeof bookingId !== 'string' || !bookingId.trim()) {
+        throw new TypeError('A booking ID is required.');
+      }
+      return apiClient.post(
+        `bookings/${encodeURIComponent(bookingId.trim())}/confirm`,
+        expectedVersion !== undefined ? { expectedVersion } : {},
+        {
+          idempotent: true,
+          idempotencyOperation: 'booking-confirm',
+          ...options,
+        },
+      );
+    },
+    declineBooking(bookingId, { reason, expectedVersion } = {}, options) {
+      if (typeof bookingId !== 'string' || !bookingId.trim()) {
+        throw new TypeError('A booking ID is required.');
+      }
+      return apiClient.post(
+        `bookings/${encodeURIComponent(bookingId.trim())}/decline`,
+        {
+          ...(typeof reason === 'string' && reason.trim() ? { reason: reason.trim() } : {}),
+          ...(expectedVersion !== undefined ? { expectedVersion } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'booking-decline',
+          ...options,
+        },
+      );
+    },
+    rescheduleBooking(bookingId, { day, date, start, end, expectedVersion } = {}, options) {
+      if (typeof bookingId !== 'string' || !bookingId.trim()) {
+        throw new TypeError('A booking ID is required.');
+      }
+      if (typeof start !== 'string' || typeof end !== 'string') {
+        throw new TypeError('Start and end times are required to reschedule a booking.');
+      }
+      return apiClient.post(
+        `bookings/${encodeURIComponent(bookingId.trim())}/reschedule`,
+        {
+          ...(day ? { day } : {}),
+          ...(date ? { date } : {}),
+          start,
+          end,
+          ...(expectedVersion !== undefined ? { expectedVersion } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'booking-reschedule',
+          ...options,
+        },
+      );
+    },
+    cancelBooking(bookingId, { reason, expectedVersion } = {}, options) {
+      if (typeof bookingId !== 'string' || !bookingId.trim()) {
+        throw new TypeError('A booking ID is required.');
+      }
+      return apiClient.post(
+        `bookings/${encodeURIComponent(bookingId.trim())}/cancel`,
+        {
+          ...(typeof reason === 'string' && reason.trim() ? { reason: reason.trim() } : {}),
+          ...(expectedVersion !== undefined ? { expectedVersion } : {}),
+        },
+        {
+          idempotent: true,
+          idempotencyOperation: 'booking-cancel',
+          ...options,
+        },
+      );
+    },
+  };
+}

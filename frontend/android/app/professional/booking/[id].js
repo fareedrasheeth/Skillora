@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Link, useLocalSearchParams } from 'expo-router';
+import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   ConfirmationOverlay,
@@ -14,37 +15,86 @@ import {
 } from '../../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../../src/features/professional/ProfessionalContext.js';
 import {
-  getBookingStatusLabel,
   getAvailableRescheduleTimes,
-  hasScheduleConflict,
-  isWithinAvailability,
-  minutesToTime,
-  timeToMinutes,
+  getBookingStatusLabel,
 } from '../../../src/features/professional/schedule.js';
 
 export default function ProfessionalBookingScreen() {
   const theme = useProfessionalTheme();
   const { id } = useLocalSearchParams();
   const {
+    isAuthenticated,
+    realtime,
     availability,
     scheduleEvents,
-    setScheduleEvents,
     workOrders,
+    refreshBookingDetail,
+    updateBookingStatus,
+    rescheduleBooking,
   } = useProfessionalProfile();
-  const booking = typeof id === 'string'
-    ? scheduleEvents.find((event) => event.id === id && event.kind === 'booking')
+
+  const bookingId = typeof id === 'string' ? id : '';
+  const booking = bookingId
+    ? scheduleEvents.find((event) => event.id === bookingId && event.kind === 'booking')
     : undefined;
+
+  const [loading, setLoading] = useState(() => Boolean(isAuthenticated && bookingId && !booking));
+  const [submitting, setSubmitting] = useState(false);
   const [selectedTime, setSelectedTime] = useState('');
   const [message, setMessage] = useState('');
   const [messageIsError, setMessageIsError] = useState(false);
   const [showReschedule, setShowReschedule] = useState(false);
   const [confirmation, setConfirmation] = useState(null);
 
+  useEffect(() => {
+    if (!isAuthenticated || !bookingId) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshBookingDetail(bookingId, { signal: controller.signal })
+      .then(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        if (error?.name !== 'AbortError') {
+          setMessage(error?.message || 'Unable to load booking details.');
+          setMessageIsError(true);
+          setLoading(false);
+        }
+      });
+
+    const unsubscribe = realtime.subscribe(
+      REALTIME_TOPICS.bookingStatus(bookingId),
+      () => {
+        refreshBookingDetail(bookingId).catch(() => {});
+      },
+    );
+
+    return () => {
+      controller.abort();
+      unsubscribe();
+    };
+  }, [bookingId, isAuthenticated, realtime, refreshBookingDetail]);
+
+  if (loading && !booking) {
+    return (
+      <Screen>
+        <View style={styles.loadingRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.detail, { color: theme.textMuted }]}>Loading booking...</Text>
+        </View>
+      </Screen>
+    );
+  }
+
   if (!booking) {
     return (
       <RouteFallback
         title="Booking not found"
-        message="This booking is not available in the current schedule preview."
+        message={message || 'This booking is not available.'}
         href="/professional/schedule"
         actionLabel="Back to schedule"
       />
@@ -57,70 +107,81 @@ export default function ProfessionalBookingScreen() {
     scheduleEvents,
   );
 
-  function updateBooking(status) {
-    if (status === 'confirmed') {
-      if (!isWithinAvailability(booking, availability)) {
-        setMessageIsError(true);
-        setMessage('This visit is outside your saved availability. Update your hours before confirming.');
-        return;
-      }
+  const linkedWorkOrderId = booking.workOrderId
+    || workOrders.find((wo) => wo.bookingId === booking.id || wo.id === booking.id)?.id
+    || null;
 
-      if (hasScheduleConflict({
-        day: booking.day,
-        start: booking.start,
-        end: booking.end,
-        events: scheduleEvents,
-        excludingEventId: booking.id,
-      })) {
-        setMessageIsError(true);
-        setMessage('This visit conflicts with another booking or blocked time. Reschedule before confirming.');
-        return;
-      }
-    }
-
-    setScheduleEvents((current) => current.map((event) => (
-      event.id === booking.id ? { ...event, status } : event
-    )));
+  async function handleUpdateBooking(status) {
+    setSubmitting(true);
+    setMessage('');
     setMessageIsError(false);
-    setMessage(status === 'confirmed'
-      ? 'Booking confirmed in this preview session only.'
-      : status === 'declined'
-        ? 'Booking declined in this preview session only.'
-        : 'Booking cancelled in this preview session only.');
-    setShowReschedule(false);
+    try {
+      const result = await updateBookingStatus({ booking, status });
+      if (!result.ok) {
+        setMessageIsError(true);
+        setMessage(result.error);
+        return;
+      }
+      setMessageIsError(false);
+      setMessage(result.mode === 'live'
+        ? (status === 'confirmed'
+          ? 'Booking confirmed and customer notified.'
+          : status === 'declined'
+            ? 'Booking declined.'
+            : 'Booking cancelled.')
+        : (status === 'confirmed'
+          ? 'Booking confirmed in this preview session only.'
+          : status === 'declined'
+            ? 'Booking declined in this preview session only.'
+            : 'Booking cancelled in this preview session only.'));
+      setShowReschedule(false);
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['status', 'reason']);
+      setMessageIsError(true);
+      setMessage(mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
-  function saveReschedule() {
+  async function handleSaveReschedule() {
     if (!selectedTime) {
       setMessageIsError(true);
       setMessage('Select an available time first.');
       return;
     }
 
-    const startMinutes = timeToMinutes(selectedTime);
-    const endTime = minutesToTime(startMinutes + booking.durationMinutes);
-    const hasConflict = hasScheduleConflict({
-      day: booking.day,
-      start: selectedTime,
-      end: endTime,
-      events: scheduleEvents,
-      excludingEventId: booking.id,
-    });
-    if (hasConflict || !availableTimes.includes(selectedTime)) {
+    if (!availableTimes.includes(selectedTime)) {
       setMessageIsError(true);
       setMessage('That time is no longer available. Choose another slot.');
       setSelectedTime('');
       return;
     }
 
-    setScheduleEvents((current) => current.map((event) => (
-      event.id === booking.id
-        ? { ...event, start: selectedTime, end: endTime }
-        : event
-    )));
-    setShowReschedule(false);
+    setSubmitting(true);
+    setMessage('');
     setMessageIsError(false);
-    setMessage('Visit moved in this preview session only.');
+    try {
+      const result = await rescheduleBooking({ booking, startTime: selectedTime });
+      if (!result.ok) {
+        setMessageIsError(true);
+        setMessage(result.error);
+        setSelectedTime('');
+        return;
+      }
+      setShowReschedule(false);
+      setMessageIsError(false);
+      setMessage(result.mode === 'live'
+        ? 'Visit rescheduled and customer notified.'
+        : 'Visit moved in this preview session only.');
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['start', 'end']);
+      setMessageIsError(true);
+      setMessage(mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError);
+      setSelectedTime('');
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -136,7 +197,9 @@ export default function ProfessionalBookingScreen() {
         subtitle={`${booking.date} Dec · ${booking.start}–${booking.end}`}
       />
       <PreviewNotice>
-        Example booking only. Actions update this local preview and do not notify a customer or booking service.
+        {isAuthenticated
+          ? 'Live booking connected to the Skillora booking service.'
+          : 'Example booking only. Actions update this local preview and do not notify a customer or booking service.'}
       </PreviewNotice>
 
       <Surface style={styles.details}>
@@ -161,10 +224,10 @@ export default function ProfessionalBookingScreen() {
           Get help with this booking
         </ActionButton>
       </View>
-      {workOrders.some((workOrder) => workOrder.id === booking.id) ? (
+      {linkedWorkOrderId ? (
         <View style={styles.supportAction}>
           <ActionButton
-            href={{ pathname: '/professional/work-order/[id]', params: { id: booking.id } }}
+            href={{ pathname: '/professional/work-order/[id]', params: { id: linkedWorkOrderId } }}
             secondary
           >
             Open work order
@@ -174,14 +237,27 @@ export default function ProfessionalBookingScreen() {
 
       {booking.status === 'requested' ? (
         <View style={styles.actions}>
-          <ActionButton onPress={() => updateBooking('confirmed')}>Confirm preview booking</ActionButton>
-          <ActionButton onPress={() => setConfirmation('decline')} secondary>Decline request</ActionButton>
+          <ActionButton
+            loading={submitting}
+            loadingLabel="Confirming booking..."
+            onPress={() => handleUpdateBooking('confirmed')}
+          >
+            {isAuthenticated ? 'Confirm booking' : 'Confirm preview booking'}
+          </ActionButton>
+          <ActionButton
+            disabled={submitting}
+            onPress={() => setConfirmation('decline')}
+            secondary
+          >
+            Decline request
+          </ActionButton>
         </View>
       ) : null}
 
       {booking.status === 'confirmed' ? (
         <View style={styles.actions}>
           <ActionButton
+            disabled={submitting}
             onPress={() => {
               setShowReschedule((current) => !current);
               setMessage('');
@@ -191,7 +267,13 @@ export default function ProfessionalBookingScreen() {
           >
             {showReschedule ? 'Close reschedule options' : 'Reschedule visit'}
           </ActionButton>
-          <ActionButton onPress={() => setConfirmation('cancel')} secondary>Cancel booking</ActionButton>
+          <ActionButton
+            disabled={submitting}
+            onPress={() => setConfirmation('cancel')}
+            secondary
+          >
+            Cancel booking
+          </ActionButton>
         </View>
       ) : null}
 
@@ -206,7 +288,8 @@ export default function ProfessionalBookingScreen() {
                   <Pressable
                     key={time}
                     accessibilityRole="button"
-                    accessibilityState={{ selected }}
+                    accessibilityState={{ selected, disabled: submitting }}
+                    disabled={submitting}
                     onPress={() => {
                       setSelectedTime(time);
                       setMessage('');
@@ -233,8 +316,13 @@ export default function ProfessionalBookingScreen() {
             </Text>
           )}
           <View style={styles.saveReschedule}>
-            <ActionButton onPress={saveReschedule} disabled={!availableTimes.length}>
-              Preview save new time
+            <ActionButton
+              loading={submitting}
+              loadingLabel="Rescheduling visit..."
+              onPress={handleSaveReschedule}
+              disabled={!availableTimes.length}
+            >
+              {isAuthenticated ? 'Save new time' : 'Preview save new time'}
             </ActionButton>
           </View>
         </Surface>
@@ -243,7 +331,7 @@ export default function ProfessionalBookingScreen() {
       {booking.status === 'declined' || booking.status === 'cancelled' ? (
         <Surface style={styles.closedState}>
           <Text style={[styles.detail, { color: theme.textMuted }]}>
-            This preview booking is no longer active.
+            This booking is no longer active.
           </Text>
         </Surface>
       ) : null}
@@ -253,12 +341,16 @@ export default function ProfessionalBookingScreen() {
         visible={confirmation !== null}
         presentation={confirmation === 'decline' ? 'sheet' : 'dialog'}
         title={confirmation === 'decline' ? 'Decline this booking request?' : 'Cancel this booking?'}
-        message="This changes only the local preview. It will not notify the customer."
-        confirmLabel={confirmation === 'decline' ? 'Decline preview' : 'Cancel preview booking'}
+        message={isAuthenticated
+          ? 'This updates the booking and notifies the customer.'
+          : 'This changes only the local preview. It will not notify the customer.'}
+        confirmLabel={confirmation === 'decline'
+          ? (isAuthenticated ? 'Decline booking' : 'Decline preview')
+          : (isAuthenticated ? 'Cancel booking' : 'Cancel preview booking')}
         cancelLabel={confirmation === 'decline' ? 'Keep request' : 'Keep booking'}
         danger
         onDismiss={() => setConfirmation(null)}
-        onConfirm={() => updateBooking(confirmation === 'decline' ? 'declined' : 'cancelled')}
+        onConfirm={() => handleUpdateBooking(confirmation === 'decline' ? 'declined' : 'cancelled')}
       />
     </Screen>
   );
@@ -273,6 +365,12 @@ const styles = StyleSheet.create({
   backText: {
     fontSize: 14,
     fontWeight: '700',
+  },
+  loadingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 18,
   },
   details: {
     gap: 7,

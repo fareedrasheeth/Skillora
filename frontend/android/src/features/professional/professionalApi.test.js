@@ -40,6 +40,9 @@ test('professional API adapter requires the shared request helpers', () => {
   assert.equal(typeof api.requests.getById, 'function');
   assert.equal(typeof api.quotes.submitQuote, 'function');
   assert.equal(typeof api.quotes.reviseQuote, 'function');
+  assert.equal(typeof api.schedule.getSchedule, 'function');
+  assert.equal(typeof api.schedule.saveAvailability, 'function');
+  assert.equal(typeof api.schedule.rescheduleBooking, 'function');
   assert.equal(typeof api.workOrders.list, 'function');
   assert.equal(typeof api.workOrders.submitCompletion, 'function');
 });

@@ -3,6 +3,7 @@ import { createCategoriesApi } from './categories.js';
 import { createPortfolioApi } from './portfolio.js';
 import { createProfessionalProfileApi } from './profile.js';
 import { createQuotesApi } from './quotes.js';
+import { createScheduleApi } from './schedule.js';
 import { createServiceRequestsApi } from './serviceRequests.js';
 import { createVerificationApi } from './verification.js';
 import { createWorkOrdersApi } from './workOrders.js';
@@ -48,6 +49,7 @@ export function createProfessionalApi(apiClient) {
     verification: createVerificationApi(apiClient),
     requests: createServiceRequestsApi(apiClient),
     quotes: createQuotesApi(apiClient),
+    schedule: createScheduleApi(apiClient),
     workOrders: createWorkOrdersApi(apiClient),
     career: {
       listVacancyMatches(query, options) {

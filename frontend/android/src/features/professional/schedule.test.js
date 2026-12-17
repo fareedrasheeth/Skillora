@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  createScheduleApi,
   findAvailabilityConflicts,
   getBookingStatusLabel,
   getAvailableRescheduleTimes,
@@ -9,6 +10,10 @@ import {
   initialScheduleEvents,
   isWithinAvailability,
   minutesToTime,
+  normalizeAvailability,
+  normalizeBookingStatus,
+  normalizeScheduleEvent,
+  normalizeScheduleResponse,
   timeToMinutes,
   validateAvailability,
 } from './schedule.js';
@@ -139,4 +144,76 @@ test('reschedule choices stay in availability and exclude overlapping events', (
   assert.ok(times.includes('11:30'));
   assert.ok(times.includes('14:30'));
   assert.ok(!times.includes('13:00'));
+});
+
+test('schedule normalization and createScheduleApi handle availability and booking mutations', async () => {
+  assert.equal(normalizeBookingStatus('BOOKED'), 'confirmed');
+  assert.equal(normalizeBookingStatus('CANCELED'), 'cancelled');
+  assert.equal(normalizeBookingStatus('PENDING'), 'requested');
+
+  const normalizedAvail = normalizeAvailability({
+    days: ['fri', 'mon', 'invalid'],
+    start: '08:30',
+    end: '16:30',
+    repeatWeekly: false,
+    version: 2,
+  });
+  assert.deepEqual(normalizedAvail.days, ['mon', 'fri']);
+  assert.equal(normalizedAvail.repeatWeekly, false);
+  assert.equal(normalizedAvail.version, 2);
+
+  const normalizedEvent = normalizeScheduleEvent({
+    id: 'BK-200',
+    day: 'THU',
+    date: '17',
+    start: '09:00',
+    end: '10:30',
+    status: 'CONFIRMED',
+    customerName: 'Anjali Fernando',
+    area: 'Nugegoda',
+    workOrderId: 'WO-200',
+  });
+  assert.equal(normalizedEvent.day, 'thu');
+  assert.equal(normalizedEvent.durationMinutes, 90);
+  assert.equal(normalizedEvent.workOrderId, 'WO-200');
+
+  const schedulePayload = normalizeScheduleResponse({
+    availability: normalizedAvail,
+    events: [normalizedEvent],
+  });
+  assert.equal(schedulePayload.events.length, 1);
+
+  const calls = [];
+  const api = createScheduleApi({
+    get: (...args) => {
+      calls.push({ method: 'get', args });
+      return Promise.resolve({});
+    },
+    post: (...args) => {
+      calls.push({ method: 'post', args });
+      return Promise.resolve({});
+    },
+    put: (...args) => {
+      calls.push({ method: 'put', args });
+      return Promise.resolve({});
+    },
+  });
+
+  await api.getAvailability();
+  await api.saveAvailability({ ...normalizedAvail, expectedVersion: 2 });
+  await api.getSchedule();
+  await api.getBookingById('BK-200');
+  await api.confirmBooking('BK-200', { expectedVersion: 1 });
+  await api.declineBooking('BK-200', { reason: 'Unavailable', expectedVersion: 1 });
+  await api.rescheduleBooking('BK-200', { day: 'thu', date: '17', start: '11:00', end: '12:30', expectedVersion: 1 });
+  await api.cancelBooking('BK-200', { reason: 'Emergency', expectedVersion: 2 });
+
+  assert.equal(calls[0].args[0], 'professionals/me/availability');
+  assert.equal(calls[1].args[0], 'professionals/me/availability');
+  assert.equal(calls[2].args[0], 'professionals/me/schedule');
+  assert.equal(calls[3].args[0], 'bookings/BK-200');
+  assert.equal(calls[4].args[0], 'bookings/BK-200/confirm');
+  assert.equal(calls[5].args[0], 'bookings/BK-200/decline');
+  assert.equal(calls[6].args[0], 'bookings/BK-200/reschedule');
+  assert.equal(calls[7].args[0], 'bookings/BK-200/cancel');
 });

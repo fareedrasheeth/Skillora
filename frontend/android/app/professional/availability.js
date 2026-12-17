@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
@@ -13,7 +14,6 @@ import {
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
-  findAvailabilityConflicts,
   scheduleDays,
   validateAvailability,
 } from '../../src/features/professional/schedule.js';
@@ -22,9 +22,9 @@ export default function ProfessionalAvailabilityScreen() {
   const router = useRouter();
   const theme = useProfessionalTheme();
   const {
+    isAuthenticated,
     availability,
-    setAvailability,
-    scheduleEvents,
+    saveAvailability,
   } = useProfessionalProfile();
   const [draft, setDraft] = useState(() => ({
     ...availability,
@@ -32,13 +32,14 @@ export default function ProfessionalAvailabilityScreen() {
   }));
   const [errors, setErrors] = useState({});
   const [conflicts, setConflicts] = useState([]);
-  const [message, setMessage] = useState('');
+  const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
+  const [saving, setSaving] = useState(false);
 
   function updateTime(field, value) {
     setDraft((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: undefined }));
     setConflicts([]);
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
   function toggleDay(dayId) {
@@ -50,45 +51,55 @@ export default function ProfessionalAvailabilityScreen() {
     }));
     setErrors((current) => ({ ...current, days: undefined }));
     setConflicts([]);
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
   function toggleRepeatWeekly(value) {
     setDraft((current) => ({ ...current, repeatWeekly: value }));
     setConflicts([]);
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
   }
 
-  function savePreviewHours() {
+  async function handleSaveHours() {
     const validationErrors = validateAvailability(draft);
     setErrors(validationErrors);
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
     if (Object.keys(validationErrors).length > 0) {
       setConflicts([]);
       return;
     }
 
-    const conflictingBookings = findAvailabilityConflicts(draft, scheduleEvents);
-    if (conflictingBookings.length > 0) {
-      setConflicts(conflictingBookings);
-      return;
+    setSaving(true);
+    try {
+      const result = await saveAvailability(draft);
+      if (!result.ok) {
+        setConflicts(result.conflicts || []);
+        return;
+      }
+      setConflicts([]);
+      setFeedback({
+        message: result.mode === 'live'
+          ? 'Working hours saved and synced with bookings.'
+          : 'Preview availability updated for this session only.',
+        tone: 'success',
+      });
+    } catch (error) {
+      const mapped = mapApiErrorToForm(error, ['days', 'start', 'end']);
+      setErrors((current) => ({ ...current, ...mapped.fieldErrors }));
+      setFeedback({
+        message: mapped.requestId ? `${mapped.formError} (Ref: ${mapped.requestId})` : mapped.formError,
+        tone: 'danger',
+      });
+    } finally {
+      setSaving(false);
     }
-
-    setAvailability({
-      ...draft,
-      days: scheduleDays
-        .filter((day) => draft.days.includes(day.id))
-        .map((day) => day.id),
-    });
-    setConflicts([]);
-    setMessage('Preview availability updated for this session only.');
   }
 
   function discardDraft() {
     setDraft({ ...availability, days: [...availability.days] });
     setErrors({});
     setConflicts([]);
-    setMessage('');
+    setFeedback({ message: '', tone: 'info' });
     router.back();
   }
 
@@ -106,7 +117,9 @@ export default function ProfessionalAvailabilityScreen() {
         subtitle="Choose the days and hours when you can accept work."
       />
       <PreviewNotice>
-        Preview only. Availability changes are not sent to the booking service.
+        {isAuthenticated
+          ? 'Signed in. Working-hour updates validate against active bookings and sync with the booking service.'
+          : 'Preview only. Availability changes are not sent to the booking service.'}
       </PreviewNotice>
 
       <Text style={[styles.fieldLabel, { color: theme.textMuted }]}>Working days</Text>
@@ -117,7 +130,8 @@ export default function ProfessionalAvailabilityScreen() {
             <Pressable
               key={day.id}
               accessibilityRole="checkbox"
-              accessibilityState={{ checked: selected }}
+              accessibilityState={{ checked: selected, disabled: saving }}
+              disabled={saving}
               onPress={() => toggleDay(day.id)}
               style={[
                 styles.day,
@@ -144,6 +158,7 @@ export default function ProfessionalAvailabilityScreen() {
         <TextField
           label="Start time · 24-hour format"
           value={draft.start}
+          disabled={saving}
           onChangeText={(value) => updateTime('start', value)}
           error={errors.start}
           keyboardType="numbers-and-punctuation"
@@ -151,6 +166,7 @@ export default function ProfessionalAvailabilityScreen() {
         <TextField
           label="End time · 24-hour format"
           value={draft.end}
+          disabled={saving}
           onChangeText={(value) => updateTime('end', value)}
           error={errors.end}
           keyboardType="numbers-and-punctuation"
@@ -166,6 +182,7 @@ export default function ProfessionalAvailabilityScreen() {
         </View>
         <Switch
           accessibilityLabel="Repeat availability weekly"
+          disabled={saving}
           onValueChange={toggleRepeatWeekly}
           value={draft.repeatWeekly}
           trackColor={{ false: theme.border, true: theme.primary }}
@@ -187,10 +204,16 @@ export default function ProfessionalAvailabilityScreen() {
           </Text>
         </Surface>
       ) : null}
-      <FeedbackMessage message={message} tone="success" />
+      <FeedbackMessage message={feedback.message} tone={feedback.tone} />
       <View style={styles.actions}>
-        <ActionButton onPress={savePreviewHours}>Save preview hours</ActionButton>
-        <ActionButton onPress={discardDraft} secondary>Cancel</ActionButton>
+        <ActionButton
+          loading={saving}
+          loadingLabel="Saving availability..."
+          onPress={handleSaveHours}
+        >
+          {isAuthenticated ? 'Save availability' : 'Save preview hours'}
+        </ActionButton>
+        <ActionButton disabled={saving} onPress={discardDraft} secondary>Cancel</ActionButton>
       </View>
     </Screen>
   );

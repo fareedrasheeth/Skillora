@@ -1,19 +1,21 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
+  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 import {
-  scheduleMonthLabel,
   scheduleDays,
+  scheduleMonthLabel,
   timeToMinutes,
 } from '../../src/features/professional/schedule.js';
 
@@ -27,19 +29,64 @@ function formatAvailabilityDays(days) {
 export default function ProfessionalScheduleScreen() {
   const theme = useProfessionalTheme();
   const { fontScale } = useWindowDimensions();
-  const { availability, scheduleEvents } = useProfessionalProfile();
+  const {
+    isAuthenticated,
+    availability,
+    scheduleEvents,
+    scheduleStatus,
+    scheduleError,
+    refreshSchedule,
+  } = useProfessionalProfile();
   const [selectedDay, setSelectedDay] = useState('wed');
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    refreshSchedule({ signal: controller.signal }).catch(() => {});
+    return () => controller.abort();
+  }, [isAuthenticated, refreshSchedule]);
+
   const selectedDayInfo = scheduleDays.find((day) => day.id === selectedDay);
   const dayEvents = scheduleEvents
     .filter((event) => event.day === selectedDay)
-    .sort((left, right) => timeToMinutes(left.start) - timeToMinutes(right.start));
+    .sort((left, right) => (timeToMinutes(left.start) ?? 0) - (timeToMinutes(right.start) ?? 0));
 
   return (
     <Screen footer={<ProfessionalTabs active="schedule" />}>
-      <ScreenTitle title="Schedule" subtitle="Review your availability and upcoming visits." />
+      <View style={styles.headerRow}>
+        <View style={styles.headerTitleWrap}>
+          <ScreenTitle title="Schedule" subtitle="Review your availability and upcoming visits." />
+        </View>
+        <StatusBadge
+          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
+          tone={isAuthenticated ? 'success' : 'neutral'}
+        />
+      </View>
+
       <PreviewNotice>
-        Preview schedule only. Bookings and availability are sample session data and are not synced with customers.
+        {isAuthenticated
+          ? 'Live weekly schedule and availability synced with the booking service.'
+          : 'Preview schedule only. Bookings and availability are sample session data and are not synced with customers.'}
       </PreviewNotice>
+
+      {isAuthenticated && scheduleStatus === 'loading' ? (
+        <View style={styles.syncRow}>
+          <ActivityIndicator color={theme.primary} size="small" />
+          <Text style={[styles.availabilitySummary, { color: theme.textMuted }]}>Syncing schedule...</Text>
+        </View>
+      ) : null}
+
+      {isAuthenticated && scheduleStatus === 'error' ? (
+        <View style={styles.retryBox}>
+          <FeedbackMessage message={scheduleError} tone="danger" style={styles.inlineFeedback} />
+          <ActionButton onPress={() => refreshSchedule().catch(() => {})} secondary>
+            Retry loading schedule
+          </ActionButton>
+        </View>
+      ) : null}
 
       <Text style={[styles.month, { color: theme.text }]}>{scheduleMonthLabel}</Text>
       <View style={styles.week}>
@@ -85,7 +132,7 @@ export default function ProfessionalScheduleScreen() {
         </Text>
         <Text style={[styles.hoursDetail, { color: theme.textMuted }]}>
           {availability.days.includes(selectedDay)
-            ? availability.repeatWeekly ? 'Repeats every week' : 'One-week preview'
+            ? availability.repeatWeekly ? 'Repeats every week' : 'One-week schedule'
             : 'Not available for new work'}
         </Text>
       </Surface>
@@ -148,6 +195,28 @@ export default function ProfessionalScheduleScreen() {
 }
 
 const styles = StyleSheet.create({
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  headerTitleWrap: {
+    flex: 1,
+  },
+  syncRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+  },
+  retryBox: {
+    gap: 8,
+    marginTop: 12,
+  },
+  inlineFeedback: {
+    marginTop: 0,
+  },
   month: {
     marginTop: 24,
     marginBottom: 13,
