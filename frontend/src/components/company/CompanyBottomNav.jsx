@@ -27,7 +27,7 @@ function CompanyBottomNav({ activeTab }) {
       id: "hiring",
       label: "Hiring",
       icon: BriefcaseBusiness,
-      route: null,
+      route: "/company/vacancy/open",
     },
     {
       id: "insights",
