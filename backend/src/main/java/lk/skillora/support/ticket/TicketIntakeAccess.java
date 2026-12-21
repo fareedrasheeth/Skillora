@@ -27,7 +27,7 @@ public class TicketIntakeAccess {
     }
 
     void check(TicketRequester actor, TicketCreate request) {
-        if (!canSubmit(actor, request.companyId())) {
+        if (!canActFor(actor, request.companyId())) {
             throw TicketIntakeException.forbidden();
         }
         List<UUID> files = request.fileIds();
@@ -40,7 +40,7 @@ public class TicketIntakeAccess {
         }
     }
 
-    private boolean canSubmit(TicketRequester actor, UUID companyId) {
+    boolean canActFor(TicketRequester actor, UUID companyId) {
         if (companyId == null) {
             return actor.canSubmitPersonally();
         }

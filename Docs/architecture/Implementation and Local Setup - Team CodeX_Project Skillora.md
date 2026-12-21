@@ -47,6 +47,15 @@ Configure the trusted identity provider with the process environment variables `
 
 Run `.\mvnw.cmd test -Dtest=TicketIntakeTest` from `backend` to exercise the API with test identities and transactional fixtures. The test suite defaults to H2. Use `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` only for a disposable PostgreSQL database because Flyway applies migrations on startup.
 
+### Reading support tickets
+
+Use the same bearer token for both reads. The account comes from the token. A company ticket also requires current authority to represent its company, even when the requester created it.
+
+- `GET /api/v1/support/tickets` defaults to `scope=mine`. It returns `items`, `page`, `size` and `totalItems`. Pages start at zero and default to 20 items, with a maximum of 100. Results sort by most recent update, then by ticket UUID. Filter by `status`, `priority` or `categoryId`, and use `q` for a case-insensitive subject search.
+- `GET /api/v1/support/tickets/{id}` returns the current ticket, attachment IDs and ordered status changes for the authorised requester or currently assigned support officer. Missing and inaccessible tickets both return 404. Internal event notes and audit identifiers stay private.
+
+Run `.\mvnw.cmd test -Dtest=TicketQueryTest` from `backend` to verify retrieval and access checks.
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.

@@ -9,12 +9,15 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,19 +26,31 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/support")
-class TicketIntakeController {
+class TicketController {
 
     private static final int MAX_KEY_LENGTH = 255;
     private final TicketIntakeService intake;
+    private final TicketQueryService queries;
 
-    TicketIntakeController(TicketIntakeService intake) {
+    TicketController(TicketIntakeService intake, TicketQueryService queries) {
         this.intake = intake;
+        this.queries = queries;
+    }
+
+    @GetMapping("/tickets")
+    TicketQueryService.TicketPage list(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute TicketQuery query) {
+        return queries.listOwn(TicketRequester.from(jwt), query);
+    }
+
+    @GetMapping("/tickets/{id}")
+    TicketDetail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return queries.detail(TicketRequester.from(jwt), id);
     }
 
     @GetMapping("/ticket-categories")
     List<TicketIntakeService.Category> categories(@AuthenticationPrincipal Jwt jwt) {
         TicketRequester requester = TicketRequester.from(jwt);
-        if (!requester.canSubmit() && !requester.roles().contains("CUSTOMER_SUPPORT_OFFICER")) {
+        if (!requester.canSubmit() && !requester.isOfficer()) {
             throw TicketIntakeException.forbidden();
         }
         return intake.activeCategories();
@@ -53,6 +68,13 @@ class TicketIntakeController {
     }
 
     record ErrorResponse(String code, String message, Map<String, String> fieldErrors, UUID requestId) {
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    ErrorResponse invalidParameter(MethodArgumentTypeMismatchException error) {
+        return new ErrorResponse("VALIDATION_ERROR", "Invalid ticket parameter.",
+                Map.of(error.getName(), "Invalid value."), UUID.randomUUID());
     }
 
     @ExceptionHandler(TicketIntakeException.class)

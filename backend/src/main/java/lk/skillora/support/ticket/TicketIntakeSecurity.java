@@ -33,7 +33,7 @@ class TicketIntakeSecurity {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            json.writeValue(response.getOutputStream(), new TicketIntakeController.ErrorResponse(
+            json.writeValue(response.getOutputStream(), new TicketController.ErrorResponse(
                     "UNAUTHORIZED", "A valid bearer token is required.", Map.of(), UUID.randomUUID()));
         };
         return http.securityMatcher("/api/v1/support/**")

@@ -32,4 +32,8 @@ record TicketRequester(UUID accountId, List<String> roles) {
     boolean canSubmitPersonally() {
         return roles.contains("CUSTOMER") || roles.contains("PROFESSIONAL");
     }
+
+    boolean isOfficer() {
+        return roles.contains("CUSTOMER_SUPPORT_OFFICER");
+    }
 }
