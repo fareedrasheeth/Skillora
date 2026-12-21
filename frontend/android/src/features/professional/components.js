@@ -366,10 +366,10 @@ export function ProfessionalTabs({ active }) {
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ selected: active === tab.id }}
-            style={[
+            style={StyleSheet.flatten([
               styles.tab,
               active === tab.id && { backgroundColor: theme.surfaceMuted },
-            ]}
+            ])}
           >
             <Text style={[
               styles.tabText,
