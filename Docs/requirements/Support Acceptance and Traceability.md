@@ -35,3 +35,17 @@ Use a separate test account for each of the five roles plus a second company, a 
 | AT-27 | Ticket forms and status controls support keyboard use. Measure representative actions against the original performance goal and record conditions. | NFR-CS-03 · portal screens and timing trace |
 
 Follow the [requirements](Software%20Requirements.md), [API](../architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), [entity definitions](../architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md), [UML and ER diagrams](../design/Support-and-Recommendation-Diagrams.md) and [screen inventory](../design/Support-Screen-Inventory.md) during review.
+
+## Ticket workflow tests
+
+Run [TicketWorkflowTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketWorkflowTest.java) from `backend` with `.\mvnw.cmd test "-Dtest=TicketWorkflowTest"`. The suite starts Spring Boot on a random loopback port. Each HTTP request runs in its own transaction. The tests use H2 by default. Set `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` only for a disposable PostgreSQL database.
+
+| Scenario | What the HTTP tests verify |
+| --- | --- |
+| AT-01 | An unauthorised attachment is rejected. An authorised retry creates one ticket. Replaying the same request after a claim returns the original receipt and preserves the current assignment. |
+| AT-02, AT-04, AT-19 | A professional can page through their own search results. A stranger cannot list or open them. Officers see only summaries for eligible queues. |
+| AT-03 | Another company is denied. Revoking membership also removes list, detail and creation replay access. |
+| AT-04, AT-05 | A manager can assign only to an eligible officer. Two competing claims produce one winner, one conflict and one assignment event. |
+| AT-05, AT-07, AT-19 | An officer changes priority and category, starts work and hands the ticket over through a manager. The former officer loses access. The new officer resolves and closes the ticket, the requester reopens it and the officer resumes. Stale and illegal updates leave the history unchanged. |
+
+The tests substitute the JWT decoder, company membership lookup and upload authorisation. They exercise ticket permissions, persistence and history through the running API. Sign-in, file transfer, messaging and subscriptions require separate integration checks.
