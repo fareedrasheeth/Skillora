@@ -38,8 +38,8 @@ class TicketController {
     }
 
     @GetMapping("/tickets")
-    TicketQueryService.TicketPage list(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute TicketQuery query) {
-        return queries.listOwn(TicketRequester.from(jwt), query);
+    TicketQueryService.TicketPage<?> list(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute TicketQuery query) {
+        return queries.list(TicketRequester.from(jwt), query);
     }
 
     @GetMapping("/tickets/{id}")
@@ -87,8 +87,10 @@ class TicketController {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     ErrorResponse validationError(MethodArgumentNotValidException error) {
         Map<String, String> fields = new LinkedHashMap<>();
-        error.getBindingResult().getFieldErrors().forEach(field ->
-                fields.putIfAbsent(field.getField(), field.getDefaultMessage()));
+        error.getBindingResult().getFieldErrors().forEach(field -> {
+            String message = field.isBindingFailure() ? "Invalid value." : field.getDefaultMessage();
+            fields.putIfAbsent(field.getField(), message);
+        });
         return new ErrorResponse("VALIDATION_ERROR", "Check the ticket fields.", fields, UUID.randomUUID());
     }
 

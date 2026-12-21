@@ -54,6 +54,20 @@ Use the same bearer token for both reads. The account comes from the token. A co
 - `GET /api/v1/support/tickets` defaults to `scope=mine`. It returns `items`, `page`, `size` and `totalItems`. Pages start at zero and default to 20 items, with a maximum of 100. Results sort by most recent update, then by ticket UUID. Filter by `status`, `priority` or `categoryId`, and use `q` for a case-insensitive subject search.
 - `GET /api/v1/support/tickets/{id}` returns the current ticket, attachment IDs and ordered status changes for the authorised requester or currently assigned support officer. Missing and inaccessible tickets both return 404. Internal event notes and audit identifiers stay private.
 
+#### Officer queues
+
+Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.
+
+| Request | Visible tickets |
+| --- | --- |
+| `GET /api/v1/support/tickets?scope=queue` | All assignments in categories granted to this officer |
+| `GET /api/v1/support/tickets?scope=queue&assignment=unassigned&page=0&size=7` | First seven unassigned tickets in the permitted categories |
+| `GET /api/v1/support/tickets?scope=assigned` | Tickets currently assigned to this officer, independent of shared queue grants |
+
+Both officer views accept `status`, `priority`, `categoryId` and `q`. Search matches the ticket UUID or category name. Queue summaries include the assignment and ticket version. Subject, requester details and conversation content stay private. In the shared queue, use one of `assignment=assigned`, `assignment=unassigned`, `assignment=me` or `assigneeId=<officer UUID>` to narrow the results.
+
+The current integration uses one `support_queue_access` row per officer and category. Administration owns grants and revocations. Migration V4 grants no access by default. A shared queue request without any grants returns 403. Queue visibility alone does not allow an officer to open a ticket.
+
 Run `.\mvnw.cmd test -Dtest=TicketQueryTest` from `backend` to verify retrieval and access checks.
 
 ## Web and Android

@@ -1,5 +1,6 @@
 package lk.skillora.support.ticket;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -23,11 +24,14 @@ class TicketQueryService {
 
     private final TicketRepository tickets;
     private final TicketIntakeAccess access;
+    private final TicketQueueAccess queueAccess;
     private final JdbcTemplate jdbc;
 
-    TicketQueryService(TicketRepository tickets, TicketIntakeAccess access, JdbcTemplate jdbc) {
+    TicketQueryService(TicketRepository tickets, TicketIntakeAccess access, TicketQueueAccess queueAccess,
+                       JdbcTemplate jdbc) {
         this.tickets = tickets;
         this.access = access;
+        this.queueAccess = queueAccess;
         this.jdbc = jdbc;
     }
 
@@ -39,20 +43,60 @@ class TicketQueryService {
         }
     }
 
-    record TicketPage(List<TicketSummary> items, int page, int size, long totalItems) {
+    // Only fields visible before a claim. The version lets an officer detect a lost claim.
+    record QueueItem(UUID id, UUID categoryId, String categoryName, TicketPriority priority,
+                     TicketStatus status, @JsonProperty("assigneeId") UUID assignedOfficerId,
+                     long version, Instant createdAt, Instant updatedAt) {
     }
 
-    public TicketPage listOwn(TicketRequester actor, TicketQuery query) {
-        if (!actor.canSubmit()) {
-            throw TicketIntakeException.forbidden();
+    record TicketPage<T>(List<T> items, int page, int size, long totalItems) {
+        static <T> TicketPage<T> from(Page<T> matches) {
+            return new TicketPage<>(matches.getContent(), matches.getNumber(),
+                    matches.getSize(), matches.getTotalElements());
         }
-        if ((long) query.page() * query.size() > Integer.MAX_VALUE) {
-            throw TicketIntakeException.invalid("page", "Page offset is too large.");
+    }
+
+    public TicketPage<?> list(TicketRequester actor, TicketQuery filters) {
+        filters.validateFilters();
+        PageRequest page = PageRequest.of(filters.page(), filters.size(), RECENT_FIRST);
+        if (filters.scope().equals("mine")) {
+            if (!actor.canSubmit()) {
+                throw TicketIntakeException.forbidden();
+            }
+            Page<SupportTicket> matches = tickets.findAll(ownedBy(actor).and(matching(filters)), page);
+            return TicketPage.from(matches.map(TicketSummary::from));
         }
-        PageRequest page = PageRequest.of(query.page(), query.size(), RECENT_FIRST);
-        Page<SupportTicket> matches = tickets.findAll(ownedBy(actor).and(matching(query)), page);
-        return new TicketPage(matches.map(TicketSummary::from).getContent(),
-                matches.getNumber(), matches.getSize(), matches.getTotalElements());
+
+        Specification<SupportTicket> visible = officerScope(actor, filters);
+        return TicketPage.from(tickets.findBy(visible.and(matching(filters)),
+                query -> query.as(QueueItem.class).page(page)));
+    }
+
+    private Specification<SupportTicket> officerScope(TicketRequester actor, TicketQuery filters) {
+        if (filters.scope().equals("assigned")) {
+            if (!actor.isOfficer()) {
+                throw TicketIntakeException.forbidden();
+            }
+            return (ticket, query, cb) -> cb.equal(ticket.get("assignedOfficerId"), actor.accountId());
+        }
+
+        List<UUID> categories = queueAccess.permittedCategories(actor);
+        return (ticket, query, cb) -> {
+            Predicate eligible = ticket.get("category").get("id").in(categories);
+            var assignee = ticket.<UUID>get("assignedOfficerId");
+            if (filters.assigneeId() != null) {
+                return cb.and(eligible, cb.equal(assignee, filters.assigneeId()));
+            }
+            if (filters.assignment() == null) {
+                return eligible;
+            }
+            return cb.and(eligible, switch (filters.assignment()) {
+                case "unassigned" -> cb.isNull(assignee);
+                case "assigned" -> cb.isNotNull(assignee);
+                case "me" -> cb.equal(assignee, actor.accountId());
+                default -> throw TicketIntakeException.invalid("assignment", "Unknown assignment filter.");
+            });
+        };
     }
 
     private Specification<SupportTicket> ownedBy(TicketRequester actor) {
@@ -84,7 +128,14 @@ class TicketQueryService {
             }
             if (!filters.q().isEmpty()) {
                 String text = filters.q().toLowerCase(Locale.ROOT);
-                conditions.add(cb.gt(cb.locate(cb.lower(ticket.get("subject")), text), 0));
+                if (filters.scope().equals("mine")) {
+                    conditions.add(cb.gt(cb.locate(cb.lower(ticket.get("subject")), text), 0));
+                } else {
+                    // Searching private text would reveal it through the result count.
+                    conditions.add(cb.or(
+                            cb.gt(cb.locate(cb.lower(ticket.get("category").get("name")), text), 0),
+                            cb.gt(cb.locate(cb.lower(ticket.get("id").cast(String.class)), text), 0)));
+                }
             }
             return cb.and(conditions.toArray(Predicate[]::new));
         };
