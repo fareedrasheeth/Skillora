@@ -108,6 +108,24 @@ The assigned officer or a manager of the current queue can edit an active ticket
 
 Refresh the ticket after a `409 STALE_TICKET` response. Resolved and closed tickets require reopening before triage. Run `.\mvnw.cmd test -Dtest=TicketTriageTest` from `backend` to verify the rules.
 
+#### Changing ticket status
+
+Send `POST /api/v1/support/tickets/{id}/transitions` with the current ticket version. For example, the assigned officer can resolve an `IN_PROGRESS` ticket with this request body.
+
+```json
+{
+  "to": "RESOLVED",
+  "expectedVersion": 2,
+  "resolution": "Restored the missing booking."
+}
+```
+
+The assigned officer can start or resume work, resolve a ticket with a nonblank summary, and close a resolved ticket. Resuming from `WAITING_FOR_USER` manually requires a `reason`. Only the creator or assigned officer can reopen a resolved or closed ticket, and both must give a `reason`. Set `TICKET_REOPEN_WINDOW` to a duration such as `7d` (the development default pending team approval). Closing does not extend the window, which starts at the latest resolution.
+
+Use the assignment endpoint for claims and transfers. Information requests, creator replies and referrals use the transaction hooks in `TicketLifecycleService` when their respective services save the message or referral. Resuming a referred ticket requires confirmation of a return or disposition from the current referral. Until that service is connected, the ticket stays referred.
+
+Successful requests return updated ticket details. A stale version returns `409 STALE_TICKET`. A disallowed move returns `409 INVALID_TICKET_TRANSITION`. Run `.\mvnw.cmd test -Dtest=TicketLifecycleTest` from `backend` to verify the [lifecycle rules](../requirements/Software%20Requirements.md#ticket-lifecycle).
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.

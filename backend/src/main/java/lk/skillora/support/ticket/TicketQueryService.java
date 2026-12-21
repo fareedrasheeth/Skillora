@@ -152,11 +152,14 @@ class TicketQueryService {
                 : QueueItem.from(ticket);
     }
 
-    public TicketDetail detail(TicketRequester actor, UUID id) {
-        SupportTicket ticket = tickets.findById(id)
+    SupportTicket readableTicket(TicketRequester actor, UUID id) {
+        return tickets.findById(id)
                 .filter(record -> canRead(actor, record))
                 .orElseThrow(TicketIntakeException::notFound);
+    }
 
+    public TicketDetail detail(TicketRequester actor, UUID id) {
+        SupportTicket ticket = readableTicket(actor, id);
         List<UUID> files = jdbc.queryForList("""
                 SELECT file_id FROM support_ticket_attachment WHERE ticket_id = ? ORDER BY file_id
                 """, UUID.class, id);

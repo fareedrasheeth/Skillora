@@ -82,7 +82,7 @@ public class SupportTicket {
             return false;
         }
         if (assignedOfficerId == null) {
-            if (status != TicketStatus.OPEN && status != TicketStatus.REOPENED) {
+            if (!status.canMoveTo(TicketStatus.ASSIGNED)) {
                 return false;
             }
             status = TicketStatus.ASSIGNED;
@@ -92,6 +92,15 @@ public class SupportTicket {
         // Transferring active work preserves its current lifecycle state.
         assignedOfficerId = officerId;
         return true;
+    }
+
+    void transitionTo(TicketStatus next, String resolution) {
+        if (next == TicketStatus.RESOLVED) {
+            resolutionSummary = resolution;
+        } else if (next == TicketStatus.IN_PROGRESS) {
+            resolutionSummary = null;
+        }
+        status = next;
     }
 
     void triage(TicketPriority priority, TicketCategory category) {

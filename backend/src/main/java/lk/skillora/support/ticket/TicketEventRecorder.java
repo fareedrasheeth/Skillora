@@ -4,6 +4,7 @@ import jakarta.persistence.EntityManager;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,6 +19,14 @@ class TicketEventRecorder {
     }
 
     record Change(SupportTicketEvent.Kind kind, String before, String after, String reason) {
+    }
+
+    Instant latestResolution(UUID ticketId) {
+        return jdbc.query("""
+                SELECT occurred_at FROM support_ticket_event
+                WHERE ticket_id = ? AND kind = 'STATUS_CHANGED' AND new_value = 'RESOLVED'
+                ORDER BY event_sequence DESC LIMIT 1
+                """, rows -> rows.next() ? rows.getTimestamp("occurred_at").toInstant() : null, ticketId);
     }
 
     // Call after flushing the version-checked ticket update, while the transaction holds the row lock.

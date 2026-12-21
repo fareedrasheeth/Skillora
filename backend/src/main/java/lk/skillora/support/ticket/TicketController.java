@@ -35,13 +35,16 @@ class TicketController {
     private final TicketQueryService queries;
     private final TicketAssignmentService assignments;
     private final TicketTriageService triage;
+    private final TicketLifecycleService lifecycle;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
-                     TicketAssignmentService assignments, TicketTriageService triage) {
+                     TicketAssignmentService assignments, TicketTriageService triage,
+                     TicketLifecycleService lifecycle) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
         this.triage = triage;
+        this.lifecycle = lifecycle;
     }
 
     @GetMapping("/tickets")
@@ -64,6 +67,12 @@ class TicketController {
     TicketUpdateResult triage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                               @Valid @RequestBody TicketTriage request) {
         return triage.update(TicketRequester.from(jwt), id, request);
+    }
+
+    @PostMapping("/tickets/{id}/transitions")
+    TicketDetail transition(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                            @Valid @RequestBody TicketTransition request) {
+        return lifecycle.transition(TicketRequester.from(jwt), id, request);
     }
 
     @GetMapping("/ticket-categories")

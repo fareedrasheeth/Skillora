@@ -50,6 +50,7 @@ public class SupportTicketEvent {
     private String oldValue;
     private String newValue;
     private String reason;
+    private String resolutionSummary;
 
     @CreationTimestamp
     private Instant occurredAt;
@@ -68,6 +69,9 @@ public class SupportTicketEvent {
         this.oldValue = oldValue;
         this.newValue = newValue;
         this.reason = reason;
+        if (kind == Kind.STATUS_CHANGED && TicketStatus.RESOLVED.name().equals(newValue)) {
+            this.resolutionSummary = ticket.getResolutionSummary();
+        }
     }
 
     public UUID getId() {
