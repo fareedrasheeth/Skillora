@@ -37,6 +37,16 @@ Flyway applies pending migrations at startup. In a second terminal, run `Invoke-
 
 Stop the server with Ctrl+C and the database with `docker compose stop db`. The volume retains local data.
 
+### Support ticket intake
+
+Configure the trusted identity provider with the process environment variables `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUERURI` and `SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES`, or supply the shared Spring `JwtDecoder`. Without a decoder, support requests return 401. The intake API expects an expiring bearer token with an account UUID in `sub` and a `roles` array using the names from the first database migration.
+
+1. Request `GET /api/v1/support/ticket-categories` with a bearer token and select an active category UUID.
+2. Send `POST /api/v1/support/tickets` with the same authentication, a JSON body containing `subject`, `description` and `categoryId`, and a unique `Idempotency-Key` header of up to 255 characters. Reuse that key only when retrying the same submission. A successful request returns 201. Changing the submission under the same key returns 409.
+3. Customers and professionals can submit personal tickets. A company request also needs `companyId` and a current membership check. Optional `fileIds` must refer to authorised support uploads. The respective services supply `TicketIntakeAccess.CompanyMembership` and `TicketIntakeAccess.SupportUploads` beans. Requests requiring an unavailable check return 403.
+
+Run `.\mvnw.cmd test -Dtest=TicketIntakeTest` from `backend` to exercise the API with test identities and transactional fixtures. The test suite defaults to H2. Use `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` only for a disposable PostgreSQL database because Flyway applies migrations on startup.
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.

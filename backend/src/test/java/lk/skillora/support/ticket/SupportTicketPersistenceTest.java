@@ -36,6 +36,7 @@ class SupportTicketPersistenceTest {
         category = new TicketCategory("Booking");
         ticket = new SupportTicket(UUID.randomUUID(), null, category, UUID.randomUUID(),
                 "Missing appointment", "My appointment is missing from the calendar.");
+        jdbc.update("INSERT INTO conversation (id, purpose) VALUES (?, 'SUPPORT')", ticket.getConversationId());
         entityManager.persist(category);
         entityManager.persist(ticket);
         entityManager.flush();
