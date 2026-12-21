@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,10 +32,12 @@ class TicketController {
     private static final int MAX_KEY_LENGTH = 255;
     private final TicketIntakeService intake;
     private final TicketQueryService queries;
+    private final TicketAssignmentService assignments;
 
-    TicketController(TicketIntakeService intake, TicketQueryService queries) {
+    TicketController(TicketIntakeService intake, TicketQueryService queries, TicketAssignmentService assignments) {
         this.intake = intake;
         this.queries = queries;
+        this.assignments = assignments;
     }
 
     @GetMapping("/tickets")
@@ -45,6 +48,12 @@ class TicketController {
     @GetMapping("/tickets/{id}")
     TicketDetail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return queries.detail(TicketRequester.from(jwt), id);
+    }
+
+    @PutMapping("/tickets/{id}/assignment")
+    TicketDetail assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                        @Valid @RequestBody AssignmentUpdate request) {
+        return assignments.claim(TicketRequester.from(jwt), id, request);
     }
 
     @GetMapping("/ticket-categories")

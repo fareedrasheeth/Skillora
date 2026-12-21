@@ -70,6 +70,18 @@ The current integration uses one `support_queue_access` row per officer and cate
 
 Run `.\mvnw.cmd test -Dtest=TicketQueryTest` from `backend` to verify retrieval and access checks.
 
+#### Claiming a ticket
+
+An officer with access to the ticket category can claim an unassigned `OPEN` or `REOPENED` ticket. Send `PUT /api/v1/support/tickets/{id}/assignment` with the queue item's current version. Omit `officerId` to claim it for the signed-in officer. The optional reason is stored in the assignment audit record.
+
+```json
+{"expectedVersion": 0}
+```
+
+Success returns 200 with the updated `ASSIGNED` ticket. A stale version, existing assignee or simultaneous losing claim returns 409 with `ASSIGNMENT_CONFLICT`. Refresh the queue before deciding whether to try again. The assignment, status history and conversation membership commit together.
+
+Run `.\mvnw.cmd test -Dtest=TicketClaimTest` from `backend` to exercise two officers claiming the same ticket version in separate transactions.
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.

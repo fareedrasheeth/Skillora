@@ -77,6 +77,18 @@ public class SupportTicket {
         this.description = description;
     }
 
+    boolean tryClaim(UUID officerId, long expectedVersion) {
+        if (version != expectedVersion || assignedOfficerId != null) {
+            return false;
+        }
+        if (status != TicketStatus.OPEN && status != TicketStatus.REOPENED) {
+            return false;
+        }
+        assignedOfficerId = officerId;
+        status = TicketStatus.ASSIGNED;
+        return true;
+    }
+
     public UUID getId() {
         return id;
     }
