@@ -27,4 +27,8 @@ class TicketIntakeException extends RuntimeException {
     static TicketIntakeException forbidden() {
         return new TicketIntakeException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Ticket access denied.");
     }
+
+    static TicketIntakeException notFound() {
+        return new TicketIntakeException(HttpStatus.NOT_FOUND, "TICKET_NOT_FOUND", "Ticket not found.");
+    }
 }

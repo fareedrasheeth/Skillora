@@ -9,7 +9,7 @@ public record TicketDetail(
         String subject, String description, List<UUID> fileIds,
         TicketStatus status, TicketPriority priority, long version,
         Instant createdAt, Instant updatedAt, List<StatusChange> statusHistory, String resolution)
-        implements AssignmentResult {
+        implements TicketUpdateResult {
 
     public record StatusChange(TicketStatus status, Instant occurredAt) {
     }

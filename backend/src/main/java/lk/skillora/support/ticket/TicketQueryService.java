@@ -6,7 +6,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,7 +45,7 @@ class TicketQueryService {
     // Only fields visible before a claim. The version lets an officer detect a lost claim.
     record QueueItem(UUID id, UUID categoryId, String categoryName, TicketPriority priority,
                      TicketStatus status, @JsonProperty("assigneeId") UUID assignedOfficerId,
-                     long version, Instant createdAt, Instant updatedAt) implements AssignmentResult {
+                     long version, Instant createdAt, Instant updatedAt) implements TicketUpdateResult {
         static QueueItem from(SupportTicket ticket) {
             TicketCategory category = ticket.getCategory();
             return new QueueItem(ticket.getId(), category.getId(), category.getName(), ticket.getPriority(),
@@ -147,11 +146,16 @@ class TicketQueryService {
         };
     }
 
+    TicketUpdateResult afterUpdate(TicketRequester actor, SupportTicket ticket) {
+        return actor.accountId().equals(ticket.getAssignedOfficerId())
+                ? detail(actor, ticket.getId())
+                : QueueItem.from(ticket);
+    }
+
     public TicketDetail detail(TicketRequester actor, UUID id) {
         SupportTicket ticket = tickets.findById(id)
                 .filter(record -> canRead(actor, record))
-                .orElseThrow(() -> new TicketIntakeException(HttpStatus.NOT_FOUND,
-                        "TICKET_NOT_FOUND", "Ticket not found."));
+                .orElseThrow(TicketIntakeException::notFound);
 
         List<UUID> files = jdbc.queryForList("""
                 SELECT file_id FROM support_ticket_attachment WHERE ticket_id = ? ORDER BY file_id

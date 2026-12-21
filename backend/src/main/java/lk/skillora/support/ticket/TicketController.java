@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,11 +34,14 @@ class TicketController {
     private final TicketIntakeService intake;
     private final TicketQueryService queries;
     private final TicketAssignmentService assignments;
+    private final TicketTriageService triage;
 
-    TicketController(TicketIntakeService intake, TicketQueryService queries, TicketAssignmentService assignments) {
+    TicketController(TicketIntakeService intake, TicketQueryService queries,
+                     TicketAssignmentService assignments, TicketTriageService triage) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
+        this.triage = triage;
     }
 
     @GetMapping("/tickets")
@@ -51,9 +55,15 @@ class TicketController {
     }
 
     @PutMapping("/tickets/{id}/assignment")
-    AssignmentResult assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-                            @Valid @RequestBody AssignmentUpdate request) {
+    TicketUpdateResult assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                              @Valid @RequestBody AssignmentUpdate request) {
         return assignments.assign(TicketRequester.from(jwt), id, request);
+    }
+
+    @PatchMapping("/tickets/{id}")
+    TicketUpdateResult triage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                              @Valid @RequestBody TicketTriage request) {
+        return triage.update(TicketRequester.from(jwt), id, request);
     }
 
     @GetMapping("/ticket-categories")

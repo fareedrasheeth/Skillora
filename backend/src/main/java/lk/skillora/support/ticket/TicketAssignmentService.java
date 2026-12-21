@@ -15,25 +15,27 @@ class TicketAssignmentService {
     private final TicketRepository tickets;
     private final TicketQueueAccess queueAccess;
     private final TicketQueryService queries;
+    private final TicketEventRecorder events;
     private final EntityManager entities;
     private final JdbcTemplate jdbc;
 
     TicketAssignmentService(TicketRepository tickets, TicketQueueAccess queueAccess,
-                            TicketQueryService queries, EntityManager entities, JdbcTemplate jdbc) {
+                            TicketQueryService queries, TicketEventRecorder events,
+                            EntityManager entities, JdbcTemplate jdbc) {
         this.tickets = tickets;
         this.queueAccess = queueAccess;
         this.queries = queries;
+        this.events = events;
         this.entities = entities;
         this.jdbc = jdbc;
     }
 
     @Transactional
-    public AssignmentResult assign(TicketRequester actor, UUID id, AssignmentUpdate request) {
+    public TicketUpdateResult assign(TicketRequester actor, UUID id, AssignmentUpdate request) {
         List<UUID> categories = queueAccess.permittedCategories(actor);
         SupportTicket ticket = tickets.findById(id)
                 .filter(candidate -> categories.contains(candidate.getCategory().getId()))
-                .orElseThrow(() -> new TicketIntakeException(HttpStatus.NOT_FOUND,
-                        "TICKET_NOT_FOUND", "Ticket not found."));
+                .orElseThrow(TicketIntakeException::notFound);
 
         UUID previousOfficer = ticket.getAssignedOfficerId();
         TicketStatus previousStatus = ticket.getStatus();
@@ -56,10 +58,12 @@ class TicketAssignmentService {
         }
 
         transferConversation(ticket, previousOfficer);
-        recordAssignment(ticket, actor.accountId(), previousOfficer, previousStatus, request.reason());
-        return target.equals(actor.accountId())
-                ? queries.detail(actor, id)
-                : TicketQueryService.QueueItem.from(ticket);
+        events.record(ticket, actor.accountId(),
+                new TicketEventRecorder.Change(SupportTicketEvent.Kind.ASSIGNMENT_CHANGED,
+                        previousOfficer == null ? null : previousOfficer.toString(), target.toString(), request.reason()),
+                new TicketEventRecorder.Change(SupportTicketEvent.Kind.STATUS_CHANGED,
+                        previousStatus.name(), ticket.getStatus().name(), null));
+        return queries.afterUpdate(actor, ticket);
     }
 
     private void transferConversation(SupportTicket ticket, UUID previousOfficer) {
@@ -72,23 +76,6 @@ class TicketAssignmentService {
                 INSERT INTO conversation_participant (conversation_id, account_id)
                 VALUES (?, ?) ON CONFLICT DO NOTHING
                 """, ticket.getConversationId(), ticket.getAssignedOfficerId());
-    }
-
-    private void recordAssignment(SupportTicket ticket, UUID actor, UUID previousOfficer,
-                                  TicketStatus previousStatus, String reason) {
-        long sequence = jdbc.queryForObject("""
-                SELECT COALESCE(MAX(event_sequence), 0) + 1 FROM support_ticket_event WHERE ticket_id = ?
-                """, Long.class, ticket.getId());
-        UUID requestId = UUID.randomUUID();
-        String oldValue = previousOfficer == null ? null : previousOfficer.toString();
-        entities.persist(new SupportTicketEvent(ticket, sequence, actor, requestId,
-                SupportTicketEvent.Kind.ASSIGNMENT_CHANGED, oldValue, ticket.getAssignedOfficerId().toString(), reason));
-        if (previousStatus != ticket.getStatus()) {
-            entities.persist(new SupportTicketEvent(ticket, sequence + 1, actor, requestId,
-                    SupportTicketEvent.Kind.STATUS_CHANGED, previousStatus.name(), ticket.getStatus().name(), null));
-        }
-        // The detail query reads status history through JDBC in this transaction.
-        entities.flush();
     }
 
     private static TicketIntakeException conflict() {

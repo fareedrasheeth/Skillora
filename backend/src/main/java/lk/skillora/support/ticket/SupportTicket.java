@@ -94,6 +94,11 @@ public class SupportTicket {
         return true;
     }
 
+    void triage(TicketPriority priority, TicketCategory category) {
+        this.priority = priority;
+        this.category = category;
+    }
+
     public UUID getId() {
         return id;
     }

@@ -96,6 +96,18 @@ Initial assignment moves an unassigned `OPEN` or `REOPENED` ticket to `ASSIGNED`
 
 Run `.\mvnw.cmd test -Dtest=TicketAssignmentTest` from `backend` to check management permissions, transfers and audit records.
 
+#### Changing priority and category
+
+Send `PATCH /api/v1/support/tickets/{id}` with the current `expectedVersion` and at least one change. Use `LOW`, `MEDIUM`, `HIGH` or `URGENT` for priority and an active category UUID for `categoryId`. Omitted fields keep their current values.
+
+```json
+{"expectedVersion": 1, "priority": "HIGH", "reason": "Appointment starts today"}
+```
+
+The assigned officer or a manager of the current queue can edit an active ticket. Moving categories requires the current assignee to be eligible for the destination if there is an assignee. A manager acting on someone else's ticket or on unassigned work must manage both queues. The ticket keeps its status and assignment. Both edits commit together under one version, with separate audit entries for the fields that changed. Only the assignee receives private ticket details.
+
+Refresh the ticket after a `409 STALE_TICKET` response. Resolved and closed tickets require reopening before triage. Run `.\mvnw.cmd test -Dtest=TicketTriageTest` from `backend` to verify the rules.
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.
