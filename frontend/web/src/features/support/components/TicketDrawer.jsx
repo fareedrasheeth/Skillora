@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { X } from 'lucide-react';
 import './TicketDrawer.css';
 
-function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, keepOpen, onClose, closedBy, workspace = 'Support' }) {
+function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, disabled, busy, keepOpen, onClose, closedBy, workspace = 'Support' }) {
   const id = useId();
 
   function closeDrawer() {
@@ -23,6 +23,7 @@ function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, d
       ref={dialogRef}
       closedby={closedBy}
       onClose={onClose}
+      onCancel={event => { if (busy) event.preventDefault(); }}
       className="ticket-drawer"
       aria-labelledby={id}
       aria-describedby={`${id}-context`}
@@ -30,7 +31,7 @@ function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, d
       <form onSubmit={submit}>
         <header>
           <span>Skillora / {workspace}</span>
-          <button type="button" aria-label="Close drawer" onClick={closeDrawer}>
+          <button type="button" aria-label="Close drawer" disabled={busy} onClick={closeDrawer}>
             <X size={20} />
           </button>
         </header>
@@ -38,7 +39,7 @@ function TicketDrawer({ dialogRef, title, context, children, action, onSubmit, d
         <p id={`${id}-context`}>{context}</p>
         {children}
         <footer>
-          <button type="button" onClick={closeDrawer}>{action ? 'Dismiss' : 'Close'}</button>
+          <button type="button" disabled={busy} onClick={closeDrawer}>{action ? 'Dismiss' : 'Close'}</button>
           {action && <button type="submit" disabled={disabled}>{action}</button>}
         </footer>
       </form>

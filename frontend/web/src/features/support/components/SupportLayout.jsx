@@ -29,7 +29,7 @@ const officerWorkspace = {
 
 function SupportLayout({
   children, title, searchData, onSearchResult, onNavigate, notifications, onMarkRead, onOpenTicket, onSignOut,
-  workspace = officerWorkspace, onSearch, searchLabel = 'Search support',
+  workspace = officerWorkspace, onSearch, searchLabel = 'Search support', preview = false,
 }) {
   const { name, navigation, user, role, initials } = workspace;
   const [showMenu, setShowMenu] = useState(desktop.matches);
@@ -93,6 +93,9 @@ function SupportLayout({
               </button>
             ))}
           </nav>
+          {import.meta.env.DEV && preview && (
+            <button onClick={() => window.location.assign('/support/connect')}>Connect to ticket API</button>
+          )}
           <button
             aria-haspopup="dialog"
             onClick={() => {

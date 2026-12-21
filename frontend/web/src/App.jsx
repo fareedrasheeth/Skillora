@@ -18,14 +18,21 @@ import { sampleNotifications } from './features/support/sampleNotifications.js';
 import { currentOfficer, sampleTickets } from './features/support/sampleTickets.js';
 import { getAssignedTickets } from './features/support/sampleConversations.js';
 import { applyTriage } from './features/support/ticketTriage.js';
+import TicketWorkspace from './features/support/TicketWorkspace.jsx';
+import ConnectTickets from './features/support/ConnectTickets.jsx';
 
 const initialThreads = Object.fromEntries(
   sampleReferrals.map((referral) => [referral.ticketId, { read: true, referral }])
 );
 
-function App() {
+function App({ session, onSignOut }) {
   const path = window.location.pathname.replace(/\/+$/, '');
   if (path === '/support/appeal') return <SuspensionAppeal />;
+  if (session) {
+    return <TicketWorkspace key={session.accountId + ':' + session.companyId + ':' + session.officer}
+      session={session} onSignOut={onSignOut} />;
+  }
+  if (import.meta.env.DEV && path === '/support/connect') return <ConnectTickets />;
   if (path === '/company/support' || path === '/company/applications') return <CompanySupport />;
 
   if (path === '/signed-out' || path === '/company/signed-out') {
@@ -139,6 +146,7 @@ function SupportWorkspace({ onSignOut }) {
 
   return (
     <SupportLayout
+      preview
       title={page === 'Assigned ticket' ? 'Assigned to me' : page}
       onSignOut={onSignOut}
       searchData={{ tickets, assignedTickets, threads, articles, templates }}

@@ -21,7 +21,7 @@ function ticketDetail(ticket) {
 
 export default function HelpCentre({
   role, tickets, topics, query, onQueryChange, hasDraft, onTicket, onTopic, onBack, onContact, onAppeal,
-  discoveryTitle, onDiscover,
+  discoveryTitle, onDiscover, onConnect, ticketControls, loadingTickets,
 }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
@@ -46,7 +46,8 @@ export default function HelpCentre({
       <SupportHeader title="Help centre" theme={theme} onBack={onBack} />
 
       <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={styles.content}>
-        <View style={[styles.search, { backgroundColor: theme.soft }]}>
+        {onConnect && <SupportButton theme={theme} outlined title="Connect to ticket API" onPress={onConnect} />}
+        {topics.length > 0 && <View style={[styles.search, { backgroundColor: theme.soft }]}>
           <Search size={20} color={theme.sub} strokeWidth={1.8} />
           <TextInput
             accessibilityLabel="Search articles and questions"
@@ -63,7 +64,7 @@ export default function HelpCentre({
               <X size={19} color={theme.sub} />
             </Pressable>
           )}
-        </View>
+        </View>}
 
         {!search && (
           <>
@@ -85,15 +86,16 @@ export default function HelpCentre({
                 />
               );
             })}
-            {!tickets.length && <Text style={[styles.detail, { color: theme.sub }]}>No tickets yet.</Text>}
+            {!tickets.length && !loadingTickets && <Text style={[styles.detail, { color: theme.sub }]}>No tickets yet.</Text>}
+            {ticketControls}
           </>
         )}
 
-        <View style={styles.section}>
+        {topics.length > 0 && <View style={styles.section}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[styles.heading, { color: theme.ink }]}>
             {search ? `Search results (${results.length})` : 'Popular topics'}
           </Text>
-        </View>
+        </View>}
         {results.map((topic) => (
           <SupportRow
             key={topic.id} theme={theme} title={topic.title} detail={topic.category}
@@ -101,10 +103,10 @@ export default function HelpCentre({
             onPress={() => { Keyboard.dismiss(); onTopic(topic); }}
           />
         ))}
-        {!results.length && (
+        {topics.length > 0 && !results.length && (
           <Text style={[styles.detail, { color: theme.sub }]}>No articles found. Try another keyword or contact support.</Text>
         )}
-        {!search && (
+        {!search && onAppeal && (
           <SupportRow theme={theme} icon={Clock3} background={theme.honey} color={theme.amber}
             title="Appeal a suspension" detail="Request a review of restricted access" onPress={onAppeal} />
         )}

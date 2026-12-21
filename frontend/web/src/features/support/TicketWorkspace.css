@@ -1,0 +1,26 @@
+.connected-tickets { overflow-wrap: anywhere; }
+.connected-tickets .queue-filters { max-width: 660px; flex: 2; }
+.connected-tickets .ticket-table th:first-child { width: 26%; }
+.connected-tickets .ticket-link { text-align: left; }
+.connected-tickets .triage-trigger { max-width: 180px; }
+.connected-tickets .assigned-panels { margin-top: 20px; }
+.connected-tickets .assigned-panels .assigned-start { margin: 14px 0 0; }
+.connected-tickets .assigned-message { white-space: pre-wrap; }
+.ticket-statuses { padding-left: 20px; line-height: 1.6; }
+.ticket-statuses li { margin-bottom: 12px; }
+.ticket-refresh { display: flex; align-items: center; justify-content: space-between; margin: 16px 0; gap: 16px; }
+.ticket-refresh button { color: var(--color-primary); gap: 6px; min-height: 36px; }
+.ticket-connect { margin: 12vh auto; max-width: 440px; padding: 24px; }
+.ticket-connect form, .ticket-connect label { display: grid; gap: 12px; }
+.ticket-connect input, .ticket-connect select, .ticket-connect button {
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-radius: 10px;
+  padding: 12px;
+}
+.ticket-connect button { background: var(--color-primary); color: var(--color-surface); }
+.ticket-connect a { display: inline-block; margin-top: 24px; }
+@media (max-width: 850px) {
+  .connected-tickets .queue-filters:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; }
+}

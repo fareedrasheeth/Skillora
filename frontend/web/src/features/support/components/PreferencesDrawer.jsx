@@ -17,7 +17,7 @@ function PreferencesDrawer({ draft, theme, onChange, onSave, onClose, onSignOut 
   }
 
   function signOut() {
-    if (window.confirm('Sign out and clear this demo session? Ticket changes and unsaved drafts will be lost.')) {
+    if (window.confirm('Sign out of this session? Unsaved drafts will be lost.')) {
       onSignOut();
     }
   }

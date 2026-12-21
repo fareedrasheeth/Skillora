@@ -11,7 +11,7 @@ import { AttachmentSheet, Sheet } from './SupportSheets';
 import { helpTheme } from './helpTheme';
 import { SupportButton, SupportHeader, SupportRow } from './SupportControls';
 
-export default function ContactSupport({ role, requester, categories, draft, onChange, onBack, onCreate }) {
+export default function ContactSupport({ role, requester, categories, draft, onChange, onBack, onCreate, connected, saving, error }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
   const scroll = useRef(null);
@@ -20,6 +20,7 @@ export default function ContactSupport({ role, requester, categories, draft, onC
   const category = categories.find((item) => item.id === draft.categoryId);
 
   function openSheet(name) {
+    if (saving) return;
     Keyboard.dismiss();
     setSheet(name);
   }
@@ -77,6 +78,7 @@ export default function ContactSupport({ role, requester, categories, draft, onC
             <View key={key} style={styles.field}>
               <Text style={[styles.label, { color: theme.sub }]}>{label}</Text>
               <TextInput
+                editable={!saving}
                 accessibilityLabel={label} value={draft[key]} onChangeText={(text) => update(key, text)}
                 multiline={key === 'description'} placeholder={requester[key]} placeholderTextColor={theme.sub}
                 style={[styles.input, styles.body, { color: theme.ink, borderColor: invalid ? theme.error : theme.edge }]}
@@ -86,9 +88,9 @@ export default function ContactSupport({ role, requester, categories, draft, onC
           );
         })}
 
-        <SupportRow icon={Paperclip} background={theme.sky} color={theme.blue} theme={theme}
+        {!connected && <SupportRow icon={Paperclip} background={theme.sky} color={theme.blue} theme={theme}
           title={draft.attachment ? 'Change attachment' : 'Add attachment'}
-          detail={draft.attachment || 'Visible to authorised reviewers'} onPress={() => openSheet('attachment')} />
+          detail={draft.attachment || 'Visible to authorised reviewers'} onPress={() => openSheet('attachment')} />}
 
         <View style={[styles.notice, { backgroundColor: theme.honey }]}>
           <Clock3 size={20} color={theme.amber} strokeWidth={1.8} />
@@ -99,10 +101,11 @@ export default function ContactSupport({ role, requester, categories, draft, onC
             </Text>
           </View>
         </View>
-        <Text style={[styles.detail, styles.hint, { color: theme.sub }]}>Demo only. Tickets stay in this session.</Text>
+        {!connected && <Text style={[styles.detail, styles.hint, { color: theme.sub }]}>Demo only. Tickets stay in this session.</Text>}
+        {!!error && <Text accessibilityRole="alert" style={{ color: theme.error }}>{error}</Text>}
       </ScrollView>
 
-      <SupportButton title="Create ticket" theme={theme} onPress={submit} />
+      <SupportButton title={saving ? 'Creating…' : 'Create ticket'} disabled={saving} theme={theme} onPress={submit} />
       {sheet === 'category' && (
         <Sheet title="Category" theme={theme} onClose={() => setSheet(null)}>
           {categories.map((item) => (

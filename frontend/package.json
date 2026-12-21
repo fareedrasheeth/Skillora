@@ -8,6 +8,7 @@
     "shared"
   ],
   "scripts": {
+    "test": "node --test \"shared/test/*.test.js\"",
     "android": "npm run android --workspace=@skillora/android",
     "bundle:android": "npm run bundle --workspace=@skillora/android",
     "web": "npm run dev --workspace=@skillora/web",

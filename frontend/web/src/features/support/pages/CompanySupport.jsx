@@ -125,6 +125,7 @@ function CompanySupport() {
 
   return (
     <SupportLayout
+      preview
       workspace={company}
       title={applications ? 'Applications' : 'Get support'}
       onNavigate={{ 'Get support': () => navigate(false), Applications: () => navigate(true) }}

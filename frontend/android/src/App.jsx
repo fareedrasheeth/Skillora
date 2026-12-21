@@ -11,6 +11,7 @@ import HelpCentre from './features/support/HelpCentre';
 import HelpArticleDetails from './features/support/HelpArticleDetails';
 import ContactSupport from './features/support/ContactSupport';
 import TicketConversation from './features/support/TicketConversation';
+import RequesterTickets from './features/support/RequesterTickets';
 import SuspensionAppeal from './features/support/SuspensionAppeal';
 import { helpTheme } from './features/support/helpTheme';
 import CandidateMatches from './features/recommendations/CandidateMatches';
@@ -31,7 +32,7 @@ function isFinished(ticket) {
   return ticket.status === 'Resolved' || ticket.status === 'Closed';
 }
 
-export default function App() {
+export default function App({ session, onSignOut }) {
   const [loaded, error] = useFonts({
     DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, PlusJakartaSans_700Bold,
   });
@@ -39,7 +40,10 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      {previewRole === 'suspended'
+      {session ? (
+        <RequesterTickets key={session.accountId + ':' + session.companyId}
+          role={session.role} session={session} onExit={onSignOut} />
+      ) : previewRole === 'suspended'
         ? <SuspensionAppeal role={role} onBack={() => BackHandler.exitApp()} />
         : <SupportWorkspace />}
     </SafeAreaProvider>
@@ -106,6 +110,7 @@ function SupportWorkspace() {
 
   return (
     <>
+      {page === 'connect' && <RequesterTickets role={role} onExit={goBack} />}
       {page === 'discovery' && <DiscoveryScreen theme={theme} onBack={goBack} />}
       {page === 'appeal' && <SuspensionAppeal role={role} onBack={goBack} />}
       {page === 'article' && article && (
@@ -141,6 +146,7 @@ function SupportWorkspace() {
       )}
       {page === 'help' && (
         <HelpCentre
+          onConnect={__DEV__ ? () => setPage('connect') : undefined}
           role={role}
           tickets={tickets}
           topics={sampleTopics}

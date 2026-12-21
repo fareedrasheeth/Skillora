@@ -2,5 +2,11 @@
   "name": "@skillora/shared",
   "version": "1.0.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "exports": {
+    "./api/support": "./src/api/support/tickets.js",
+    "./contracts/support": "./src/contracts/support/tickets.js",
+    "./hooks/support": "./src/hooks/support/tickets.js",
+    "./src/recommendations/*": "./src/recommendations/*.js"
+  }
 }

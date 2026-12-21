@@ -144,16 +144,27 @@ npm ci
 npm run web
 ```
 
-Open the URL printed by Vite. Web requests to `/api` go through the development proxy to port 8080. For a different host copy `web/.env.example` to `web/.env` and set `API_PROXY_TARGET`. Production hosting must route `/api` to the backend or set `VITE_API_BASE_URL` at build time.
+Open the URL printed by Vite. Web requests to `/api` go through the development proxy to port 8080. To change the target, set `API_PROXY_TARGET` in `web/.env` to the backend origin. Production hosting must route `/api` to the backend or set `VITE_API_BASE_URL` to an API URL ending in `/api/v1` at build time.
 
 ```powershell
 Set-Location frontend
 npm run android
 ```
 
-The emulator reaches the host through `http://10.0.2.2:8080/api/v1`. For a physical device, copy `android/.env.example` to `android/.env` and set `EXPO_PUBLIC_API_BASE_URL` to a reachable development API URL ending in `/api/v1`. Run `npm exec -w @skillora/android -- expo start` and scan the QR code. Restart Metro or Vite after configuration changes. Public client variables are included in the app bundle.
+The emulator reaches the host through `http://10.0.2.2:8080/api/v1`. For a physical device, set `EXPO_PUBLIC_API_BASE_URL` in `android/.env` to a reachable HTTPS API URL ending in `/api/v1`. Run `npm exec -w @skillora/android -- expo start` and scan the QR code. Restart Metro or Vite after configuration changes. Public client variables are included in the app bundle.
 
-Both previews work without the API. Use Retry after starting the backend. Android uses Expo's managed workflow, so the repository contains the JavaScript source and app configuration. Native projects can be generated when required.
+### Connecting the ticket screens
+
+Both previews work without the API. For live data, start Spring Boot with the trusted JWT decoder described under ticket intake. Use test accounts and keep tokens out of environment files, public settings and URLs.
+
+1. In a development build, choose **Connect to ticket API** from the web sidebar or Android Help Centre. The web form is also available at `/support/connect`. Supply a short-lived development access token. The connection is held in memory. Reloading clears it.
+2. Use **My tickets** on web or the requester view on Android to create a ticket. For company submissions, select **Company** on web or start Expo with `EXPO_PUBLIC_SUPPORT_ROLE=company` and supply the company UUID. Spring checks current membership. Company submissions require the shared membership service.
+3. Connect as an officer in a separate browser tab. **All tickets** requires queue access. Claim a ticket to see its details. **Assigned to me** lists all your assignments and **Inbox** starts with work in progress. Use the assignment drawer to claim or transfer, then save priority and category separately. Transfers use the target account UUID until an officer directory is available.
+4. Resolve the ticket and refresh the requester view to see the resolution or reopen with a reason. After a version conflict the client refreshes without replaying the write. Retrying an unchanged creation form reuses its idempotency key.
+
+For integration with shared sign-in, pass `session` and `onSignOut` to the platform's `App`. The session supplies `accountId`, a stable `getAccessToken()` function, optional `name` and `companyId`, and either the web `officer` flag or Android requester `role` (`customer`, `professional`, `company`). Spring authorises every request. The development token form is separate from production authentication.
+
+The live screens use the ticket APIs only. Messaging, uploads, referrals, feedback and notifications still have separate preview flows. Failed requests never substitute preview tickets.
 
 ## Verification
 
