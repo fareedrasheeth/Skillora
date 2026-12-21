@@ -87,6 +87,7 @@ class TicketAssignmentTest {
                 .andExpect(jsonPath("$.assigneeId").value(first.toString()))
                 .andExpect(jsonPath("$.status").value("ASSIGNED"))
                 .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.activityHistory").doesNotExist())
                 .andExpect(jsonPath("$.subject").doesNotExist())
                 .andExpect(jsonPath("$.conversationId").doesNotExist());
         detail(manager).andExpect(status().isNotFound());
@@ -106,7 +107,11 @@ class TicketAssignmentTest {
                 .andExpect(jsonPath("$.status").value(current.name()))
                 .andExpect(jsonPath("$.version").value(2));
         detail(first).andExpect(status().isNotFound());
-        detail(second).andExpect(status().isOk());
+        detail(second).andExpect(status().isOk())
+                .andExpect(jsonPath("$.activityHistory[3].kind").value("ASSIGNMENT_CHANGED"))
+                .andExpect(jsonPath("$.activityHistory[3].actorId").value(manager.toString()))
+                .andExpect(jsonPath("$.activityHistory[3].oldValue").value(first.toString()))
+                .andExpect(jsonPath("$.activityHistory[3].newValue").value(second.toString()));
 
         assertThat(jdbc.queryForList("""
                 SELECT account_id FROM conversation_participant WHERE conversation_id = ?

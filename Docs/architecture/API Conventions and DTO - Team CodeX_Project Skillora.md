@@ -19,7 +19,7 @@ The contracts add support and describe the four recommendation routes. Existing 
 | `GET /support/ticket-categories` | Users and Officers read active categories | — | 200 list of `TicketCategoryView {id, name}`. List only categories available for support intake. |
 | `POST /support/tickets` | User creates a ticket | `TicketCreate {subject, description, categoryId, companyId?, fileIds?}` | 201 `TicketDetail`. Validate nonblank subject and description, active category, role, company membership and file purpose. Server sets OPEN and MEDIUM. |
 | `GET /support/tickets` | User’s own records, Officer’s assigned or queue scope, Admin oversight | `TicketQuery {scope, status?, priority?, categoryId?, q?, page, size}` | 200 `Page<TicketSummary>`. Validate filters. Queue-only views expose minimal metadata. Search only fields visible in the requested scope. |
-| `GET /support/tickets/{id}` | Creator, assigned Officer or audited oversight | — | 200 `TicketDetail`, projected by access. |
+| `GET /support/tickets/{id}` | Creator, assigned Officer or audited oversight | — | 200 `TicketDetail` with ordered `statusHistory`. Only the assigned Officer receives `activityHistory`. |
 | `PUT /support/tickets/{id}/assignment` | Eligible Officer claims, queue manager assigns/reassigns | `AssignmentUpdate {officerId?, reason?, expectedVersion}` | 200 `TicketDetail` when the actor becomes the assignee, or a limited queue summary when assigning someone else. Omitted officer ID claims the ticket for the actor. Validate status, active officer and queue authority. 409 `ASSIGNMENT_CONFLICT` on stale or unavailable assignments. |
 | `PATCH /support/tickets/{id}` | Assigned Officer or queue manager changes priority or category | `TicketTriage {priority?, categoryId?, expectedVersion, reason?}` | 200 `TicketDetail` for the assignee or a limited queue summary for a manager. Require at least one change. Record each changed field under one version. Return 409 for a stale version or finished ticket. |
 | `POST /support/tickets/{id}/transitions` | Assigned Officer changes state. Creator may reopen eligible ticket. | `TicketTransition {to, reason?, resolution?, expectedVersion}` | 200 `TicketDetail`. Validate the SRS transition table. Use message send for user reply and the referral route for REFERRED_TO_ADMIN. 409 `INVALID_TICKET_TRANSITION` or `STALE_TICKET`. |
@@ -32,6 +32,11 @@ The contracts add support and describe the four recommendation routes. Existing 
 | `PUT /admin/support-referrals/{id}/case-link` | Admin validates a link or attaches a case opened in its existing workflow | `ReferralCaseLink {caseId, expectedVersion}` | 200 `ReferralSummary`. Validate case type, requester association and case authority. 409 when superseded or already linked elsewhere. Use the existing case API for decisions. |
 
 `TicketSummary {id, subject, categoryId, priority, status, createdAt, updatedAt, assigneeId?, firstResponseDueAt?, resolutionDueAt?, overdue?}` is projected by role. `TicketDetail` adds permitted `creatorId, description, version, fileIds, statusHistory, resolution?, conversationId`. `MessageView {id, sequence, senderId, sentAt, body?, fileIds}`. `ReferralSummary {id, ticketId, caseType?, state, createdAt, updatedAt}` may include permitted reason and case reference for officers or administrators. Real-time events reuse authorised subscriptions with `messageId`, `ticketId` and event ID. Authorise history and downloads through the ticket record.
+
+Ticket history uses the version returned in the same response. Entries appear in event sequence order.
+
+- `statusHistory` contains `{status, occurredAt, resolution?}`. A resolution summary remains visible on the original resolution event after work resumes.
+- `activityHistory` contains `{sequence, ticketVersion, kind, actorId, oldValue?, newValue?, reason?, resolution?, occurredAt}`. Entries from one edit share a ticket version. Assignment and category values are UUIDs. Referral reasons and audit request IDs stay out of this timeline.
 
 ## Help Centre, templates and analytics
 

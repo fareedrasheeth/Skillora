@@ -52,7 +52,7 @@ Run `.\mvnw.cmd test -Dtest=TicketIntakeTest` from `backend` to exercise the API
 Use the same bearer token for both reads. The account comes from the token. A company ticket also requires current authority to represent its company, even when the requester created it.
 
 - `GET /api/v1/support/tickets` defaults to `scope=mine`. It returns `items`, `page`, `size` and `totalItems`. Pages start at zero and default to 20 items, with a maximum of 100. Results sort by most recent update, then by ticket UUID. Filter by `status`, `priority` or `categoryId`, and use `q` for a case-insensitive subject search.
-- `GET /api/v1/support/tickets/{id}` returns the current ticket, attachment IDs and ordered status changes for the authorised requester or currently assigned support officer. Missing and inaccessible tickets both return 404. Internal event notes and audit identifiers stay private.
+- `GET /api/v1/support/tickets/{id}` returns the current ticket, attachment IDs and ordered status changes for the authorised requester or currently assigned support officer. Missing and inaccessible tickets both return 404. Only the assigned officer receives the activity timeline.
 
 #### Officer queues
 
@@ -125,6 +125,14 @@ The assigned officer can start or resume work, resolve a ticket with a nonblank 
 Use the assignment endpoint for claims and transfers. Information requests, creator replies and referrals use the transaction hooks in `TicketLifecycleService` when their respective services save the message or referral. Resuming a referred ticket requires confirmation of a return or disposition from the current referral. Until that service is connected, the ticket stays referred.
 
 Successful requests return updated ticket details. A stale version returns `409 STALE_TICKET`. A disallowed move returns `409 INVALID_TICKET_TRANSITION`. Run `.\mvnw.cmd test -Dtest=TicketLifecycleTest` from `backend` to verify the [lifecycle rules](../requirements/Software%20Requirements.md#ticket-lifecycle).
+
+#### Ticket history and concurrent updates
+
+The requester and current assignee can read `statusHistory`, including past resolution summaries. The assignee also sees `activityHistory` with creation, assignment, status, category and priority changes. Queue access alone grants neither history. Both lists stop at the ticket version returned in the response.
+
+Send that version as `expectedVersion` when updating the ticket. If two edits compete, the first successful update locks the ticket row until its changes and history commit together. The other edit returns 409. Refresh the ticket before deciding whether to retry. Migration V7 prevents a second event of the same kind for a single ticket version.
+
+Run `.\mvnw.cmd test -Dtest=TicketHistoryTest` from `backend` to check history visibility, competing edits and rollback.
 
 ## Web and Android
 

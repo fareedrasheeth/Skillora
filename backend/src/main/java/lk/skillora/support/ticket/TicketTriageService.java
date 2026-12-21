@@ -2,7 +2,6 @@ package lk.skillora.support.ticket;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
-import jakarta.persistence.OptimisticLockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,7 +40,7 @@ class TicketTriageService {
         TicketCategory category = requested == null ? ticket.getCategory() : requested;
         queueAccess.requireTriage(actor.accountId(), ticket, category.getId());
         if (ticket.getVersion() != request.expectedVersion()) {
-            throw staleTicket();
+            throw TicketIntakeException.staleTicket();
         }
         if (ticket.getStatus() == TicketStatus.RESOLVED || ticket.getStatus() == TicketStatus.CLOSED) {
             throw new TicketIntakeException(HttpStatus.CONFLICT, "INVALID_TICKET_STATE",
@@ -57,12 +56,7 @@ class TicketTriageService {
         }
 
         ticket.triage(priority, category);
-        try {
-            entities.flush();
-        } catch (OptimisticLockException changed) {
-            throw staleTicket();
-        }
-        events.record(ticket, actor.accountId(),
+        events.record(ticket, actor.accountId(), TicketIntakeException::staleTicket,
                 new TicketEventRecorder.Change(SupportTicketEvent.Kind.PRIORITY_CHANGED,
                         oldPriority.name(), priority.name(), request.reason()),
                 new TicketEventRecorder.Change(SupportTicketEvent.Kind.CATEGORY_CHANGED,
@@ -76,10 +70,5 @@ class TicketTriageService {
             throw TicketIntakeException.invalid("categoryId", "Choose an active ticket category.");
         }
         return category;
-    }
-
-    private static TicketIntakeException staleTicket() {
-        return new TicketIntakeException(HttpStatus.CONFLICT, "STALE_TICKET",
-                "The ticket has changed. Refresh it before saving.");
     }
 }

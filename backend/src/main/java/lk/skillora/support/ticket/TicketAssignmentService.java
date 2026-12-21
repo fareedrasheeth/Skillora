@@ -1,7 +1,5 @@
 package lk.skillora.support.ticket;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.OptimisticLockException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -16,17 +14,14 @@ class TicketAssignmentService {
     private final TicketQueueAccess queueAccess;
     private final TicketQueryService queries;
     private final TicketEventRecorder events;
-    private final EntityManager entities;
     private final JdbcTemplate jdbc;
 
     TicketAssignmentService(TicketRepository tickets, TicketQueueAccess queueAccess,
-                            TicketQueryService queries, TicketEventRecorder events,
-                            EntityManager entities, JdbcTemplate jdbc) {
+                            TicketQueryService queries, TicketEventRecorder events, JdbcTemplate jdbc) {
         this.tickets = tickets;
         this.queueAccess = queueAccess;
         this.queries = queries;
         this.events = events;
-        this.entities = entities;
         this.jdbc = jdbc;
     }
 
@@ -50,19 +45,12 @@ class TicketAssignmentService {
         if (!ticket.tryAssign(target, request.expectedVersion())) {
             throw conflict();
         }
-        // Only the transaction that wins the version check may transfer access.
-        try {
-            entities.flush();
-        } catch (OptimisticLockException changed) {
-            throw conflict();
-        }
-
-        transferConversation(ticket, previousOfficer);
-        events.record(ticket, actor.accountId(),
+        events.record(ticket, actor.accountId(), TicketAssignmentService::conflict,
                 new TicketEventRecorder.Change(SupportTicketEvent.Kind.ASSIGNMENT_CHANGED,
                         previousOfficer == null ? null : previousOfficer.toString(), target.toString(), request.reason()),
                 new TicketEventRecorder.Change(SupportTicketEvent.Kind.STATUS_CHANGED,
                         previousStatus.name(), ticket.getStatus().name(), null));
+        transferConversation(ticket, previousOfficer);
         return queries.afterUpdate(actor, ticket);
     }
 

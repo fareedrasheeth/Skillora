@@ -1,7 +1,5 @@
 package lk.skillora.support.ticket;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.OptimisticLockException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,16 +17,14 @@ import static lk.skillora.support.ticket.TicketStatus.*;
 class TicketLifecycleService {
     private final TicketQueryService queries;
     private final TicketEventRecorder events;
-    private final EntityManager entities;
     private final Optional<ReferralStatus> referrals;
     private final Duration reopenWindow;
 
-    TicketLifecycleService(TicketQueryService queries, TicketEventRecorder events, EntityManager entities,
+    TicketLifecycleService(TicketQueryService queries, TicketEventRecorder events,
                            Optional<ReferralStatus> referrals,
                            @Value("${support.tickets.reopen-window}") Duration reopenWindow) {
         this.queries = queries;
         this.events = events;
-        this.entities = entities;
         this.referrals = referrals;
         this.reopenWindow = reopenWindow;
     }
@@ -124,28 +120,18 @@ class TicketLifecycleService {
     private void change(SupportTicket ticket, TicketRequester actor, TicketStatus to, String reason, String resolution) {
         TicketStatus from = ticket.getStatus();
         ticket.transitionTo(to, resolution);
-        try {
-            entities.flush();
-        } catch (OptimisticLockException changed) {
-            throw staleTicket();
-        }
-        events.record(ticket, actor.accountId(), new TicketEventRecorder.Change(
-                SupportTicketEvent.Kind.STATUS_CHANGED, from.name(), to.name(), reason));
+        events.record(ticket, actor.accountId(), TicketIntakeException::staleTicket,
+                new TicketEventRecorder.Change(SupportTicketEvent.Kind.STATUS_CHANGED, from.name(), to.name(), reason));
     }
 
     private static void checkVersion(SupportTicket ticket, long expectedVersion) {
         if (ticket.getVersion() != expectedVersion) {
-            throw staleTicket();
+            throw TicketIntakeException.staleTicket();
         }
     }
 
     private static TicketIntakeException invalidTransition() {
         return new TicketIntakeException(HttpStatus.CONFLICT, "INVALID_TICKET_TRANSITION",
                 "This action is unavailable for the current ticket status.");
-    }
-
-    private static TicketIntakeException staleTicket() {
-        return new TicketIntakeException(HttpStatus.CONFLICT, "STALE_TICKET",
-                "The ticket has changed. Refresh it before saving.");
     }
 }

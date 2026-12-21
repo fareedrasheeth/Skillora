@@ -1,12 +1,16 @@
 package lk.skillora.support.ticket;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.OptimisticLockException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 @Component
 class TicketEventRecorder {
@@ -29,8 +33,18 @@ class TicketEventRecorder {
                 """, rows -> rows.next() ? rows.getTimestamp("occurred_at").toInstant() : null, ticketId);
     }
 
-    // Call after flushing the version-checked ticket update, while the transaction holds the row lock.
-    void record(SupportTicket ticket, UUID actor, Change... changes) {
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void record(SupportTicket ticket, UUID actor, Supplier<TicketIntakeException> conflict, Change... changes) {
+        // The versioned UPDATE must win the row lock before we allocate any event sequences.
+        long previousVersion = ticket.getVersion();
+        try {
+            entities.flush();
+        } catch (OptimisticLockException changed) {
+            throw conflict.get();
+        }
+        if (ticket.getVersion() == previousVersion) {
+            throw new IllegalStateException("Ticket history requires a changed ticket.");
+        }
         long sequence = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(event_sequence), 0) + 1 FROM support_ticket_event WHERE ticket_id = ?
                 """, Long.class, ticket.getId());

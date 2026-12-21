@@ -163,20 +163,44 @@ class TicketQueryService {
         List<UUID> files = jdbc.queryForList("""
                 SELECT file_id FROM support_ticket_attachment WHERE ticket_id = ? ORDER BY file_id
                 """, UUID.class, id);
+        // Another transaction may commit between loading the ticket and reading its events.
         List<TicketDetail.StatusChange> history = jdbc.query("""
-                SELECT new_value, occurred_at FROM support_ticket_event
-                WHERE ticket_id = ? AND kind IN ('CREATED', 'STATUS_CHANGED')
+                SELECT new_value, occurred_at, resolution_summary FROM support_ticket_event
+                WHERE ticket_id = ? AND ticket_version <= ? AND kind IN ('CREATED', 'STATUS_CHANGED')
                 ORDER BY event_sequence
                 """, (row, index) -> new TicketDetail.StatusChange(TicketStatus.valueOf(row.getString("new_value")),
-                        row.getTimestamp("occurred_at").toInstant()), id);
-        return TicketDetail.from(ticket, files, history);
+                        row.getTimestamp("occurred_at").toInstant(), row.getString("resolution_summary")),
+                id, ticket.getVersion());
+        return TicketDetail.from(ticket, files, history, isAssignee(actor, ticket) ? officerActivity(ticket) : null);
+    }
+
+    private List<TicketDetail.Activity> officerActivity(SupportTicket ticket) {
+        // Referral reasons require separate referral access. Keep audit request IDs internal.
+        return jdbc.query("""
+                SELECT event_sequence, ticket_version, kind, actor_account_id, old_value, new_value,
+                       CASE WHEN kind = 'STATUS_CHANGED' AND new_value = 'REFERRED_TO_ADMIN'
+                            THEN NULL ELSE reason END AS visible_reason,
+                       resolution_summary, occurred_at
+                FROM support_ticket_event
+                WHERE ticket_id = ? AND ticket_version <= ?
+                ORDER BY event_sequence
+                """, (row, index) -> new TicketDetail.Activity(
+                        row.getLong("event_sequence"), row.getLong("ticket_version"),
+                        SupportTicketEvent.Kind.valueOf(row.getString("kind")), row.getObject("actor_account_id", UUID.class),
+                        row.getString("old_value"), row.getString("new_value"), row.getString("visible_reason"),
+                        row.getString("resolution_summary"), row.getTimestamp("occurred_at").toInstant()),
+                ticket.getId(), ticket.getVersion());
     }
 
     private boolean canRead(TicketRequester actor, SupportTicket ticket) {
-        if (actor.isOfficer() && actor.accountId().equals(ticket.getAssignedOfficerId())) {
+        if (isAssignee(actor, ticket)) {
             return true;
         }
         return actor.accountId().equals(ticket.getCreatorAccountId())
                 && access.canActFor(actor, ticket.getCreatorCompanyId());
+    }
+
+    private boolean isAssignee(TicketRequester actor, SupportTicket ticket) {
+        return actor.isOfficer() && actor.accountId().equals(ticket.getAssignedOfficerId());
     }
 }
