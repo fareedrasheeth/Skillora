@@ -8,7 +8,8 @@ public record TicketDetail(
         UUID id, UUID creatorId, UUID companyId, UUID categoryId, UUID conversationId, UUID assigneeId,
         String subject, String description, List<UUID> fileIds,
         TicketStatus status, TicketPriority priority, long version,
-        Instant createdAt, Instant updatedAt, List<StatusChange> statusHistory, String resolution) {
+        Instant createdAt, Instant updatedAt, List<StatusChange> statusHistory, String resolution)
+        implements AssignmentResult {
 
     public record StatusChange(TicketStatus status, Instant occurredAt) {
     }

@@ -82,6 +82,20 @@ Success returns 200 with the updated `ASSIGNED` ticket. A stale version, existin
 
 Run `.\mvnw.cmd test -Dtest=TicketClaimTest` from `backend` to exercise two officers claiming the same ticket version in separate transactions.
 
+#### Assigning and transferring tickets
+
+Use `PUT /api/v1/support/tickets/{id}/assignment` with the target officer's UUID, the ticket's current version and an optional audit reason.
+
+```json
+{"officerId": "d21565fe-3c62-45db-aa9f-6b2720d88a35", "expectedVersion": 1, "reason": "Shift change"}
+```
+
+Migration V5 adds `active` and `can_manage_queue` to each category grant. Administration maintains these grants and must deactivate them when an officer loses eligibility. Management is off by default. Assigning another officer or transferring an existing assignment requires an active management grant for the category. The target must have an active grant in that category. An omitted officer ID always requests a self-claim.
+
+Initial assignment moves an unassigned `OPEN` or `REOPENED` ticket to `ASSIGNED`. Transfers preserve the current status and update conversation membership and audit history together. Finished tickets, unchanged assignments and stale versions return 409. The new assignee can open the ticket. A manager assigning someone else receives a queue summary and gains no private conversation access.
+
+Run `.\mvnw.cmd test -Dtest=TicketAssignmentTest` from `backend` to check management permissions, transfers and audit records.
+
 ## Web and Android
 
 Install the frontend workspaces once from `frontend`. Open a separate terminal in that directory for each app.

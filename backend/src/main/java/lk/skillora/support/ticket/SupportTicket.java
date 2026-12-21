@@ -77,15 +77,20 @@ public class SupportTicket {
         this.description = description;
     }
 
-    boolean tryClaim(UUID officerId, long expectedVersion) {
-        if (version != expectedVersion || assignedOfficerId != null) {
+    boolean tryAssign(UUID officerId, long expectedVersion) {
+        if (version != expectedVersion || officerId.equals(assignedOfficerId)) {
             return false;
         }
-        if (status != TicketStatus.OPEN && status != TicketStatus.REOPENED) {
+        if (assignedOfficerId == null) {
+            if (status != TicketStatus.OPEN && status != TicketStatus.REOPENED) {
+                return false;
+            }
+            status = TicketStatus.ASSIGNED;
+        } else if (status == TicketStatus.OPEN || status == TicketStatus.RESOLVED || status == TicketStatus.CLOSED) {
             return false;
         }
+        // Transferring active work preserves its current lifecycle state.
         assignedOfficerId = officerId;
-        status = TicketStatus.ASSIGNED;
         return true;
     }
 

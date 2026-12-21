@@ -46,7 +46,13 @@ class TicketQueryService {
     // Only fields visible before a claim. The version lets an officer detect a lost claim.
     record QueueItem(UUID id, UUID categoryId, String categoryName, TicketPriority priority,
                      TicketStatus status, @JsonProperty("assigneeId") UUID assignedOfficerId,
-                     long version, Instant createdAt, Instant updatedAt) {
+                     long version, Instant createdAt, Instant updatedAt) implements AssignmentResult {
+        static QueueItem from(SupportTicket ticket) {
+            TicketCategory category = ticket.getCategory();
+            return new QueueItem(ticket.getId(), category.getId(), category.getName(), ticket.getPriority(),
+                    ticket.getStatus(), ticket.getAssignedOfficerId(), ticket.getVersion(),
+                    ticket.getCreatedAt(), ticket.getUpdatedAt());
+        }
     }
 
     record TicketPage<T>(List<T> items, int page, int size, long totalItems) {

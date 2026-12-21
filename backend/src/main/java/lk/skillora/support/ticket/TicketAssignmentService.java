@@ -28,45 +28,65 @@ class TicketAssignmentService {
     }
 
     @Transactional
-    public TicketDetail claim(TicketRequester actor, UUID id, AssignmentUpdate request) {
-        if (request.officerId() != null && !request.officerId().equals(actor.accountId())) {
-            throw TicketIntakeException.forbidden();
-        }
+    public AssignmentResult assign(TicketRequester actor, UUID id, AssignmentUpdate request) {
         List<UUID> categories = queueAccess.permittedCategories(actor);
         SupportTicket ticket = tickets.findById(id)
                 .filter(candidate -> categories.contains(candidate.getCategory().getId()))
                 .orElseThrow(() -> new TicketIntakeException(HttpStatus.NOT_FOUND,
                         "TICKET_NOT_FOUND", "Ticket not found."));
 
-        TicketStatus previous = ticket.getStatus();
-        if (!ticket.tryClaim(actor.accountId(), request.expectedVersion())) {
+        UUID previousOfficer = ticket.getAssignedOfficerId();
+        TicketStatus previousStatus = ticket.getStatus();
+        UUID target = request.officerId() == null ? actor.accountId() : request.officerId();
+        // An omitted officer ID always means a claim, even for a queue manager.
+        if (request.officerId() == null && previousOfficer != null) {
             throw conflict();
         }
-        // Force the version-checked UPDATE before recording any effects of the claim.
+        if (previousOfficer != null || !target.equals(actor.accountId())) {
+            queueAccess.requireManagement(actor.accountId(), ticket.getCategory().getId(), target);
+        }
+        if (!ticket.tryAssign(target, request.expectedVersion())) {
+            throw conflict();
+        }
+        // Only the transaction that wins the version check may transfer access.
         try {
             entities.flush();
-        } catch (OptimisticLockException lostClaim) {
+        } catch (OptimisticLockException changed) {
             throw conflict();
         }
 
+        transferConversation(ticket, previousOfficer);
+        recordAssignment(ticket, actor.accountId(), previousOfficer, previousStatus, request.reason());
+        return target.equals(actor.accountId())
+                ? queries.detail(actor, id)
+                : TicketQueryService.QueueItem.from(ticket);
+    }
+
+    private void transferConversation(SupportTicket ticket, UUID previousOfficer) {
+        if (previousOfficer != null && !previousOfficer.equals(ticket.getCreatorAccountId())) {
+            jdbc.update("""
+                    DELETE FROM conversation_participant WHERE conversation_id = ? AND account_id = ?
+                    """, ticket.getConversationId(), previousOfficer);
+        }
         jdbc.update("""
                 INSERT INTO conversation_participant (conversation_id, account_id)
                 VALUES (?, ?) ON CONFLICT DO NOTHING
-                """, ticket.getConversationId(), actor.accountId());
-        recordClaim(ticket, previous, request.reason());
-        return queries.detail(actor, id);
+                """, ticket.getConversationId(), ticket.getAssignedOfficerId());
     }
 
-    private void recordClaim(SupportTicket ticket, TicketStatus previous, String reason) {
+    private void recordAssignment(SupportTicket ticket, UUID actor, UUID previousOfficer,
+                                  TicketStatus previousStatus, String reason) {
         long sequence = jdbc.queryForObject("""
                 SELECT COALESCE(MAX(event_sequence), 0) + 1 FROM support_ticket_event WHERE ticket_id = ?
                 """, Long.class, ticket.getId());
         UUID requestId = UUID.randomUUID();
-        UUID officer = ticket.getAssignedOfficerId();
-        entities.persist(new SupportTicketEvent(ticket, sequence, officer, requestId,
-                SupportTicketEvent.Kind.ASSIGNMENT_CHANGED, null, officer.toString(), reason));
-        entities.persist(new SupportTicketEvent(ticket, sequence + 1, officer, requestId,
-                SupportTicketEvent.Kind.STATUS_CHANGED, previous.name(), ticket.getStatus().name(), null));
+        String oldValue = previousOfficer == null ? null : previousOfficer.toString();
+        entities.persist(new SupportTicketEvent(ticket, sequence, actor, requestId,
+                SupportTicketEvent.Kind.ASSIGNMENT_CHANGED, oldValue, ticket.getAssignedOfficerId().toString(), reason));
+        if (previousStatus != ticket.getStatus()) {
+            entities.persist(new SupportTicketEvent(ticket, sequence + 1, actor, requestId,
+                    SupportTicketEvent.Kind.STATUS_CHANGED, previousStatus.name(), ticket.getStatus().name(), null));
+        }
         // The detail query reads status history through JDBC in this transaction.
         entities.flush();
     }

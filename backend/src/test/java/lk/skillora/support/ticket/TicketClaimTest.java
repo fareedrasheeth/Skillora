@@ -218,7 +218,7 @@ class TicketClaimTest {
                 }
                 TicketRequester actor = new TicketRequester(account, List.of(OFFICER));
                 AssignmentUpdate request = new AssignmentUpdate(snapshot.getVersion(), null, null);
-                return assignments.claim(actor, ticket.id(), request).status().name();
+                return assignments.assign(actor, ticket.id(), request).status().name();
             });
         } catch (TicketIntakeException error) {
             assertThat(error.status.value()).isEqualTo(409);

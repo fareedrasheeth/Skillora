@@ -51,9 +51,9 @@ class TicketController {
     }
 
     @PutMapping("/tickets/{id}/assignment")
-    TicketDetail assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
-                        @Valid @RequestBody AssignmentUpdate request) {
-        return assignments.claim(TicketRequester.from(jwt), id, request);
+    AssignmentResult assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                            @Valid @RequestBody AssignmentUpdate request) {
+        return assignments.assign(TicketRequester.from(jwt), id, request);
     }
 
     @GetMapping("/ticket-categories")
