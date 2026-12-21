@@ -9,6 +9,7 @@
   ],
   "scripts": {
     "web": "npm run dev --workspace @skillora/web",
+    "start": "npm run start --workspace @skillora/android",
     "android": "npm run start --workspace @skillora/android",
     "test": "npm run test --workspaces --if-present",
     "lint": "oxlint web shared android",
