@@ -113,6 +113,17 @@ A successful send returns 201 with `id`, `sequence`, `senderId`, `sentAt`, optio
 
 Run `.\mvnw.cmd test -Dtest=TicketMessageTest` from `backend` to check sending, access, validation and concurrent retries.
 
+#### Live ticket messages
+
+1. Open a same-origin WebSocket at `/api/v1/support/ws` using STOMP 1.2. Use `wss` outside local development. The HTTP upgrade alone grants no ticket access.
+2. Supply `Authorization: Bearer <access-token>` in the STOMP `CONNECT` frame. Keep tokens out of URLs. Wait for `CONNECTED` and subscribe to `/topic/support/tickets/{id}` with the ticket's canonical UUID.
+3. Send replies through the existing HTTP message endpoint. After a new message commits, subscribers receive a JSON object with `eventId`, `ticketId` and `messageId`. The sender can also receive this event. Merge by message ID and fetch the authorised history and conversation summary to update the screen.
+4. On reconnect, authenticate and subscribe again, then refresh history and unread counts. The in-process Spring broker serves one backend instance and keeps no offline event backlog. The database holds the messages and read markers.
+
+The server checks the bearer token, current assignment, participation and applicable company membership on subscription and before delivery. A denied subscription, direct STOMP send or failed delivery check closes the socket with code 1008. The JWT decoder must reflect role revocation for a previously issued token to lose its role before expiry. The local tests use a test decoder for this check.
+
+Run `.\mvnw.cmd test "-Dtest=TicketSocketTest"` from `backend` to exercise live connections against a loopback server.
+
 #### Officer queues
 
 Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.

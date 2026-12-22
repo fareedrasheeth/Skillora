@@ -2,6 +2,7 @@ package lk.skillora.support.ticket;
 
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,14 +20,16 @@ class TicketMessageService {
     private final TicketLifecycleService lifecycle;
     private final EntityManager entities;
     private final JdbcTemplate jdbc;
+    private final ApplicationEventPublisher events;
 
     TicketMessageService(TicketQueryService queries, TicketIntakeAccess access, TicketLifecycleService lifecycle,
-                         EntityManager entities, JdbcTemplate jdbc) {
+                         EntityManager entities, JdbcTemplate jdbc, ApplicationEventPublisher events) {
         this.queries = queries;
         this.access = access;
         this.lifecycle = lifecycle;
         this.entities = entities;
         this.jdbc = jdbc;
+        this.events = events;
     }
 
     @Transactional
@@ -86,7 +89,11 @@ class TicketMessageService {
             jdbc.update("INSERT INTO message_attachment (message_id, file_id, file_position) VALUES (?, ?, ?)",
                     id, request.fileIds().get(position), position);
         }
+        events.publishEvent(new MessageCreated(UUID.randomUUID(), ticketId, id));
         return MessageView.from(entities.find(ConversationMessage.class, id));
+    }
+
+    record MessageCreated(UUID eventId, UUID ticketId, UUID messageId) {
     }
 
     private MessageView replay(UUID conversationId, UUID sender, String key, SupportMessageCreate request) {
