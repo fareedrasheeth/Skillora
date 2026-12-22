@@ -54,6 +54,14 @@ Use the same bearer token for both reads. The account comes from the token. A co
 - `GET /api/v1/support/tickets` defaults to `scope=mine`. It returns `items`, `page`, `size` and `totalItems`. Pages start at zero and default to 20 items, with a maximum of 100. Results sort by most recent update, then by ticket UUID. Filter by `status`, `priority` or `categoryId`, and use `q` for a case-insensitive subject search.
 - `GET /api/v1/support/tickets/{id}` returns the current ticket, attachment IDs and ordered status changes for the authorised requester or currently assigned support officer. Missing and inaccessible tickets both return 404. Only the assigned officer receives the activity timeline.
 
+#### Ticket conversation summary
+
+Use `GET /api/v1/support/tickets/{id}/conversation` with the ticket ID and a bearer token. The creator or currently assigned officer must also be a participant in the linked support conversation. Missing tickets and conversations outside the caller's access both return 404.
+
+The response includes the conversation `id`, `ticketId` and the caller's `unreadCount`. Only messages from other senders after the caller's last read sequence count as unread. The optional `lastMessageAt` is the UTC timestamp of the final message in sequence order. An empty conversation has zero unread messages and omits the timestamp. Reading this summary leaves the read position unchanged.
+
+Run `.\mvnw.cmd test -Dtest=TicketConversationAccessTest` from `backend` to check metadata and access after reassignment or company membership revocation.
+
 #### Officer queues
 
 Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.

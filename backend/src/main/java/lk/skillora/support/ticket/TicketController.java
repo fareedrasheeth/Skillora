@@ -57,6 +57,11 @@ class TicketController {
         return queries.detail(TicketRequester.from(jwt), id);
     }
 
+    @GetMapping("/tickets/{id}/conversation")
+    ConversationView conversation(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return queries.conversation(TicketRequester.from(jwt), id);
+    }
+
     @PutMapping("/tickets/{id}/assignment")
     TicketUpdateResult assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                               @Valid @RequestBody AssignmentUpdate request) {

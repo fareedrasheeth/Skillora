@@ -165,6 +165,27 @@ class TicketQueryService {
                 .orElseThrow(TicketIntakeException::notFound);
     }
 
+    public ConversationView conversation(TicketRequester actor, UUID id) {
+        SupportTicket ticket = conversationTicket(actor, id);
+        UUID conversationId = ticket.getConversationId();
+        // Read both values from one snapshot. A participant's own messages never count as unread.
+        return jdbc.query("""
+                SELECT (SELECT COUNT(*) FROM message m
+                        WHERE m.conversation_id = p.conversation_id
+                          AND m.message_sequence > p.last_read_sequence
+                          AND m.sender_account_id <> p.account_id) AS unread_count,
+                       (SELECT m.sent_at FROM message m
+                        WHERE m.conversation_id = p.conversation_id
+                        ORDER BY m.message_sequence DESC LIMIT 1) AS last_message_at
+                FROM conversation_participant p
+                WHERE p.conversation_id = ? AND p.account_id = ?
+                """, (row, index) -> {
+                    var lastMessage = row.getTimestamp("last_message_at");
+                    return new ConversationView(conversationId, id, row.getLong("unread_count"),
+                            lastMessage == null ? null : lastMessage.toInstant());
+                }, conversationId, actor.accountId()).stream().findFirst().orElseThrow(TicketIntakeException::notFound);
+    }
+
     public TicketDetail detail(TicketRequester actor, UUID id) {
         SupportTicket ticket = readableTicket(actor, id);
         List<UUID> files = jdbc.queryForList("""
