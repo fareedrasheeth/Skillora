@@ -51,6 +51,8 @@ class TicketConversationAccessTest {
     private TicketLifecycleService lifecycle;
     @Autowired
     private TicketQueryService queries;
+    @Autowired
+    private TicketMessageService messages;
     @MockitoBean
     private TicketIntakeAccess.CompanyMembership memberships;
 
@@ -84,12 +86,25 @@ class TicketConversationAccessTest {
         return mvc.perform(get(PATH, id).header("Authorization", "Bearer " + token));
     }
 
-    private void message(CreatedTicket target, int sequence, TicketRequester sender, String sentAt) {
+    private UUID message(CreatedTicket target, int sequence, TicketRequester sender, String sentAt) {
+        UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO message (id, conversation_id, message_sequence, sender_account_id, request_key, body, sent_at)
                 VALUES (?, ?, ?, ?, ?, 'Private reply', ?)
-                """, UUID.randomUUID(), target.conversationId(), sequence, sender.accountId(),
+                """, id, target.conversationId(), sequence, sender.accountId(),
                 UUID.randomUUID().toString(), OffsetDateTime.parse(sentAt));
+        return id;
+    }
+
+    @Test
+    void markerCannotUseAMessageFromAnotherTicketEvenWhenBothAreAccessible() {
+        claimAndStart();
+        message(ticket, 1, officer, "2026-01-01T09:00:00Z");
+        UUID otherMessage = message(create(creator, null), 1, creator, "2026-01-01T09:01:00Z");
+
+        assertThatThrownBy(() -> messages.markRead(creator, ticket.id(), otherMessage))
+                .isInstanceOfSatisfying(TicketIntakeException.class, error -> assertThat(error.code).isEqualTo("MESSAGE_NOT_FOUND"));
+        assertThat(queries.conversation(creator, ticket.id()).unreadCount()).isOne();
     }
 
     @Test

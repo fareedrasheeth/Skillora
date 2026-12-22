@@ -30,6 +30,22 @@ class TicketMessageService {
     }
 
     @Transactional
+    public void markRead(TicketRequester actor, UUID ticketId, UUID throughMessageId) {
+        UUID conversationId = queries.conversationTicket(actor, ticketId).getConversationId();
+        // Compare in the update so a delayed request from another device cannot move the marker back.
+        int matched = jdbc.update("""
+                UPDATE conversation_participant p
+                SET last_read_sequence = GREATEST(p.last_read_sequence, m.message_sequence)
+                FROM message m
+                WHERE p.conversation_id = ? AND p.account_id = ?
+                  AND m.conversation_id = p.conversation_id AND m.id = ?
+                """, conversationId, actor.accountId(), throughMessageId);
+        if (matched == 0) {
+            throw new TicketIntakeException(HttpStatus.NOT_FOUND, "MESSAGE_NOT_FOUND", "Message not found.");
+        }
+    }
+
+    @Transactional
     public MessageView send(TicketRequester actor, UUID ticketId, String key, SupportMessageCreate request) {
         request.validateContent();
         // Serialize sequence allocation with other sends, reassignment and ticket closure.

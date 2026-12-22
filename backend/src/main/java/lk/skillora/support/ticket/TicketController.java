@@ -65,6 +65,13 @@ class TicketController {
         return queries.conversation(TicketRequester.from(jwt), id);
     }
 
+    @PutMapping("/tickets/{id}/conversation/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void markRead(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                  @Valid @RequestBody ReadMarker marker) {
+        messages.markRead(TicketRequester.from(jwt), id, marker.throughMessageId());
+    }
+
     @GetMapping("/tickets/{id}/messages")
     TicketQueryService.TicketPage<MessageView> history(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                                                        @RequestParam(defaultValue = "0") int page,

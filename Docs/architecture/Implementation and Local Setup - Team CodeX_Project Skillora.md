@@ -62,6 +62,20 @@ The response includes the conversation `id`, `ticketId` and the caller's `unread
 
 Run `.\mvnw.cmd test -Dtest=TicketConversationAccessTest` from `backend` to check metadata and access after reassignment or company membership revocation.
 
+#### Marking ticket messages as read
+
+Send `PUT /api/v1/support/tickets/{id}/conversation/read` with a bearer token and the ID of the last message the caller has seen. Use the message's `id` from history.
+
+```json
+{
+  "throughMessageId": "60a10f13-69fd-4e69-9c49-0a107c39e78a"
+}
+```
+
+The server marks messages through that sequence as read for the caller only. A successful request returns 204 with no body. Repeating a request or sending an earlier message ID also returns 204 and keeps the furthest read position. Missing or malformed IDs return 400. Unknown messages, messages from another conversation and inaccessible tickets return 404.
+
+Fetch the conversation summary again to see the updated `unreadCount`. Later incoming messages stay unread until the caller advances the marker.
+
 #### Reading ticket message history
 
 Use `GET /api/v1/support/tickets/{id}/messages?page=0&size=20` with a bearer token. The same participant checks apply as for the conversation summary. History remains available after resolution and closure. Reading a page leaves the caller's unread count unchanged.

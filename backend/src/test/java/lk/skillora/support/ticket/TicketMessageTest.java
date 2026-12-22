@@ -52,6 +52,7 @@ class TicketMessageTest {
     private RestTestClient api;
     private CreatedTicket ticket;
     private String path;
+    private String conversationPath;
 
     @BeforeEach
     void setUp(@LocalServerPort int port) {
@@ -64,6 +65,7 @@ class TicketMessageTest {
         UUID category = jdbc.queryForObject("SELECT id FROM ticket_category WHERE name = 'Other'", UUID.class);
         ticket = intake.create(creator, "create", new TicketCreate("Question", "Booking", category, null, List.of()));
         path = "/tickets/" + ticket.id() + "/messages";
+        conversationPath = "/tickets/" + ticket.id() + "/conversation";
         jdbc.update("""
                 INSERT INTO support_queue_access (officer_account_id, category_id, can_manage_queue)
                 VALUES (?, ?, FALSE), (?, ?, TRUE)
@@ -102,6 +104,16 @@ class TicketMessageTest {
 
     private RestTestClient.ResponseSpec history(TicketRequester actor, String query) {
         return api.get().uri(path + query).header("Authorization", "Bearer " + actor.accountId()).exchange();
+    }
+
+    private RestTestClient.ResponseSpec markRead(TicketRequester actor, Map<String, ?> body) {
+        return api.put().uri(conversationPath + "/read").header("Authorization", "Bearer " + actor.accountId())
+                .body(body).exchange();
+    }
+
+    private void expectUnread(TicketRequester actor, int count) {
+        api.get().uri(conversationPath).header("Authorization", "Bearer " + actor.accountId()).exchange()
+                .expectStatus().isOk().expectBody().jsonPath("$.unreadCount").isEqualTo(count);
     }
 
     private int countMessages() {
@@ -263,6 +275,75 @@ class TicketMessageTest {
     void rejectsInvalidHistoryPagination(String query) {
         history(creator, query).expectStatus().isBadRequest().expectBody()
                 .jsonPath("$.code").isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
+    void readMarkersAreInclusiveIndependentAndForwardOnly() {
+        start();
+        String first = created(officer, "question", Map.of("body", "Which day?")).get("id").asString();
+        String reply = created(creator, "reply", Map.of("body", "Monday")).get("id").asString();
+        String last = created(officer, "thanks", Map.of("body", "Thanks")).get("id").asString();
+        expectUnread(creator, 2);
+        expectUnread(officer, 1);
+
+        markRead(creator, Map.of("throughMessageId", first)).expectStatus().isNoContent().expectBody().isEmpty();
+        expectUnread(creator, 1);
+        markRead(creator, Map.of("throughMessageId", last)).expectStatus().isNoContent();
+        markRead(creator, Map.of("throughMessageId", last)).expectStatus().isNoContent();
+        markRead(creator, Map.of("throughMessageId", first)).expectStatus().isNoContent();
+        expectUnread(creator, 0);
+        expectUnread(officer, 1);
+
+        created(officer, "update", Map.of("body", "I found the booking."));
+        expectUnread(creator, 1);
+        markRead(officer, Map.of("throughMessageId", reply)).expectStatus().isNoContent();
+        expectUnread(officer, 0);
+        expectUnread(creator, 1);
+        assertThat(queries.detail(creator, ticket.id()).version()).isEqualTo(2);
+    }
+
+    @Test
+    void readMarkerRequiresAValidMessageAndRejectsClientSuppliedIdentityOrSequence() {
+        start();
+        String id = created(officer, "question", Map.of("body", "When?")).get("id").asString();
+        markRead(creator, Map.of()).expectStatus().isBadRequest();
+        markRead(creator, Map.of("throughMessageId", "bad-id")).expectStatus().isBadRequest();
+        markRead(creator, Map.of("throughMessageId", id, "accountId", officer.accountId())).expectStatus().isBadRequest();
+        markRead(creator, Map.of("throughMessageId", id, "sequence", 99)).expectStatus().isBadRequest();
+        markRead(creator, Map.of("throughMessageId", UUID.randomUUID())).expectStatus().isNotFound()
+                .expectBody().jsonPath("$.code").isEqualTo("MESSAGE_NOT_FOUND");
+        expectUnread(creator, 1);
+    }
+
+    @Test
+    void onlyCurrentParticipantsCanMarkMessagesRead() {
+        start();
+        var marker = Map.of("throughMessageId", created(creator, "first", Map.of("body", "Hello")).get("id").asString());
+        api.put().uri(conversationPath + "/read").body(marker).exchange().expectStatus().isUnauthorized();
+        markRead(manager, marker).expectStatus().isNotFound();
+        assignments.assign(manager, ticket.id(), new AssignmentUpdate(2L, manager.accountId(), "Shift change"));
+        markRead(officer, marker).expectStatus().isNotFound();
+        expectUnread(manager, 1);
+        markRead(manager, marker).expectStatus().isNoContent();
+        expectUnread(manager, 0);
+    }
+
+    @Test
+    void concurrentMarkersKeepTheFurthestReadPosition() throws Exception {
+        start();
+        var first = created(officer, "first", Map.of("body", "Checking"));
+        var second = created(officer, "second", Map.of("body", "Update"));
+        var gate = new CyclicBarrier(2);
+        try (var workers = Executors.newVirtualThreadPerTaskExecutor()) {
+            var requests = List.of(first, second).stream().map(message -> workers.submit(() -> {
+                gate.await(10, TimeUnit.SECONDS);
+                return markRead(creator, Map.of("throughMessageId", message.get("id").asString()));
+            })).toList();
+            for (var request : requests) {
+                request.get(20, TimeUnit.SECONDS).expectStatus().isNoContent();
+            }
+        }
+        expectUnread(creator, 0);
     }
 
     @Test
