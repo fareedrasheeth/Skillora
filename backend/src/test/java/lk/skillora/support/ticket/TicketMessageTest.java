@@ -3,6 +3,8 @@ package lk.skillora.support.ticket;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -96,6 +98,10 @@ class TicketMessageTest {
 
     private JsonNode created(TicketRequester actor, String key, Map<String, ?> body) {
         return send(actor, key, body).expectStatus().isCreated().returnResult(JsonNode.class).getResponseBody();
+    }
+
+    private RestTestClient.ResponseSpec history(TicketRequester actor, String query) {
+        return api.get().uri(path + query).header("Authorization", "Bearer " + actor.accountId()).exchange();
     }
 
     private int countMessages() {
@@ -200,6 +206,63 @@ class TicketMessageTest {
         send(officer, "new", body).expectStatus().isEqualTo(409);
         assertThat(created(creator, "thanks", body)).isEqualTo(original);
         assertThat(countMessages()).isOne();
+    }
+
+    @Test
+    void emptyHistoryUsesTicketPageDefaults() {
+        history(creator, "").expectStatus().isOk().expectBody()
+                .jsonPath("$.items").isArray().jsonPath("$.items").isEmpty()
+                .jsonPath("$.page").isEqualTo(0).jsonPath("$.size").isEqualTo(20)
+                .jsonPath("$.totalItems").isEqualTo(0);
+    }
+
+    @Test
+    void historyPagesPreserveReceiptsAndDoNotMarkMessagesRead() {
+        start();
+        List<UUID> files = List.of(UUID.randomUUID(), UUID.randomUUID());
+        when(uploads.canUse(creator.accountId(), null, files)).thenReturn(true);
+        JsonNode first = created(creator, "proof", Map.of("fileIds", files));
+        JsonNode second = created(officer, "checking", Map.of("body", "Checking"));
+        JsonNode third = created(creator, "thanks", Map.of("body", "Thank you"));
+        lifecycle.transition(officer, ticket.id(), new TicketTransition(TicketStatus.RESOLVED, 2L, null, "Fixed"));
+        lifecycle.transition(officer, ticket.id(), new TicketTransition(TicketStatus.CLOSED, 3L, null, null));
+
+        JsonNode page = history(creator, "?size=2").expectStatus().isOk()
+                .returnResult(JsonNode.class).getResponseBody();
+        assertThat(page.get("totalItems").asLong()).isEqualTo(3);
+        assertThat(page.get("size").asInt()).isEqualTo(2);
+        assertThat(page.get("items").size()).isEqualTo(2);
+        assertThat(page.at("/items/0")).isEqualTo(first);
+        assertThat(page.at("/items/1")).isEqualTo(second);
+
+        JsonNode last = history(officer, "?page=1&size=2").expectStatus().isOk()
+                .returnResult(JsonNode.class).getResponseBody();
+        assertThat(last.get("page").asInt()).isOne();
+        assertThat(last.get("items").size()).isOne();
+        assertThat(last.at("/items/0")).isEqualTo(third);
+        history(creator, "?page=2&size=2").expectStatus().isOk().expectBody()
+                .jsonPath("$.items").isEmpty().jsonPath("$.totalItems").isEqualTo(3);
+        assertThat(queries.conversation(creator, ticket.id()).unreadCount()).isOne();
+        assertThat(queries.conversation(officer, ticket.id()).unreadCount()).isEqualTo(2);
+    }
+
+    @Test
+    void historyRequiresAuthenticationAndCurrentParticipation() {
+        start();
+        created(officer, "check", Map.of("body", "Checking"));
+        api.get().uri(path).exchange().expectStatus().isUnauthorized();
+        history(manager, "").expectStatus().isNotFound();
+        assignments.assign(manager, ticket.id(), new AssignmentUpdate(2L, manager.accountId(), "Shift change"));
+        history(officer, "").expectStatus().isNotFound().expectBody().jsonPath("$.code").isEqualTo("TICKET_NOT_FOUND");
+        history(manager, "?size=100").expectStatus().isOk().expectBody()
+                .jsonPath("$.items[0].senderId").isEqualTo(officer.accountId().toString());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"?page=-1", "?page=2147483647", "?size=0", "?size=101", "?size=abc"})
+    void rejectsInvalidHistoryPagination(String query) {
+        history(creator, query).expectStatus().isBadRequest().expectBody()
+                .jsonPath("$.code").isEqualTo("VALIDATION_ERROR");
     }
 
     @Test

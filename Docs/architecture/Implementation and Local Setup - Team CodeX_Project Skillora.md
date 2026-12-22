@@ -62,6 +62,12 @@ The response includes the conversation `id`, `ticketId` and the caller's `unread
 
 Run `.\mvnw.cmd test -Dtest=TicketConversationAccessTest` from `backend` to check metadata and access after reassignment or company membership revocation.
 
+#### Reading ticket message history
+
+Use `GET /api/v1/support/tickets/{id}/messages?page=0&size=20` with a bearer token. The same participant checks apply as for the conversation summary. History remains available after resolution and closure. Reading a page leaves the caller's unread count unchanged.
+
+Pages start at zero and default to 20 messages. Choose a size from 1 to 100. The response contains `items`, `page`, `size` and `totalItems`. Each item matches the send receipt described below. Messages appear in ascending sequence order, so new replies append to the end even if timestamps differ. A page past the end has empty `items` and still reports the conversation's total.
+
 #### Sending a ticket message
 
 Use `POST /api/v1/support/tickets/{id}/messages` with a bearer token and a new `Idempotency-Key` of 1–255 nonblank characters for each message. The same conversation access rules apply on every request, including retries.

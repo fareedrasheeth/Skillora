@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.Immutable;
 
@@ -37,6 +38,7 @@ public class ConversationMessage {
     private Instant sentAt;
 
     @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "message_attachment", joinColumns = @JoinColumn(name = "message_id"))
     @Column(name = "file_id", nullable = false)
     @OrderColumn(name = "file_position")

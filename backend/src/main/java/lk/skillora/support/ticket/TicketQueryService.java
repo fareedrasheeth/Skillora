@@ -8,6 +8,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
@@ -22,13 +23,15 @@ class TicketQueryService {
     private static final Sort RECENT_FIRST = Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.asc("id"));
 
     private final TicketRepository tickets;
+    private final ConversationMessageRepository messages;
     private final TicketIntakeAccess access;
     private final TicketQueueAccess queueAccess;
     private final JdbcTemplate jdbc;
 
-    TicketQueryService(TicketRepository tickets, TicketIntakeAccess access, TicketQueueAccess queueAccess,
-                       JdbcTemplate jdbc) {
+    TicketQueryService(TicketRepository tickets, ConversationMessageRepository messages, TicketIntakeAccess access,
+                       TicketQueueAccess queueAccess, JdbcTemplate jdbc) {
         this.tickets = tickets;
+        this.messages = messages;
         this.access = access;
         this.queueAccess = queueAccess;
         this.jdbc = jdbc;
@@ -184,6 +187,21 @@ class TicketQueryService {
                     return new ConversationView(conversationId, id, row.getLong("unread_count"),
                             lastMessage == null ? null : lastMessage.toInstant());
                 }, conversationId, actor.accountId()).stream().findFirst().orElseThrow(TicketIntakeException::notFound);
+    }
+
+    // Keep access, page contents and totals on the same snapshot during sends or reassignment.
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TicketPage<MessageView> messageHistory(TicketRequester actor, UUID id, int page, int size) {
+        if (size < 1 || size > 100) {
+            throw TicketIntakeException.invalid("size", "Use a page size between 1 and 100.");
+        }
+        if (page < 0 || (long) page * size > Integer.MAX_VALUE) {
+            throw TicketIntakeException.invalid("page", "Choose a non-negative page within the supported range.");
+        }
+        UUID conversationId = conversationTicket(actor, id).getConversationId();
+        Page<ConversationMessage> history = messages.findByConversationIdOrderByMessageSequenceAsc(
+                conversationId, PageRequest.of(page, size));
+        return TicketPage.from(history.map(MessageView::from));
     }
 
     public TicketDetail detail(TicketRequester actor, UUID id) {

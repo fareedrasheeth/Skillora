@@ -143,6 +143,17 @@ class TicketConversationAccessTest {
     }
 
     @Test
+    void historyUsesSequenceWithinOneConversationEvenWhenTimestampsDisagree() {
+        message(ticket, 1, creator, "2026-01-01T09:02:00Z");
+        message(ticket, 2, creator, "2026-01-01T09:01:00Z");
+        message(create(creator, null), 1, creator, "2026-01-01T09:00:00Z");
+
+        var page = queries.messageHistory(creator, ticket.id(), 0, 2);
+        assertThat(page.totalItems()).isEqualTo(2);
+        assertThat(page.items()).extracting(MessageView::sequence).containsExactly(1L, 2L);
+    }
+
+    @Test
     void conversationRequiresAuthenticationAndHidesUnavailableTickets() throws Exception {
         mvc.perform(get(PATH, ticket.id())).andExpect(status().isUnauthorized());
         conversation(manager, ticket.id()).andExpect(status().isNotFound())
@@ -207,6 +218,8 @@ class TicketConversationAccessTest {
 
         when(memberships.canRepresent(representative.accountId(), company)).thenReturn(false);
         assertHidden(representative, work.id());
+        assertThatThrownBy(() -> queries.messageHistory(representative, work.id(), 0, 20))
+                .isInstanceOfSatisfying(TicketIntakeException.class, error -> assertThat(error.status.value()).isEqualTo(404));
         conversation(representative, work.id()).andExpect(status().isNotFound());
     }
 
