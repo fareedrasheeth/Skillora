@@ -59,7 +59,19 @@ Migration V15 creates an empty `support_content_access` table. Administration ma
 | Create or edit categories, articles and templates, publish or archive articles | Officer with `MANAGE_CONTENT`. |
 | Search response templates | Officer for active templates (the default). An explicit `active=false` requires `MANAGE_CONTENT`. |
 
-These checks protect the planned routes. Article and template queries must also restrict results to the authorised scope. Run `.\mvnw.cmd test -Dtest=ContentAccessTest` from `backend` to test the security filter independently of the controllers.
+Run `.\mvnw.cmd test -Dtest=ContentAccessTest` from `backend` to test the security filter independently of the controllers.
+
+### Help Centre article categories
+
+Use the same bearer token as for support tickets. Article categories are separate from ticket queue categories.
+
+| Request | Behaviour |
+| --- | --- |
+| `GET /api/v1/help/article-categories` | Lists active categories in case-insensitive name order. Add `?scope=management` to include inactive categories with the permissions above. |
+| `POST /api/v1/help/article-categories` | Send `{"name":"Booking"}` to create an active category or include `"active":false` to start it inactive. Returns 201. |
+| `PATCH /api/v1/help/article-categories/{id}` | Send a new name, an active flag or both. For example, `{"active":false}` hides the category from the default list while retaining its ID and article references. Returns 200. |
+
+Each category contains `id`, `name` and `active`. Blank names and empty updates return 400. Names must be unique after trimming and lowercasing, including inactive categories. A duplicate returns 409 with `CATEGORY_EXISTS`. Reactivate the original category to reuse it.
 
 ### Protected support attachments
 

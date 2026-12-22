@@ -38,8 +38,16 @@ public class ArticleCategory {
     }
 
     public ArticleCategory(String name) {
+        rename(name);
+    }
+
+    void rename(String name) {
         this.name = name.strip();
         this.normalizedName = this.name.toLowerCase(Locale.ROOT);
+    }
+
+    void setActive(boolean active) {
+        this.active = active;
     }
 
     public UUID getId() {
