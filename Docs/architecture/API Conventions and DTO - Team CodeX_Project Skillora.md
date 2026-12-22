@@ -17,6 +17,9 @@ The contracts add support and describe the four recommendation routes. Existing 
 | Method and path | Purpose and access | Request | Success and route-specific validation |
 | --- | --- | --- | --- |
 | `GET /support/ticket-categories` | Users and Officers read active categories | — | 200 list of `TicketCategoryView {id, name}`. List only categories available for support intake. |
+| `POST /support/attachments` | User uploads a ticket description attachment | Multipart `file`, optional `companyId` | 201 `{id, fileName, contentType, size}`. Check current company authority when supplied. |
+| `POST /support/tickets/{id}/attachments` | Current participant uploads a message attachment | Multipart `file` | 201 `{id, fileName, contentType, size}`. Derive company from the ticket. Reject resolved and closed tickets with 409. |
+| `GET /support/tickets/{id}/attachments/{fileId}` | Current participant downloads a linked file | — | 200 binary attachment. Return 404 for missing, unlinked or inaccessible files. |
 | `POST /support/tickets` | User creates a ticket | `TicketCreate {subject, description, categoryId, companyId?, fileIds?}` | 201 `TicketDetail`. Validate nonblank subject and description, active category, role, company membership and file purpose. Server sets OPEN and MEDIUM. |
 | `GET /support/tickets` | User’s own records, Officer’s assigned or queue scope, Admin oversight | `TicketQuery {scope, status?, priority?, categoryId?, q?, page, size}` | 200 `Page<TicketSummary>`. Validate filters. Queue-only views expose minimal metadata. Search only fields visible in the requested scope. |
 | `GET /support/tickets/{id}` | Creator, assigned Officer or audited oversight | — | 200 `TicketDetail` with ordered `statusHistory`. Only the assigned Officer receives `activityHistory`. |

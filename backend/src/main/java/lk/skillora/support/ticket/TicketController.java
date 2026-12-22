@@ -1,7 +1,11 @@
 package lk.skillora.support.ticket;
 
 import jakarta.validation.Valid;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +25,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,16 +44,18 @@ class TicketController {
     private final TicketTriageService triage;
     private final TicketLifecycleService lifecycle;
     private final TicketMessageService messages;
+    private final TicketAttachmentService attachments;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
                      TicketAssignmentService assignments, TicketTriageService triage,
-                     TicketLifecycleService lifecycle, TicketMessageService messages) {
+                     TicketLifecycleService lifecycle, TicketMessageService messages, TicketAttachmentService attachments) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
         this.triage = triage;
         this.lifecycle = lifecycle;
         this.messages = messages;
+        this.attachments = attachments;
     }
 
     @GetMapping("/tickets")
@@ -58,6 +66,33 @@ class TicketController {
     @GetMapping("/tickets/{id}")
     TicketDetail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return queries.detail(TicketRequester.from(jwt), id);
+    }
+
+    @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    TicketAttachmentService.Receipt uploadForIntake(@AuthenticationPrincipal Jwt jwt,
+                                                    @RequestParam(required = false) UUID companyId,
+                                                    @RequestParam(required = false) MultipartFile file) {
+        return attachments.uploadForIntake(TicketRequester.from(jwt), companyId, file);
+    }
+
+    @PostMapping(value = "/tickets/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    TicketAttachmentService.Receipt uploadForMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                                     @RequestParam(required = false) MultipartFile file) {
+        return attachments.uploadForMessage(TicketRequester.from(jwt), id, file);
+    }
+
+    @GetMapping("/tickets/{id}/attachments/{fileId}")
+    ResponseEntity<byte[]> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId) {
+        var file = attachments.download(TicketRequester.from(jwt), id, fileId);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.fileName(), StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(file.content());
     }
 
     @GetMapping("/tickets/{id}/conversation")

@@ -170,7 +170,7 @@ class TicketIntakeTest {
         submit("company", companyTicket).andExpect(status().isForbidden());
         when(memberships.canRepresent(account, company)).thenReturn(true);
         submit("company", companyTicket).andExpect(status().isForbidden());
-        when(uploads.canUse(account, company, List.of(file))).thenReturn(true);
+        when(uploads.canUse(account, company, null, List.of(file))).thenReturn(true);
         submit("company", companyTicket).andExpect(status().isCreated());
         assertThat(jdbc.queryForObject("SELECT ticket_id FROM support_ticket_attachment WHERE file_id = ?",
                 UUID.class, file)).isNotNull();

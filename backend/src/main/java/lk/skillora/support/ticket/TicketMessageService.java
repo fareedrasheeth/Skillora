@@ -53,7 +53,7 @@ class TicketMessageService {
             throw TicketIntakeException.notFound();
         }
         SupportTicket ticket = queries.conversationTicket(actor, ticketId);
-        access.checkAttachments(actor, ticket.getCreatorCompanyId(), request.fileIds());
+        access.checkAttachments(actor, ticket.getCreatorCompanyId(), ticketId, request.fileIds());
 
         UUID conversationId = ticket.getConversationId();
         long sequence = jdbc.queryForObject("""

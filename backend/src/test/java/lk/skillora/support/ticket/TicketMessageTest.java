@@ -159,12 +159,12 @@ class TicketMessageTest {
         List<UUID> files = List.of(UUID.randomUUID(), UUID.randomUUID());
         var body = Map.of("fileIds", files);
         send(creator, "proof", body).expectStatus().isForbidden();
-        when(uploads.canUse(creator.accountId(), null, files)).thenReturn(true);
+        when(uploads.canUse(creator.accountId(), null, ticket.id(), files)).thenReturn(true);
         JsonNode result = created(creator, "proof", body);
         assertThat(result.has("body")).isFalse();
         assertThat(result.at("/fileIds/0").asString()).isEqualTo(files.getFirst().toString());
         assertThat(result.at("/fileIds/1").asString()).isEqualTo(files.getLast().toString());
-        when(uploads.canUse(creator.accountId(), null, files)).thenReturn(false);
+        when(uploads.canUse(creator.accountId(), null, ticket.id(), files)).thenReturn(false);
         send(creator, "proof", body).expectStatus().isForbidden();
         assertThat(countMessages()).isOne();
     }
@@ -232,7 +232,7 @@ class TicketMessageTest {
     void historyPagesPreserveReceiptsAndDoNotMarkMessagesRead() {
         start();
         List<UUID> files = List.of(UUID.randomUUID(), UUID.randomUUID());
-        when(uploads.canUse(creator.accountId(), null, files)).thenReturn(true);
+        when(uploads.canUse(creator.accountId(), null, ticket.id(), files)).thenReturn(true);
         JsonNode first = created(creator, "proof", Map.of("fileIds", files));
         JsonNode second = created(officer, "checking", Map.of("body", "Checking"));
         JsonNode third = created(creator, "thanks", Map.of("body", "Thank you"));

@@ -6,14 +6,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.springframework.util.LinkedMultiValueMap;
 import tools.jackson.databind.JsonNode;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +46,6 @@ class TicketWorkflowTest {
     private JwtDecoder decoder;
     @MockitoBean
     private TicketIntakeAccess.CompanyMembership memberships;
-    @MockitoBean
-    private TicketIntakeAccess.SupportUploads uploads;
 
     private RestTestClient api;
     private RestTestClient officer;
@@ -97,6 +100,7 @@ class TicketWorkflowTest {
             jdbc.update("DELETE FROM conversation WHERE id = ?", ids.conversation());
         }
         jdbc.update("DELETE FROM ticket_creation_request WHERE account_id = ?", requesterId);
+        jdbc.update("DELETE FROM support_file_asset WHERE uploader_account_id = ?", requesterId);
         jdbc.update("DELETE FROM support_queue_access WHERE officer_account_id IN (?, ?, ?)",
                 officerId, colleagueId, managerId);
     }
@@ -129,19 +133,32 @@ class TicketWorkflowTest {
     void retryAfterClaimReturnsOriginalReceiptWithoutDuplicatingTheTicket() {
         RestTestClient customer = signedIn(requesterId, "CUSTOMER");
         grant(officerId, other);
-        UUID file = UUID.randomUUID();
+        var invalid = Map.of("subject", "Booking", "description", "Missing booking",
+                "categoryId", other, "fileIds", List.of(UUID.randomUUID()));
+        submit(api, "booking", invalid).expectStatus().isUnauthorized();
+        submit(customer, "booking", invalid).expectStatus().isForbidden();
+
+        byte[] proof = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n".getBytes(StandardCharsets.US_ASCII);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentDispositionFormData("file", "booking.pdf");
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        var form = new LinkedMultiValueMap<String, Object>();
+        form.add("file", new HttpEntity<>(proof, headers));
+        JsonNode upload = customer.post().uri("/attachments").contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form).exchange().expectStatus().isCreated().returnResult(JsonNode.class).getResponseBody();
+        String file = upload.get("id").asString();
         var body = Map.of("subject", "Booking", "description", "Missing booking",
                 "categoryId", other, "fileIds", List.of(file));
-
-        submit(api, "booking", body).expectStatus().isUnauthorized();
-        submit(customer, "booking", body).expectStatus().isForbidden();
-        when(uploads.canUse(requesterId, null, List.of(file))).thenReturn(true);
         JsonNode receipt = submit(customer, "booking", body).expectStatus().isCreated()
                 .returnResult(JsonNode.class).getResponseBody();
         String id = receipt.get("id").asString();
         assertThat(receipt.get("status").asString()).isEqualTo("OPEN");
         assertThat(receipt.get("version").asLong()).isZero();
+        String download = "/tickets/" + id + "/attachments/" + file;
+        officer.get().uri(download).exchange().expectStatus().isNotFound();
         claim(officer, id, 0).expectStatus().isOk();
+        assertThat(officer.get().uri(download).exchange().expectStatus().isOk()
+                .returnResult(byte[].class).getResponseBody()).isEqualTo(proof);
 
         JsonNode replay = submit(customer, "booking", body).expectStatus().isCreated()
                 .returnResult(JsonNode.class).getResponseBody();
@@ -151,7 +168,7 @@ class TicketWorkflowTest {
         assertThat(get(customer, "/tickets?scope=mine").get("totalItems").asLong()).isOne();
         JsonNode current = get(customer, "/tickets/" + id);
         assertThat(current.get("status").asString()).isEqualTo("ASSIGNED");
-        assertThat(current.get("fileIds").get(0).asString()).isEqualTo(file.toString());
+        assertThat(current.get("fileIds").get(0).asString()).isEqualTo(file);
         assertThat(current.get("conversationId")).isEqualTo(receipt.get("conversationId"));
         assertThat(current.get("statusHistory").findValuesAsString("status")).containsExactly("OPEN", "ASSIGNED");
     }

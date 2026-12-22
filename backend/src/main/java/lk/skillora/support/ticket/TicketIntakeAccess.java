@@ -22,23 +22,23 @@ public class TicketIntakeAccess {
     }
 
     public interface SupportUploads {
-        /** Check ownership, company context and SUPPORT_ATTACHMENT purpose for every file. */
-        boolean canUse(UUID accountId, UUID companyId, List<UUID> fileIds);
+        /** A null ticket ID permits intake uploads only. Message uploads must match their ticket. */
+        boolean canUse(UUID accountId, UUID companyId, UUID messageTicketId, List<UUID> fileIds);
     }
 
     void check(TicketRequester actor, TicketCreate request) {
         if (!canActFor(actor, request.companyId())) {
             throw TicketIntakeException.forbidden();
         }
-        checkAttachments(actor, request.companyId(), request.fileIds());
+        checkAttachments(actor, request.companyId(), null, request.fileIds());
     }
 
-    void checkAttachments(TicketRequester actor, UUID companyId, List<UUID> files) {
+    void checkAttachments(TicketRequester actor, UUID companyId, UUID messageTicketId, List<UUID> files) {
         if (new HashSet<>(files).size() != files.size()) {
             throw TicketIntakeException.invalid("fileIds", "Select each attachment only once.");
         }
         if (!files.isEmpty() && !uploads
-                .map(access -> access.canUse(actor.accountId(), companyId, files)).orElse(false)) {
+                .map(access -> access.canUse(actor.accountId(), companyId, messageTicketId, files)).orElse(false)) {
             throw TicketIntakeException.forbidden();
         }
     }

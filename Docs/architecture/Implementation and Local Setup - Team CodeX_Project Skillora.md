@@ -43,9 +43,21 @@ Configure the trusted identity provider with the process environment variables `
 
 1. Request `GET /api/v1/support/ticket-categories` with a bearer token and select an active category UUID.
 2. Send `POST /api/v1/support/tickets` with the same authentication, a JSON body containing `subject`, `description` and `categoryId`, and a unique `Idempotency-Key` header of up to 255 characters. Reuse that key only when retrying the same submission. A successful request returns 201. Changing the submission under the same key returns 409.
-3. Customers and professionals can submit personal tickets. A company request also needs `companyId` and a current membership check. Optional `fileIds` must refer to authorised support uploads. The respective services supply `TicketIntakeAccess.CompanyMembership` and `TicketIntakeAccess.SupportUploads` beans. Requests requiring an unavailable check return 403.
+3. Customers and professionals can submit personal tickets. A company request also needs `companyId` and a current membership check through `TicketIntakeAccess.CompanyMembership`. Requests requiring an unavailable check return 403. Optional `fileIds` must refer to authorised ticket description uploads.
 
 Run `.\mvnw.cmd test -Dtest=TicketIntakeTest` from `backend` to exercise the API with test identities and transactional fixtures. The test suite defaults to H2. Use `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` only for a disposable PostgreSQL database because Flyway applies migrations on startup.
+
+### Protected support attachments
+
+Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.
+
+1. Before ticket creation, use `POST /api/v1/support/attachments`. Include the multipart field `companyId` when acting for a company. For a reply, use `POST /api/v1/support/tickets/{id}/attachments` instead. The server derives the company from the ticket.
+2. A successful upload returns 201 with `id`, `fileName`, `contentType` and `size` in bytes. Include the returned ID in `fileIds` when creating the ticket or sending the message. Each file must belong to the sender and match the company and intended use. Message files also require the same ticket.
+3. Use `GET /api/v1/support/tickets/{id}/attachments/{fileId}` to download a linked file. The creator and current assignee must still have conversation access. Unlinked files and files outside the caller's access return 404. Resolution and closure preserve downloads but block new message uploads.
+
+Development defaults allow PNG, JPEG and PDF files up to 5 MB. Set `UPLOAD_MAX_FILE_SIZE` and `UPLOAD_MAX_REQUEST_SIZE` to adjust Spring's multipart limits. The request limit defaults to 6 MB to allow for form fields. Filenames must start with a letter or number and have at most 150 characters. The server checks the extension, media type and file signature. Malware scanning is outside this implementation.
+
+Migration V9 stores uploads in the private `support_file_asset` table until shared file storage is available. Unlinked uploads remain in the database pending a retention policy. Run `.\mvnw.cmd test "-Dtest=TicketAttachmentTest,TicketWorkflowTest"` from `backend` to verify permissions and file transfers.
 
 ### Reading support tickets
 
@@ -95,7 +107,7 @@ Use `POST /api/v1/support/tickets/{id}/messages` with a bearer token and a new `
 
 Only the assigned officer can set `requestAdditionalInfo` to true. This requires text and moves an `IN_PROGRESS` ticket to `WAITING_FOR_USER`. The creator's next reply resumes work. Each status change and its message are saved together. Resolved and closed tickets reject new messages with 409.
 
-For an ordinary reply, omit the flag. Supply nonblank `body` text, a list of distinct authorised upload UUIDs in `fileIds`, or both. File references return 403 until the upload service can confirm access.
+For an ordinary reply, omit the flag. Supply nonblank `body` text, a list of distinct authorised message upload UUIDs in `fileIds`, or both. Unauthorised file references return 403.
 
 A successful send returns 201 with `id`, `sequence`, `senderId`, `sentAt`, optional `body` and ordered `fileIds`. Retry the same request with the original key to receive the same receipt. Reusing the sender's key for a different ticket or content returns 409.
 
