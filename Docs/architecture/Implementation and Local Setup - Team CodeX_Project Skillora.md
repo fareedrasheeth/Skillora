@@ -47,6 +47,20 @@ Configure the trusted identity provider with the process environment variables `
 
 Run `.\mvnw.cmd test -Dtest=TicketIntakeTest` from `backend` to exercise the API with test identities and transactional fixtures. The test suite defaults to H2. Use `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` only for a disposable PostgreSQL database because Flyway applies migrations on startup.
 
+### Help Centre and template permissions
+
+Migration V15 creates an empty `support_content_access` table. Administration manages these grants independently of ticket queues and oversight. The support security filter checks the bearer identity and current grant on each protected request. Set `active` to false to revoke a grant.
+
+| Request | Required access |
+| --- | --- |
+| Browse published help and active categories | Signed-in portal user, officer or administrator. The default article scope is `published`. |
+| Submit article helpfulness | Customer, professional or company account. The feedback service must verify the published revision. |
+| Read help with `scope=management` | Officer with `MANAGE_CONTENT` or administrator with `REVIEW_HELP`. |
+| Create or edit categories, articles and templates, publish or archive articles | Officer with `MANAGE_CONTENT`. |
+| Search response templates | Officer for active templates (the default). An explicit `active=false` requires `MANAGE_CONTENT`. |
+
+These checks protect the planned routes. Article and template queries must also restrict results to the authorised scope. Run `.\mvnw.cmd test -Dtest=ContentAccessTest` from `backend` to test the security filter independently of the controllers.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.
