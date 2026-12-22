@@ -73,6 +73,22 @@ Use the same bearer token as for support tickets. Article categories are separat
 
 Each category contains `id`, `name` and `active`. Blank names and empty updates return 400. Names must be unique after trimming and lowercasing, including inactive categories. A duplicate returns 409 with `CATEGORY_EXISTS`. Reactivate the original category to reuse it.
 
+### Create a Help Centre draft
+
+With an officer token and an active `MANAGE_CONTENT` grant, send `POST /api/v1/help/articles` with JSON. Replace the example category ID with one from the active category list.
+
+```json
+{
+  "title": "Book a visit",
+  "categoryId": "759ce514-91d9-4d40-b24b-8ad3cd02c3e5",
+  "content": "Choose a date and confirm the time."
+}
+```
+
+A successful request returns 201 with the article ID, trimmed title and content, category ID, `DRAFT` status, revision 1 and the stored `version`. Keep the returned version for later edits. The server derives the author from the token. The article remains unpublished.
+
+Missing or blank text, unknown or inactive categories and extra fields such as `status` or `expectedVersion` return 400. Run `.\mvnw.cmd test -Dtest=ArticleCreationTest` from `backend` to check draft creation and rejected requests.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.
