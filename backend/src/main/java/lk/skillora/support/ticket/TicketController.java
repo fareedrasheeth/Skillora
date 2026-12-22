@@ -46,11 +46,12 @@ class TicketController {
     private final TicketMessageService messages;
     private final TicketAttachmentService attachments;
     private final TicketNotificationService notifications;
+    private final TicketOversightService oversight;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
                      TicketAssignmentService assignments, TicketTriageService triage,
                      TicketLifecycleService lifecycle, TicketMessageService messages, TicketAttachmentService attachments,
-                     TicketNotificationService notifications) {
+                     TicketNotificationService notifications, TicketOversightService oversight) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
@@ -59,6 +60,7 @@ class TicketController {
         this.messages = messages;
         this.attachments = attachments;
         this.notifications = notifications;
+        this.oversight = oversight;
     }
 
     @GetMapping("/notifications")
@@ -79,14 +81,28 @@ class TicketController {
         notifications.markRead(TicketRequester.from(jwt), id);
     }
 
+    private static TicketOversightService.Request oversightRequest(HttpHeaders headers) {
+        return new TicketOversightService.Request(headers.getFirst("X-Oversight-Purpose"),
+                headers.getFirst("X-Oversight-Reason"));
+    }
+
+    private static boolean requestsOversight(HttpHeaders headers) {
+        return headers.containsHeader("X-Oversight-Purpose") || headers.containsHeader("X-Oversight-Reason");
+    }
+
     @GetMapping("/tickets")
-    TicketQueryService.TicketPage<?> list(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute TicketQuery query) {
-        return queries.list(TicketRequester.from(jwt), query);
+    TicketQueryService.TicketPage<?> list(@AuthenticationPrincipal Jwt jwt, @Valid @ModelAttribute TicketQuery query,
+                                          @RequestHeader HttpHeaders headers) {
+        TicketRequester actor = TicketRequester.from(jwt);
+        return query.scope().equals("oversight") || requestsOversight(headers)
+                ? oversight.list(actor, query, oversightRequest(headers)) : queries.list(actor, query);
     }
 
     @GetMapping("/tickets/{id}")
-    TicketDetail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return queries.detail(TicketRequester.from(jwt), id);
+    TicketDetail detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestHeader HttpHeaders headers) {
+        TicketRequester actor = TicketRequester.from(jwt);
+        return requestsOversight(headers) ? oversight.detail(actor, id, oversightRequest(headers))
+                : queries.detail(actor, id);
     }
 
     @PostMapping(value = "/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -105,8 +121,11 @@ class TicketController {
     }
 
     @GetMapping("/tickets/{id}/attachments/{fileId}")
-    ResponseEntity<byte[]> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId) {
-        var file = attachments.download(TicketRequester.from(jwt), id, fileId);
+    ResponseEntity<byte[]> download(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @PathVariable UUID fileId,
+                                    @RequestHeader HttpHeaders headers) {
+        TicketRequester actor = TicketRequester.from(jwt);
+        var file = requestsOversight(headers) ? oversight.download(actor, id, fileId, oversightRequest(headers))
+                : attachments.download(actor, id, fileId);
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
@@ -117,8 +136,11 @@ class TicketController {
     }
 
     @GetMapping("/tickets/{id}/conversation")
-    ConversationView conversation(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
-        return queries.conversation(TicketRequester.from(jwt), id);
+    ConversationView conversation(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                  @RequestHeader HttpHeaders headers) {
+        TicketRequester actor = TicketRequester.from(jwt);
+        return requestsOversight(headers) ? oversight.conversation(actor, id, oversightRequest(headers))
+                : queries.conversation(actor, id);
     }
 
     @PutMapping("/tickets/{id}/conversation/read")
@@ -130,9 +152,12 @@ class TicketController {
 
     @GetMapping("/tickets/{id}/messages")
     TicketQueryService.TicketPage<MessageView> history(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                                       @RequestHeader HttpHeaders headers,
                                                        @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "20") int size) {
-        return queries.messageHistory(TicketRequester.from(jwt), id, page, size);
+        TicketRequester actor = TicketRequester.from(jwt);
+        return requestsOversight(headers) ? oversight.history(actor, id, page, size, oversightRequest(headers))
+                : queries.messageHistory(actor, id, page, size);
     }
 
     @PostMapping("/tickets/{id}/messages")

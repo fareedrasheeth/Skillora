@@ -144,6 +144,24 @@ Use a bearer token for all three routes. The API derives the account and roles f
 
 Missing and inaccessible notifications return 404. Run `.\mvnw.cmd test "-Dtest=TicketNotification*Test"` from `backend` to check delivery, replay protection and recipient access.
 
+#### Administrative oversight
+
+Migration V12 creates an empty `support_oversight_access` table. Administration owns the grants. Each read needs the `ADMINISTRATOR` role and an active row for the account, ticket and requested purpose. Revoking the row takes effect on the next request. A queue-management grant does not confer oversight.
+
+Include the bearer token and both headers on every oversight request. Keep the reason out of the URL.
+
+```http
+GET /api/v1/support/tickets?scope=oversight&page=0&size=20
+X-Oversight-Purpose: REFERRAL
+X-Oversight-Reason: Review evidence for case 123
+```
+
+Use `AUDIT` or `REFERRAL` with a nonblank, single-line reason of at most 500 characters. The list applies grants before filtering, counting and paging. It uses the limited queue summary. Use the same headers on the existing ticket detail, conversation summary, message history and linked attachment GET routes. Officer activity stays private. Observers have no read marker and see an unread count of zero. Oversight grants no ticket changes, replies, uploads, notification access or live subscriptions.
+
+Invalid context returns 400. A missing role or a list request without matching grants returns 403. Missing and inaccessible individual records return 404. The service requires a `TicketOversightService.AuditRecorder` to acknowledge each read. Until the persistent recorder is connected, authorised oversight requests return 503 with `OVERSIGHT_AUDIT_UNAVAILABLE`. Ordinary participant requests omit the oversight headers and remain independent.
+
+Run `.\mvnw.cmd test "-Dtest=TicketOversightTest"` from `backend` to verify the access rules with a test recorder.
+
 #### Officer queues
 
 Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.

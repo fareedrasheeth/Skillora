@@ -120,7 +120,11 @@ class TicketAttachmentService {
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public Download download(TicketRequester actor, UUID ticketId, UUID fileId) {
-        SupportTicket ticket = queries.conversationTicket(actor, ticketId);
+        return linkedFile(queries.conversationTicket(actor, ticketId), fileId);
+    }
+
+    Download linkedFile(SupportTicket ticket, UUID fileId) {
+        UUID ticketId = ticket.getId();
         // An upload receipt alone grants no access. Require a published link on this ticket.
         return jdbc.query("""
                 SELECT f.file_name, f.content FROM support_file_asset f

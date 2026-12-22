@@ -66,6 +66,9 @@ class TicketQueryService {
 
     public TicketPage<?> list(TicketRequester actor, TicketQuery filters) {
         filters.validateFilters();
+        if (filters.scope().equals("oversight")) {
+            throw TicketIntakeException.forbidden();
+        }
         PageRequest page = PageRequest.of(filters.page(), filters.size(), RECENT_FIRST);
         if (filters.scope().equals("mine")) {
             if (!actor.canSubmit()) {
@@ -77,6 +80,13 @@ class TicketQueryService {
 
         Specification<SupportTicket> visible = officerScope(actor, filters);
         return TicketPage.from(tickets.findBy(visible.and(matching(filters)),
+                query -> query.as(QueueItem.class).page(page)));
+    }
+
+    TicketPage<QueueItem> oversightPage(TicketQuery filters, List<UUID> ticketIds) {
+        Specification<SupportTicket> granted = (ticket, query, cb) -> ticket.get("id").in(ticketIds);
+        PageRequest page = PageRequest.of(filters.page(), filters.size(), RECENT_FIRST);
+        return TicketPage.from(tickets.findBy(granted.and(matching(filters)),
                 query -> query.as(QueueItem.class).page(page)));
     }
 
@@ -196,13 +206,17 @@ class TicketQueryService {
     // Keep access, page contents and totals on the same snapshot during sends or reassignment.
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public TicketPage<MessageView> messageHistory(TicketRequester actor, UUID id, int page, int size) {
+        return messagePage(conversationTicket(actor, id), page, size);
+    }
+
+    TicketPage<MessageView> messagePage(SupportTicket ticket, int page, int size) {
         if (size < 1 || size > 100) {
             throw TicketIntakeException.invalid("size", "Use a page size between 1 and 100.");
         }
         if (page < 0 || (long) page * size > Integer.MAX_VALUE) {
             throw TicketIntakeException.invalid("page", "Choose a non-negative page within the supported range.");
         }
-        UUID conversationId = conversationTicket(actor, id).getConversationId();
+        UUID conversationId = ticket.getConversationId();
         Page<ConversationMessage> history = messages.findByConversationIdOrderByMessageSequenceAsc(
                 conversationId, PageRequest.of(page, size));
         return TicketPage.from(history.map(MessageView::from));
@@ -210,6 +224,11 @@ class TicketQueryService {
 
     public TicketDetail detail(TicketRequester actor, UUID id) {
         SupportTicket ticket = readableTicket(actor, id);
+        return detailView(ticket, isAssignee(actor, ticket));
+    }
+
+    TicketDetail detailView(SupportTicket ticket, boolean includeOfficerActivity) {
+        UUID id = ticket.getId();
         List<UUID> files = jdbc.queryForList("""
                 SELECT file_id FROM support_ticket_attachment WHERE ticket_id = ? ORDER BY file_id
                 """, UUID.class, id);
@@ -221,7 +240,7 @@ class TicketQueryService {
                 """, (row, index) -> new TicketDetail.StatusChange(TicketStatus.valueOf(row.getString("new_value")),
                         row.getTimestamp("occurred_at").toInstant(), row.getString("resolution_summary")),
                 id, ticket.getVersion());
-        return TicketDetail.from(ticket, files, history, isAssignee(actor, ticket) ? officerActivity(ticket) : null);
+        return TicketDetail.from(ticket, files, history, includeOfficerActivity ? officerActivity(ticket) : null);
     }
 
     private List<TicketDetail.Activity> officerActivity(SupportTicket ticket) {

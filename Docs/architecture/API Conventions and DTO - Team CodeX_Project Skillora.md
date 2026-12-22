@@ -14,6 +14,8 @@ The contracts add support and describe the four recommendation routes. Existing 
 
 ## Support tickets, messages and referrals
 
+For administrative reads, include `X-Oversight-Purpose` (`AUDIT` or `REFERRAL`) and `X-Oversight-Reason` (1–500 characters, nonblank). Use `scope=oversight` for the ticket list. Each ticket requires an active grant for the signed-in administrator and the requested purpose. Oversight reads require an audit acknowledgement before returning data. See [administrative oversight](Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#administrative-oversight).
+
 | Method and path | Purpose and access | Request | Success and route-specific validation |
 | --- | --- | --- | --- |
 | `GET /support/ticket-categories` | Users and Officers read active categories | — | 200 list of `TicketCategoryView {id, name}`. List only categories available for support intake. |
@@ -22,7 +24,7 @@ The contracts add support and describe the four recommendation routes. Existing 
 | `PUT /support/notifications/{id}/read` | Recipient marks an alert read | — | 204. Retain the first read time and leave conversation read markers unchanged. |
 | `POST /support/attachments` | User uploads a ticket description attachment | Multipart `file`, optional `companyId` | 201 `{id, fileName, contentType, size}`. Check current company authority when supplied. |
 | `POST /support/tickets/{id}/attachments` | Current participant uploads a message attachment | Multipart `file` | 201 `{id, fileName, contentType, size}`. Derive company from the ticket. Reject resolved and closed tickets with 409. |
-| `GET /support/tickets/{id}/attachments/{fileId}` | Current participant downloads a linked file | — | 200 binary attachment. Return 404 for missing, unlinked or inaccessible files. |
+| `GET /support/tickets/{id}/attachments/{fileId}` | Current participant or audited administrator downloads a linked file | — | 200 binary attachment. Return 404 for missing, unlinked or inaccessible files. |
 | `POST /support/tickets` | User creates a ticket | `TicketCreate {subject, description, categoryId, companyId?, fileIds?}` | 201 `TicketDetail`. Validate nonblank subject and description, active category, role, company membership and file purpose. Server sets OPEN and MEDIUM. |
 | `GET /support/tickets` | User’s own records, Officer’s assigned or queue scope, Admin oversight | `TicketQuery {scope, status?, priority?, categoryId?, q?, page, size}` | 200 `Page<TicketSummary>`. Validate filters. Queue-only views expose minimal metadata. Search only fields visible in the requested scope. |
 | `GET /support/tickets/{id}` | Creator, assigned Officer or audited oversight | — | 200 `TicketDetail` with ordered `statusHistory`. Only the assigned Officer receives `activityHistory`. |

@@ -8,7 +8,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 public record TicketQuery(
-        @Pattern(regexp = "mine|queue|assigned", message = "Use mine, queue or assigned.") String scope,
+        @Pattern(regexp = "mine|queue|assigned|oversight", message = "Use mine, queue, assigned or oversight.") String scope,
         @Pattern(regexp = "assigned|unassigned|me", message = "Use assigned, unassigned or me.") String assignment,
         UUID assigneeId,
         TicketStatus status,
