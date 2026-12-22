@@ -30,12 +30,15 @@ public class TicketIntakeAccess {
         if (!canActFor(actor, request.companyId())) {
             throw TicketIntakeException.forbidden();
         }
-        List<UUID> files = request.fileIds();
+        checkAttachments(actor, request.companyId(), request.fileIds());
+    }
+
+    void checkAttachments(TicketRequester actor, UUID companyId, List<UUID> files) {
         if (new HashSet<>(files).size() != files.size()) {
             throw TicketIntakeException.invalid("fileIds", "Select each attachment only once.");
         }
         if (!files.isEmpty() && !uploads
-                .map(access -> access.canUse(actor.accountId(), request.companyId(), files)).orElse(false)) {
+                .map(access -> access.canUse(actor.accountId(), companyId, files)).orElse(false)) {
             throw TicketIntakeException.forbidden();
         }
     }

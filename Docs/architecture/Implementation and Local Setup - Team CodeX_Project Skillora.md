@@ -62,6 +62,25 @@ The response includes the conversation `id`, `ticketId` and the caller's `unread
 
 Run `.\mvnw.cmd test -Dtest=TicketConversationAccessTest` from `backend` to check metadata and access after reassignment or company membership revocation.
 
+#### Sending a ticket message
+
+Use `POST /api/v1/support/tickets/{id}/messages` with a bearer token and a new `Idempotency-Key` of 1–255 nonblank characters for each message. The same conversation access rules apply on every request, including retries.
+
+```json
+{
+  "body": "Which date did you book?",
+  "requestAdditionalInfo": true
+}
+```
+
+Only the assigned officer can set `requestAdditionalInfo` to true. This requires text and moves an `IN_PROGRESS` ticket to `WAITING_FOR_USER`. The creator's next reply resumes work. Each status change and its message are saved together. Resolved and closed tickets reject new messages with 409.
+
+For an ordinary reply, omit the flag. Supply nonblank `body` text, a list of distinct authorised upload UUIDs in `fileIds`, or both. File references return 403 until the upload service can confirm access.
+
+A successful send returns 201 with `id`, `sequence`, `senderId`, `sentAt`, optional `body` and ordered `fileIds`. Retry the same request with the original key to receive the same receipt. Reusing the sender's key for a different ticket or content returns 409.
+
+Run `.\mvnw.cmd test -Dtest=TicketMessageTest` from `backend` to check sending, access, validation and concurrent retries.
+
 #### Officer queues
 
 Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.

@@ -36,15 +36,17 @@ class TicketController {
     private final TicketAssignmentService assignments;
     private final TicketTriageService triage;
     private final TicketLifecycleService lifecycle;
+    private final TicketMessageService messages;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
                      TicketAssignmentService assignments, TicketTriageService triage,
-                     TicketLifecycleService lifecycle) {
+                     TicketLifecycleService lifecycle, TicketMessageService messages) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
         this.triage = triage;
         this.lifecycle = lifecycle;
+        this.messages = messages;
     }
 
     @GetMapping("/tickets")
@@ -60,6 +62,15 @@ class TicketController {
     @GetMapping("/tickets/{id}/conversation")
     ConversationView conversation(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
         return queries.conversation(TicketRequester.from(jwt), id);
+    }
+
+    @PostMapping("/tickets/{id}/messages")
+    @ResponseStatus(HttpStatus.CREATED)
+    MessageView sendMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                            @RequestHeader(value = "Idempotency-Key", required = false) String key,
+                            @Valid @RequestBody SupportMessageCreate request) {
+        checkKey(key);
+        return messages.send(TicketRequester.from(jwt), id, key, request);
     }
 
     @PutMapping("/tickets/{id}/assignment")
@@ -94,10 +105,14 @@ class TicketController {
     CreatedTicket create(@AuthenticationPrincipal Jwt jwt,
                          @RequestHeader(value = "Idempotency-Key", required = false) String key,
                          @Valid @RequestBody TicketCreate request) {
+        checkKey(key);
+        return intake.create(TicketRequester.from(jwt), key, request);
+    }
+
+    private static void checkKey(String key) {
         if (key == null || key.isBlank() || key.length() > MAX_KEY_LENGTH) {
             throw TicketIntakeException.invalid("Idempotency-Key", "Supply a valid idempotency key.");
         }
-        return intake.create(TicketRequester.from(jwt), key, request);
     }
 
     record ErrorResponse(String code, String message, Map<String, String> fieldErrors, UUID requestId) {
