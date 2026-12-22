@@ -124,6 +124,16 @@ The server checks the bearer token, current assignment, participation and applic
 
 Run `.\mvnw.cmd test "-Dtest=TicketSocketTest"` from `backend` to exercise live connections against a loopback server.
 
+#### Ticket notification delivery
+
+Migration V10 adds a private support outbox and in-app inbox. A ticket change or message queues its notification in the same database transaction. The worker processes up to 50 due items per poll, by default every five seconds. Each successful delivery inserts the inbox entry and removes the pending row in one transaction. A failed delivery stays queued. Retry delays start at five seconds and double up to five minutes.
+
+The creator receives an intake confirmation. Assignment notifies the creator and new officer. Replies go to the other participant when assigned. An information request replaces the generic message alert, and the creator's answer produces one reply alert when work resumes. Other status changes notify the other participant. Resolution also prompts the creator for feedback once per ticket. The deadline tracker can call `TicketNotifications.overdue` with a stable missed-target ID and the assigned ticket.
+
+Use `support.notifications.poll-delay` to change the interval or set `support.notifications.scheduling-enabled=false` to pause the worker. Ticket writes continue to queue deliveries while it is paused. The current delivery target is the support database inbox. Shared notification routes, email and push delivery are outside this implementation.
+
+Run `.\mvnw.cmd test "-Dtest=TicketNotificationTest,TicketNotificationScheduleTest"` from `backend` to check automatic delivery, transaction rollback, recovery after failure and competing workers.
+
 #### Officer queues
 
 Officers with the `CUSTOMER_SUPPORT_OFFICER` role use the same ticket list endpoint and pagination rules. Choose a scope explicitly.

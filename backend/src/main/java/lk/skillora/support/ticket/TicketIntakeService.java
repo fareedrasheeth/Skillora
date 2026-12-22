@@ -17,12 +17,15 @@ class TicketIntakeService {
     private final JdbcTemplate jdbc;
     private final JsonMapper json;
     private final TicketIntakeAccess access;
+    private final TicketNotifications notifications;
 
-    TicketIntakeService(EntityManager entities, JdbcTemplate jdbc, JsonMapper json, TicketIntakeAccess access) {
+    TicketIntakeService(EntityManager entities, JdbcTemplate jdbc, JsonMapper json, TicketIntakeAccess access,
+                        TicketNotifications notifications) {
         this.entities = entities;
         this.jdbc = jdbc;
         this.json = json;
         this.access = access;
+        this.notifications = notifications;
     }
 
     record Category(UUID id, String name) {
@@ -60,6 +63,7 @@ class TicketIntakeService {
         entities.persist(creation);
         // Flush the ticket before JDBC inserts that reference its primary key.
         entities.flush();
+        notifications.ticketChanged(creation);
         for (UUID fileId : request.fileIds()) {
             jdbc.update("INSERT INTO support_ticket_attachment (ticket_id, file_id) VALUES (?, ?)",
                     ticket.getId(), fileId);

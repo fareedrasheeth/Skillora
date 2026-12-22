@@ -16,10 +16,12 @@ import java.util.function.Supplier;
 class TicketEventRecorder {
     private final EntityManager entities;
     private final JdbcTemplate jdbc;
+    private final TicketNotifications notifications;
 
-    TicketEventRecorder(EntityManager entities, JdbcTemplate jdbc) {
+    TicketEventRecorder(EntityManager entities, JdbcTemplate jdbc, TicketNotifications notifications) {
         this.entities = entities;
         this.jdbc = jdbc;
+        this.notifications = notifications;
     }
 
     record Change(SupportTicketEvent.Kind kind, String before, String after, String reason) {
@@ -51,8 +53,10 @@ class TicketEventRecorder {
         UUID requestId = UUID.randomUUID();
         for (Change change : changes) {
             if (!Objects.equals(change.before(), change.after())) {
-                entities.persist(new SupportTicketEvent(ticket, sequence++, actor, requestId,
-                        change.kind(), change.before(), change.after(), change.reason()));
+                var event = new SupportTicketEvent(ticket, sequence++, actor, requestId,
+                        change.kind(), change.before(), change.after(), change.reason());
+                entities.persist(event);
+                notifications.ticketChanged(event);
             }
         }
         // Ticket details read history through JDBC in the same transaction.

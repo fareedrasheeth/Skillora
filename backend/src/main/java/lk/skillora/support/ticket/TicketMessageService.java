@@ -21,15 +21,18 @@ class TicketMessageService {
     private final EntityManager entities;
     private final JdbcTemplate jdbc;
     private final ApplicationEventPublisher events;
+    private final TicketNotifications notifications;
 
     TicketMessageService(TicketQueryService queries, TicketIntakeAccess access, TicketLifecycleService lifecycle,
-                         EntityManager entities, JdbcTemplate jdbc, ApplicationEventPublisher events) {
+                         EntityManager entities, JdbcTemplate jdbc, ApplicationEventPublisher events,
+                         TicketNotifications notifications) {
         this.queries = queries;
         this.access = access;
         this.lifecycle = lifecycle;
         this.entities = entities;
         this.jdbc = jdbc;
         this.events = events;
+        this.notifications = notifications;
     }
 
     @Transactional
@@ -88,6 +91,10 @@ class TicketMessageService {
         for (int position = 0; position < request.fileIds().size(); position++) {
             jdbc.update("INSERT INTO message_attachment (message_id, file_id, file_position) VALUES (?, ?, ?)",
                     id, request.fileIds().get(position), position);
+        }
+        // Information requests already produce a dedicated notification through the status change.
+        if (!request.requestAdditionalInfo()) {
+            notifications.messageCreated(ticket, id, actor.accountId());
         }
         events.publishEvent(new MessageCreated(UUID.randomUUID(), ticketId, id));
         return MessageView.from(entities.find(ConversationMessage.class, id));
