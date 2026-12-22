@@ -35,7 +35,8 @@ class TicketLifecycleService {
 
     @Transactional
     public TicketDetail transition(TicketRequester actor, UUID id, TicketTransition request) {
-        SupportTicket ticket = prepare(actor, id, request.expectedVersion(), request.to());
+        SupportTicket ticket = queries.readableTicket(actor, id);
+        validateTransition(actor, ticket, request.expectedVersion(), request.to());
         TicketStatus from = ticket.getStatus();
         switch (request.to()) {
             case IN_PROGRESS -> {
@@ -76,7 +77,8 @@ class TicketLifecycleService {
     // These changes must commit or roll back with the message or referral that triggered them.
     @Transactional(propagation = Propagation.MANDATORY)
     public void informationRequested(TicketRequester actor, UUID id, long expectedVersion, String message) {
-        SupportTicket ticket = prepare(actor, id, expectedVersion, WAITING_FOR_USER);
+        SupportTicket ticket = queries.conversationTicket(actor, id);
+        validateTransition(actor, ticket, expectedVersion, WAITING_FOR_USER);
         if (message == null || message.isBlank()) {
             throw TicketIntakeException.invalid("body", "Enter the information request.");
         }
@@ -85,7 +87,7 @@ class TicketLifecycleService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void creatorReplied(TicketRequester actor, UUID id, long expectedVersion) {
-        SupportTicket ticket = queries.readableTicket(actor, id);
+        SupportTicket ticket = queries.conversationTicket(actor, id);
         if (!actor.accountId().equals(ticket.getCreatorAccountId())) {
             throw TicketIntakeException.forbidden();
         }
@@ -97,15 +99,15 @@ class TicketLifecycleService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void referralCreated(TicketRequester actor, UUID id, long expectedVersion, String reason) {
-        SupportTicket ticket = prepare(actor, id, expectedVersion, REFERRED_TO_ADMIN);
+        SupportTicket ticket = queries.readableTicket(actor, id);
+        validateTransition(actor, ticket, expectedVersion, REFERRED_TO_ADMIN);
         if (reason == null || reason.isBlank()) {
             throw TicketIntakeException.invalid("reason", "Enter a referral reason.");
         }
         change(ticket, actor, REFERRED_TO_ADMIN, reason.strip(), null);
     }
 
-    private SupportTicket prepare(TicketRequester actor, UUID id, long expectedVersion, TicketStatus to) {
-        SupportTicket ticket = queries.readableTicket(actor, id);
+    private void validateTransition(TicketRequester actor, SupportTicket ticket, long expectedVersion, TicketStatus to) {
         // Both the authorised creator and the current officer may reopen a ticket.
         if (to != REOPENED && (!actor.isOfficer() || !actor.accountId().equals(ticket.getAssignedOfficerId()))) {
             throw TicketIntakeException.forbidden();
@@ -114,7 +116,6 @@ class TicketLifecycleService {
         if (!ticket.getStatus().canMoveTo(to)) {
             throw invalidTransition();
         }
-        return ticket;
     }
 
     private void change(SupportTicket ticket, TicketRequester actor, TicketStatus to, String reason, String resolution) {

@@ -158,6 +158,13 @@ class TicketQueryService {
                 .orElseThrow(TicketIntakeException::notFound);
     }
 
+    SupportTicket conversationTicket(TicketRequester actor, UUID id) {
+        // A participant can lose their role or company access while still in the conversation.
+        return tickets.findForParticipant(id, actor.accountId())
+                .filter(ticket -> canRead(actor, ticket))
+                .orElseThrow(TicketIntakeException::notFound);
+    }
+
     public TicketDetail detail(TicketRequester actor, UUID id) {
         SupportTicket ticket = readableTicket(actor, id);
         List<UUID> files = jdbc.queryForList("""
