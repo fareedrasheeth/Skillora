@@ -11,6 +11,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +23,7 @@ import java.util.UUID;
 import static lk.skillora.support.ticket.TicketOversightService.Operation.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -55,7 +57,7 @@ class TicketOversightTest {
     private TicketMessageService messages;
     @MockitoBean
     private JwtDecoder decoder;
-    @MockitoBean
+    @MockitoSpyBean
     private TicketOversightService.AuditRecorder audit;
 
     private UUID category;
@@ -65,7 +67,6 @@ class TicketOversightTest {
     @BeforeEach
     void setUp() {
         authenticate("ADMINISTRATOR");
-        when(audit.record(any())).thenReturn(true);
         category = jdbc.queryForObject("SELECT id FROM ticket_category WHERE name = 'Other'", UUID.class);
         ticket = create();
         path = TICKETS + "/" + ticket.id();
@@ -138,6 +139,11 @@ class TicketOversightTest {
         var first = recorded.getAllValues().getFirst();
         assertThat(first.operation()).isEqualTo(LIST);
         assertThat(first.ticketIds()).containsExactly(ticket.id());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM support_oversight_audit WHERE admin_account_id = ?",
+                Integer.class, admin)).isEqualTo(3);
+        assertThat(jdbc.queryForList("""
+                SELECT request_id FROM support_oversight_audit_ticket WHERE ticket_id = ?
+                """, UUID.class, ticket.id())).containsExactly(first.requestId());
     }
 
     @Test
@@ -163,6 +169,13 @@ class TicketOversightTest {
             assertThat(access.reason()).isEqualTo("Review case 123");
             assertThat(access.purpose()).isEqualTo("REFERRAL");
             assertThat(access.ticketIds()).containsExactly(ticket.id());
+            assertThat(jdbc.queryForObject("""
+                    SELECT a.operation FROM support_oversight_audit a
+                    JOIN support_oversight_audit_ticket t ON a.request_id = t.request_id
+                    WHERE a.request_id = ? AND a.admin_account_id = ? AND t.ticket_id = ?
+                      AND a.reason = 'Review case 123' AND a.purpose = 'REFERRAL'
+                      AND a.occurred_at IS NOT NULL AND a.file_id IS NULL
+                    """, String.class, access.requestId(), admin, ticket.id())).isEqualTo(access.operation().name());
         });
     }
 
@@ -188,6 +201,9 @@ class TicketOversightTest {
         verify(audit).record(recorded.capture());
         assertThat(recorded.getValue().operation()).isEqualTo(DOWNLOAD);
         assertThat(recorded.getValue().fileId()).isEqualTo(file);
+        assertThat(jdbc.queryForList("""
+                SELECT file_id FROM support_oversight_audit WHERE admin_account_id = ? AND operation = 'DOWNLOAD'
+                """, UUID.class, admin)).containsExactly(file);
     }
 
     @Test
@@ -209,7 +225,8 @@ class TicketOversightTest {
     @Test
     void failedAuditBlocksTheResponse() throws Exception {
         grant(ticket, "AUDIT");
-        when(audit.record(any())).thenReturn(false);
+        doThrow(new org.springframework.dao.DataAccessResourceFailureException("Audit offline"))
+                .when(audit).record(any());
         read(path, "AUDIT").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("OVERSIGHT_AUDIT_UNAVAILABLE"))
                 .andExpect(jsonPath("$.description").doesNotExist());

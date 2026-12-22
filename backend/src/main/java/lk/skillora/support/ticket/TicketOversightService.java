@@ -1,5 +1,6 @@
 package lk.skillora.support.ticket;
 
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -7,7 +8,6 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 // Keep oversight separate from the participant checks used for writes and live subscriptions.
@@ -25,10 +25,10 @@ class TicketOversightService {
     private final TicketRepository tickets;
     private final TicketQueryService queries;
     private final TicketAttachmentService attachments;
-    private final Optional<AuditRecorder> recorder;
+    private final AuditRecorder recorder;
 
     TicketOversightService(JdbcTemplate jdbc, TicketRepository tickets, TicketQueryService queries,
-                           TicketAttachmentService attachments, Optional<AuditRecorder> recorder) {
+                           TicketAttachmentService attachments, AuditRecorder recorder) {
         this.jdbc = jdbc;
         this.tickets = tickets;
         this.queries = queries;
@@ -58,7 +58,7 @@ class TicketOversightService {
     }
 
     interface AuditRecorder {
-        boolean record(Access access);
+        void record(Access access);
     }
 
     public TicketQueryService.TicketPage<TicketQueryService.QueueItem> list(
@@ -119,7 +119,9 @@ class TicketOversightService {
     private void audit(TicketRequester actor, Request request, Operation operation, List<UUID> ids, UUID fileId) {
         Access access = new Access(UUID.randomUUID(), actor.accountId(), request.purpose(),
                 request.reason().strip(), operation, ids, fileId);
-        if (!recorder.map(audit -> audit.record(access)).orElse(false)) {
+        try {
+            recorder.record(access);
+        } catch (DataAccessException unavailable) {
             throw new TicketIntakeException(HttpStatus.SERVICE_UNAVAILABLE, "OVERSIGHT_AUDIT_UNAVAILABLE",
                     "Oversight access requires an audit record.");
         }

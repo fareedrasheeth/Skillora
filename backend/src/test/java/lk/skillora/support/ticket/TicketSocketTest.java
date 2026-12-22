@@ -22,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.net.http.WebSocket;
 import java.time.Instant;
 import java.util.List;
@@ -50,6 +52,8 @@ class TicketSocketTest {
     private TicketAssignmentService assignments;
     @Autowired
     private TicketMessageService messages;
+    @Autowired
+    private TicketNotificationWorker notifications;
     @Autowired
     private TicketQueryService queries;
     @Autowired
@@ -169,6 +173,56 @@ class TicketSocketTest {
         String frame = next();
         assertThat(frame).startsWith("MESSAGE\n").contains("destination:" + topic).doesNotContain("Private reply");
         return json.readTree(frame.substring(frame.indexOf("\n\n") + 2, frame.indexOf('\0')));
+    }
+
+    @Test
+    void httpReplyReachesSubscriberAndKeepsAlertAndMessageReadsIndependent(@LocalServerPort int port)
+            throws Exception {
+        subscribe(creator);
+        var http = HttpClient.newHttpClient();
+        String root = "http://127.0.0.1:" + port + "/api/v1/support";
+        String path = root + "/tickets/" + ticket.id();
+        var reply = HttpRequest.newBuilder(URI.create(path + "/messages"))
+                .header("Authorization", "Bearer " + officer.accountId())
+                .header("Idempotency-Key", "reply")
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString("""
+                        {"body":"Private reply"}
+                        """)).build();
+        var handler = HttpResponse.BodyHandlers.ofString();
+        var receipt = http.send(reply, handler);
+        assertThat(receipt.statusCode()).isEqualTo(201);
+        String messageId = json.readTree(receipt.body()).get("id").asString();
+        assertThat(event().get("messageId").asString()).isEqualTo(messageId);
+        assertThat(http.send(reply, handler).body()).isEqualTo(receipt.body());
+
+        var requester = HttpRequest.newBuilder().header("Authorization", "Bearer " + creator.accountId());
+        var history = requester.uri(URI.create(path + "/messages?page=0&size=1")).build();
+        var page = json.readTree(http.send(history, handler).body());
+        assertThat(page.get("totalItems").asInt()).isOne();
+        assertThat(page.get("items").get(0).get("id").asString()).isEqualTo(messageId);
+
+        notifications.deliverPending();
+        var inbox = requester.uri(URI.create(root + "/notifications")).build();
+        var alerts = json.readTree(http.send(inbox, handler).body()).get("items").valueStream()
+                .filter(item -> item.get("kind").asString().equals("MESSAGE")).toList();
+        assertThat(alerts).hasSize(1);
+        var alert = alerts.getFirst();
+        assertThat(alert.get("ticketId").asString()).isEqualTo(ticket.id().toString());
+        var summary = requester.uri(URI.create(path + "/conversation")).build();
+        var readAlert = requester.uri(URI.create(root + "/notifications/" + alert.get("id").asString() + "/read"))
+                .PUT(HttpRequest.BodyPublishers.noBody()).build();
+        assertThat(http.send(readAlert, handler).statusCode()).isEqualTo(204);
+        assertThat(json.readTree(http.send(summary, handler).body()).get("unreadCount").asInt()).isOne();
+        var readMessage = requester.uri(URI.create(path + "/conversation/read"))
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString("{\"throughMessageId\":\"" + messageId + "\"}")).build();
+        assertThat(http.send(readMessage, handler).statusCode()).isEqualTo(204);
+        assertThat(json.readTree(http.send(summary, handler).body()).get("unreadCount").asInt()).isZero();
+
+        when(memberships.canRepresent(creator.accountId(), company)).thenReturn(false);
+        assertThat(http.send(history, handler).statusCode()).isEqualTo(404);
+        assertThat(http.send(readAlert, handler).statusCode()).isEqualTo(404);
     }
 
     @Test

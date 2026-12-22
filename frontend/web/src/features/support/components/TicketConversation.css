@@ -1,0 +1,60 @@
+.connected-tickets .ticket-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 20px 0;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ticket-thread .thread-tools, .ticket-thread label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ticket-thread .thread-tools h3 { margin: 0; }
+.ticket-thread small, .ticket-thread [role="status"] { color: var(--color-text-secondary); font-size: 13px; }
+.ticket-thread .thread-message {
+  align-self: flex-start;
+  max-width: 90%;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px 14px 14px 3px;
+}
+.ticket-thread .thread-message[data-mine="true"] {
+  align-self: flex-end;
+  background: var(--color-hover);
+  border-radius: 14px 14px 3px 14px;
+}
+.ticket-thread .thread-message p { white-space: pre-wrap; margin: 6px 0 0; line-height: 1.5; }
+.ticket-thread form { display: grid; gap: 12px; }
+.ticket-thread textarea {
+  font: inherit;
+  resize: vertical;
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  color: var(--color-text-primary);
+  background: var(--color-surface);
+}
+.connected-tickets .ticket-thread button, .ticket-thread .thread-attach {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 14px;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+.ticket-thread .thread-attach { position: relative; }
+.thread-attach input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.thread-attach:focus-within { outline: 2px solid currentColor; }
+.connected-tickets .ticket-thread button[type="submit"] {
+  margin-left: auto;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  padding: 10px 16px;
+  border-radius: 10px;
+}
+.ticket-thread button:disabled { opacity: .55; cursor: default; }

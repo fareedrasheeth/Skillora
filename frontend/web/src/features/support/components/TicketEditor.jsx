@@ -10,6 +10,7 @@ export default function TicketEditor({
   const dialog = useRef(null);
   const [mode, setMode] = useState(type);
   const [error, setError] = useState('');
+  const [file, setFile] = useState(null);
   const [target, setTarget] = useState(ticket?.assigneeId ? 'other' : 'me');
   const title = { create: 'New ticket', assign: 'Assignment', triage: 'Priority and category' }[mode] || action?.name;
 
@@ -23,7 +24,7 @@ export default function TicketEditor({
       const subject = value('subject');
       const description = value('description');
       if (!subject || !description) return setError('Enter a subject and description.');
-      const draft = { subject, description, categoryId: value('categoryId'), companyId };
+      const draft = { subject, description, categoryId: value('categoryId'), companyId, file };
       onSave(() => submit(draft), setError);
     } else if (mode === 'assign') {
       const officerId = target === 'other' ? value('officerId') : ticket.assigneeId ? accountId : undefined;
@@ -89,6 +90,10 @@ export default function TicketEditor({
           <>
             <label>Subject<input name="subject" required /></label>
             <label>Description<textarea name="description" required rows={5} /></label>
+            <label>Attachment (PDF, PNG or JPEG)
+              <input type="file" accept="application/pdf,image/png,image/jpeg"
+                onChange={event => setFile(event.target.files[0])} />
+            </label>
           </>
         ) : action?.field === 'resolution' ? (
           <label>Resolution summary<textarea name="resolution" required rows={5} /></label>

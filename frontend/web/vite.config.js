@@ -5,7 +5,10 @@ import { defineConfig, loadEnv } from 'vite'
 export default defineConfig(({ mode }) => ({
   server: {
     proxy: {
-      '/api': loadEnv(mode, process.cwd(), 'API_PROXY_TARGET').API_PROXY_TARGET || 'http://localhost:8080',
+      '/api': {
+        target: loadEnv(mode, process.cwd(), 'API_PROXY_TARGET').API_PROXY_TARGET || 'http://localhost:8080',
+        ws: true,
+      },
     },
   },
   devtools: {

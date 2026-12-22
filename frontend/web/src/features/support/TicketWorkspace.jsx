@@ -8,10 +8,11 @@ import SupportLayout from './components/SupportLayout';
 import QueuePagination from './components/QueuePagination';
 import TicketEditor from './components/TicketEditor';
 import TicketDetails from './pages/TicketDetails';
+import TicketConversation from './components/TicketConversation';
 import './pages/TicketQueue.css';
 import './TicketWorkspace.css';
 
-const { useTickets } = ticketHooks(React);
+const { useTickets, useNotifications } = ticketHooks(React);
 const pageSize = 7;
 const officerPages = [
   { label: 'Inbox', icon: Inbox, scope: 'assigned' },
@@ -35,6 +36,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
   const query = { ...filters, scope: page.scope, size: pageSize };
   const { list, detail, categories, save, saving, submit, refresh } = useTickets(api, query, ticketId);
   const current = ticketId ? detail : list;
+  const alerts = useNotifications(api);
   const options = categories.data ?? [];
   const categoryName = id => options.find(category => category.id === id)?.name ?? id;
   const workspace = {
@@ -93,7 +95,8 @@ export default function TicketWorkspace({ session, onSignOut }) {
 
   return (
     <SupportLayout
-      workspace={workspace} title={page.label} notifications={[]} onSignOut={onSignOut}
+      workspace={workspace} title={page.label} notifications={alerts.items} onSignOut={onSignOut}
+      alerts={alerts} onMarkRead={alerts.markRead} onOpenTicket={open}
       onNavigate={Object.fromEntries(navigation.map(item => [item.label, () => navigate(item)]))}
       searchLabel="Search tickets" onSearch={() => {
         if (ticketId) open(null);
@@ -153,8 +156,12 @@ export default function TicketWorkspace({ session, onSignOut }) {
         </div>
         {categories.error && <p role="alert">Categories unavailable. {categories.error.message}</p>}
         {current.error && <p role="alert">{current.error.message}</p>}
+        {alerts.error && <p role="alert">Notifications unavailable. {alerts.error}</p>}
         {detail.data && <TicketDetails ticket={detail.data} officer={officer} accountId={accountId}
-          categoryName={categoryName} onEdit={setEditing} />}
+          categoryName={categoryName} onEdit={setEditing}>
+          <TicketConversation key={ticketId} api={api} ticket={detail.data} accountId={accountId}
+            officer={officer} refresh={refresh} />
+        </TicketDetails>}
         {list.data && (
           <section className="ticket-table-container" aria-label="Ticket results">
             <div className="ticket-table-scroll">

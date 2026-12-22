@@ -9,6 +9,7 @@ import { helpTheme } from './helpTheme';
 import { SupportButton, SupportField, SupportHeader } from './SupportControls';
 import ContactSupport from './ContactSupport';
 import HelpCentre from './HelpCentre';
+import { TicketConversation, TicketNotifications } from './TicketMessaging';
 
 const { useTickets } = ticketHooks(React);
 const blank = { categoryId: '', subject: '', description: '' };
@@ -98,6 +99,7 @@ function Tickets({ role, theme, session, onExit }) {
               <Text style={{ fontSize: 20, fontWeight: '700', color: theme.ink }}>{ticket.subject}</Text>
               <Text style={{ color: theme.sub }}>{ticket.id} · {label(ticket.status)} · {label(ticket.priority)}</Text>
               <Text style={{ color: theme.ink }}>{ticket.description}</Text>
+              <TicketConversation key={id} api={api} ticket={ticket} theme={theme} refresh={refresh} />
               <Text style={{ color: theme.ink, fontWeight: '700' }}>Status history</Text>
               {ticket.statusHistory.map((item, index) => (
                 <Text key={index} style={{ color: theme.sub }}>
@@ -135,6 +137,7 @@ function Tickets({ role, theme, session, onExit }) {
       loadingTickets={list.loading || list.error}
       ticketControls={(
         <>
+          <TicketNotifications api={api} theme={theme} onOpen={setId} />
           {list.loading && <Text style={{ color: theme.sub }}>Loading tickets…</Text>}
           {!!(error || list.error || categories.error) && (
             <Text accessibilityRole="alert" style={{ color: theme.error }}>

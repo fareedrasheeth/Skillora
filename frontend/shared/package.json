@@ -8,5 +8,8 @@
     "./contracts/support": "./src/contracts/support/tickets.js",
     "./hooks/support": "./src/hooks/support/tickets.js",
     "./src/recommendations/*": "./src/recommendations/*.js"
+  },
+  "dependencies": {
+    "@stomp/stompjs": "^7.5.0"
   }
 }

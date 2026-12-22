@@ -7,7 +7,7 @@
 Check off completed work and add a commit, pull request, or test reference when available.
 
 - [ ] Deliver the officer portal, ticket intake, queues, assignment, prioritisation, and ticket lifecycle.
-- [ ] Implement ticket messaging, notifications, access checks, and audited admin oversight.
+- [x] Implement ticket messaging, notifications, access checks, and audited admin oversight. [Workflow and access tests](Docs/requirements/Support%20Acceptance%20and%20Traceability.md)
 - [ ] Deliver the Help Centre, response templates, and support feedback.
 - [ ] Implement referral intake and user updates for disputes, warranty and rework, verification, fraud, and suspensions. Include the dedicated form for appeals when sign-in is blocked.
 - [ ] Deliver response-time tracking and support analytics, and provide agreed aggregates for the admin overview.

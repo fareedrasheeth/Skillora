@@ -158,7 +158,9 @@ X-Oversight-Reason: Review evidence for case 123
 
 Use `AUDIT` or `REFERRAL` with a nonblank, single-line reason of at most 500 characters. The list applies grants before filtering, counting and paging. It uses the limited queue summary. Use the same headers on the existing ticket detail, conversation summary, message history and linked attachment GET routes. Officer activity stays private. Observers have no read marker and see an unread count of zero. Oversight grants no ticket changes, replies, uploads, notification access or live subscriptions.
 
-Invalid context returns 400. A missing role or a list request without matching grants returns 403. Missing and inaccessible individual records return 404. The service requires a `TicketOversightService.AuditRecorder` to acknowledge each read. Until the persistent recorder is connected, authorised oversight requests return 503 with `OVERSIGHT_AUDIT_UNAVAILABLE`. Ordinary participant requests omit the oversight headers and remain independent.
+Invalid context returns 400. A missing role or a list request without matching grants returns 403. Missing and inaccessible individual records return 404.
+
+Migration V13 records each authorised read in `support_oversight_audit` with a request UUID, administrator, time, operation, purpose, reason and optional download file ID. `support_oversight_audit_ticket` identifies only the tickets returned by that request. An empty page has an event with no targets. Use a case reference in the reason and keep private content out of it. The transaction must save the audit before releasing the response. An audit write failure returns 503 with `OVERSIGHT_AUDIT_UNAVAILABLE`. Ordinary participant requests omit the oversight headers and remain independent.
 
 Run `.\mvnw.cmd test "-Dtest=TicketOversightTest"` from `backend` to verify the access rules with a test recorder.
 
@@ -272,7 +274,9 @@ Both previews work without the API. For live data, start Spring Boot with the tr
 
 For integration with shared sign-in, pass `session` and `onSignOut` to the platform's `App`. The session supplies `accountId`, a stable `getAccessToken()` function, optional `name` and `companyId`, and either the web `officer` flag or Android requester `role` (`customer`, `professional`, `company`). Spring authorises every request. The development token form is separate from production authentication.
 
-The live screens use the ticket APIs only. Messaging, uploads, referrals, feedback and notifications still have separate preview flows. Failed requests never substitute preview tickets.
+Open a connected ticket to read earlier replies, attach a PDF, PNG or JPEG, or download a linked file. Each submission can upload one file. On Android, choose a destination folder to save a download. With work in progress the assigned officer can select **Request more information** and send a question. The creator's reply resumes work.
+
+Proxy WebSocket upgrades on `/api/v1/support/ws` alongside HTTP. Both clients refresh the open conversation after subscribing, receiving a message or reconnecting. A 30-second refresh covers missed events. Marking a page read advances through its last displayed message. The web bell and Android notifications list refresh every 15 seconds and show unread counts for the current page. Opening an alert checks recipient access again and marks only the alert read. Referrals and feedback remain in preview.
 
 ## Verification
 

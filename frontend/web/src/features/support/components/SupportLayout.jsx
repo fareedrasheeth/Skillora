@@ -29,7 +29,7 @@ const officerWorkspace = {
 
 function SupportLayout({
   children, title, searchData, onSearchResult, onNavigate, notifications, onMarkRead, onOpenTicket, onSignOut,
-  workspace = officerWorkspace, onSearch, searchLabel = 'Search support', preview = false,
+  workspace = officerWorkspace, onSearch, searchLabel = 'Search support', preview = false, alerts,
 }) {
   const { name, navigation, user, role, initials } = workspace;
   const [showMenu, setShowMenu] = useState(desktop.matches);
@@ -154,6 +154,7 @@ function SupportLayout({
           />
         )}
         <NotificationDrawer
+          alerts={alerts}
           dialogRef={notificationDialog}
           notifications={updates}
           onMarkRead={onMarkRead}

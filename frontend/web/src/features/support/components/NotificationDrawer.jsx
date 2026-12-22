@@ -2,9 +2,10 @@ import { Bell } from 'lucide-react';
 import TicketDrawer from './TicketDrawer';
 import './NotificationDrawer.css';
 
-function NotificationDrawer({ dialogRef, notifications, onMarkRead, onMarkAllRead, onOpenTicket }) {
+function NotificationDrawer({ dialogRef, notifications, onMarkRead, onMarkAllRead, onOpenTicket, alerts }) {
   function openNotification(item) {
     dialogRef.current.close();
+    if (alerts) return alerts.markRead([item], onOpenTicket);
     onMarkRead([item]);
     onOpenTicket(item.ticketId);
   }
@@ -31,8 +32,12 @@ function NotificationDrawer({ dialogRef, notifications, onMarkRead, onMarkAllRea
             </button>
           </li>
         ))}
-        {!notifications.length && <li>No notifications for your assigned tickets.</li>}
+        {alerts?.loading && <li>Loading notifications…</li>}
+        {alerts?.error && <li role="alert">{alerts.error}</li>}
+        {!notifications.length && !alerts?.loading && !alerts?.error && <li>No notifications.</li>}
       </ul>
+      {alerts?.previous && <button type="button" onClick={alerts.previous}>Newer notifications</button>}
+      {alerts?.next && <button type="button" onClick={alerts.next}>Older notifications</button>}
     </TicketDrawer>
   );
 }

@@ -4,7 +4,7 @@ import ActivityDrawer from '../components/ActivityDrawer';
 import './AssignedTicket.css';
 import './Inbox.css';
 
-export default function TicketDetails({ ticket, officer, accountId, categoryName, onEdit }) {
+export default function TicketDetails({ ticket, officer, accountId, categoryName, onEdit, children }) {
   const dialog = useRef(null);
   const assigned = officer && ticket.assigneeId === accountId;
   const events = ticket.activityHistory?.map(event => {
@@ -30,6 +30,7 @@ export default function TicketDetails({ ticket, officer, accountId, categoryName
           {ticket.description}
           <time>{new Date(ticket.createdAt).toLocaleString()}</time>
         </div>
+        {children}
         <h3>Status history</h3>
         <ol className="ticket-statuses">
           {ticket.statusHistory.map((item, index) => (

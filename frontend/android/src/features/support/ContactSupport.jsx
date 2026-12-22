@@ -8,6 +8,7 @@ import ChevronDown from 'lucide-react-native/icons/chevron-down';
 import Clock3 from 'lucide-react-native/icons/clock-3';
 import Paperclip from 'lucide-react-native/icons/paperclip';
 import { AttachmentSheet, Sheet } from './SupportSheets';
+import { TicketFilePicker } from './TicketMessaging';
 import { helpTheme } from './helpTheme';
 import { SupportButton, SupportHeader, SupportRow } from './SupportControls';
 
@@ -88,6 +89,8 @@ export default function ContactSupport({ role, requester, categories, draft, onC
           );
         })}
 
+        {connected && <TicketFilePicker theme={theme} file={draft.file} disabled={saving}
+          onChange={file => update('file', file)} />}
         {!connected && <SupportRow icon={Paperclip} background={theme.sky} color={theme.blue} theme={theme}
           title={draft.attachment ? 'Change attachment' : 'Add attachment'}
           detail={draft.attachment || 'Visible to authorised reviewers'} onPress={() => openSheet('attachment')} />}
