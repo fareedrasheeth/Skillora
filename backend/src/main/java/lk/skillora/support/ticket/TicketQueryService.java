@@ -107,12 +107,16 @@ class TicketQueryService {
         };
     }
 
-    private Specification<SupportTicket> ownedBy(TicketRequester actor) {
+    List<UUID> authorisedCompanies(TicketRequester actor) {
         // Apply membership checks before counting and paging, once per distinct company.
-        List<UUID> companies = actor.roles().contains("COMPANY")
+        return actor.roles().contains("COMPANY")
                 ? tickets.findCompanyIdsByCreator(actor.accountId()).stream()
                         .filter(id -> access.canActFor(actor, id)).toList()
                 : List.of();
+    }
+
+    private Specification<SupportTicket> ownedBy(TicketRequester actor) {
+        List<UUID> companies = authorisedCompanies(actor);
         return (ticket, query, cb) -> {
             Predicate personal = actor.canSubmitPersonally()
                     ? cb.isNull(ticket.get("creatorCompanyId")) : cb.disjunction();

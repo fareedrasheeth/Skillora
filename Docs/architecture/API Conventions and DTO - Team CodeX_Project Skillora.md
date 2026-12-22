@@ -17,6 +17,9 @@ The contracts add support and describe the four recommendation routes. Existing 
 | Method and path | Purpose and access | Request | Success and route-specific validation |
 | --- | --- | --- | --- |
 | `GET /support/ticket-categories` | Users and Officers read active categories | — | 200 list of `TicketCategoryView {id, name}`. List only categories available for support intake. |
+| `GET /support/notifications` | Recipient lists currently accessible in-app alerts | `page, size` | 200 `Page<NotificationView>` ordered by creation time descending, then ID. |
+| `GET /support/notifications/{id}` | Recipient opens an alert | — | 200 `NotificationView {id, ticketId, kind, createdAt, read}`. A missing or inaccessible alert returns 404. |
+| `PUT /support/notifications/{id}/read` | Recipient marks an alert read | — | 204. Retain the first read time and leave conversation read markers unchanged. |
 | `POST /support/attachments` | User uploads a ticket description attachment | Multipart `file`, optional `companyId` | 201 `{id, fileName, contentType, size}`. Check current company authority when supplied. |
 | `POST /support/tickets/{id}/attachments` | Current participant uploads a message attachment | Multipart `file` | 201 `{id, fileName, contentType, size}`. Derive company from the ticket. Reject resolved and closed tickets with 409. |
 | `GET /support/tickets/{id}/attachments/{fileId}` | Current participant downloads a linked file | — | 200 binary attachment. Return 404 for missing, unlinked or inaccessible files. |

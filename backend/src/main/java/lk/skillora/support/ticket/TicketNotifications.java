@@ -26,13 +26,8 @@ class TicketNotifications {
         UUID creator = ticket.getCreatorAccountId();
         UUID officer = ticket.getAssignedOfficerId();
         switch (event.getKind()) {
-            case CREATED -> enqueue(ticket, event.getId(), creator, Kind.CREATED);
-            case ASSIGNMENT_CHANGED -> {
-                enqueue(ticket, event.getId(), officer, Kind.ASSIGNED);
-                if (!creator.equals(officer)) {
-                    enqueue(ticket, event.getId(), creator, Kind.ASSIGNED);
-                }
-            }
+            case CREATED -> enqueue(ticket, event.getId(), Kind.CREATED, creator);
+            case ASSIGNMENT_CHANGED -> enqueue(ticket, event.getId(), Kind.ASSIGNED, creator, officer);
             case STATUS_CHANGED -> statusChanged(event);
             case PRIORITY_CHANGED, CATEGORY_CHANGED -> { /* Internal triage only. */ }
         }
@@ -55,10 +50,10 @@ class TicketNotifications {
             case CLOSED -> Kind.CLOSED;
             default -> Kind.STATUS_CHANGED;
         };
-        enqueue(ticket, event.getId(), recipient, kind);
+        enqueue(ticket, event.getId(), kind, recipient);
         if (status == TicketStatus.RESOLVED) {
             // The requester can rate a ticket once, even if it is reopened.
-            enqueue(ticket, ticket.getId(), creator, Kind.FEEDBACK_REQUESTED);
+            enqueue(ticket, ticket.getId(), Kind.FEEDBACK_REQUESTED, creator);
         }
     }
 
@@ -66,22 +61,31 @@ class TicketNotifications {
         UUID recipient = sender.equals(ticket.getCreatorAccountId())
                 ? ticket.getAssignedOfficerId() : ticket.getCreatorAccountId();
         if (!sender.equals(recipient)) {
-            enqueue(ticket, messageId, recipient, Kind.MESSAGE);
+            enqueue(ticket, messageId, Kind.MESSAGE, recipient);
         }
     }
 
     // The deadline tracker owns the stable ID for each missed target in a ticket cycle.
     void overdue(SupportTicket ticket, UUID deadlineEventId) {
-        enqueue(ticket, deadlineEventId, ticket.getAssignedOfficerId(), Kind.OVERDUE);
+        enqueue(ticket, deadlineEventId, Kind.OVERDUE, ticket.getAssignedOfficerId());
     }
 
-    private void enqueue(SupportTicket ticket, UUID source, UUID recipient, Kind kind) {
-        if (recipient == null) {
-            return; // An unassigned ticket has no officer recipient.
+    private void enqueue(SupportTicket ticket, UUID source, Kind kind, UUID... recipients) {
+        // Claim the whole event atomically. A replay after reassignment must not target the new officer.
+        int claimed = jdbc.update("""
+                INSERT INTO support_notification_event (source_event_id, channel, ticket_id)
+                VALUES (?, 'IN_APP', ?) ON CONFLICT DO NOTHING
+                """, source, ticket.getId());
+        if (claimed == 0) {
+            return;
         }
-        jdbc.update("""
-                INSERT INTO support_notification_outbox (id, source_event_id, ticket_id, recipient_account_id, kind)
-                VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
-                """, UUID.randomUUID(), source, ticket.getId(), recipient, kind.name());
+        for (UUID recipient : recipients) {
+            if (recipient != null) {
+                jdbc.update("""
+                        INSERT INTO support_notification_outbox (id, source_event_id, ticket_id, recipient_account_id, kind)
+                        VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+                        """, UUID.randomUUID(), source, ticket.getId(), recipient, kind.name());
+            }
+        }
     }
 }

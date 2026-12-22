@@ -45,10 +45,12 @@ class TicketController {
     private final TicketLifecycleService lifecycle;
     private final TicketMessageService messages;
     private final TicketAttachmentService attachments;
+    private final TicketNotificationService notifications;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
                      TicketAssignmentService assignments, TicketTriageService triage,
-                     TicketLifecycleService lifecycle, TicketMessageService messages, TicketAttachmentService attachments) {
+                     TicketLifecycleService lifecycle, TicketMessageService messages, TicketAttachmentService attachments,
+                     TicketNotificationService notifications) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
@@ -56,6 +58,25 @@ class TicketController {
         this.lifecycle = lifecycle;
         this.messages = messages;
         this.attachments = attachments;
+        this.notifications = notifications;
+    }
+
+    @GetMapping("/notifications")
+    TicketQueryService.TicketPage<TicketNotificationService.Item> notifications(
+            @AuthenticationPrincipal Jwt jwt, @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return notifications.list(TicketRequester.from(jwt), page, size);
+    }
+
+    @GetMapping("/notifications/{id}")
+    TicketNotificationService.Item notification(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        return notifications.get(TicketRequester.from(jwt), id);
+    }
+
+    @PutMapping("/notifications/{id}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void readNotification(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id) {
+        notifications.markRead(TicketRequester.from(jwt), id);
     }
 
     @GetMapping("/tickets")

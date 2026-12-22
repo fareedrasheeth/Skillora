@@ -132,7 +132,17 @@ The creator receives an intake confirmation. Assignment notifies the creator and
 
 Use `support.notifications.poll-delay` to change the interval or set `support.notifications.scheduling-enabled=false` to pause the worker. Ticket writes continue to queue deliveries while it is paused. The current delivery target is the support database inbox. Shared notification routes, email and push delivery are outside this implementation.
 
-Run `.\mvnw.cmd test "-Dtest=TicketNotificationTest,TicketNotificationScheduleTest"` from `backend` to check automatic delivery, transaction rollback, recovery after failure and competing workers.
+Migration V11 records each source event once per channel, including events already pending or delivered under V10. Replaying an event preserves the original recipients and read state. Before delivery the worker checks the current ticket participants and company membership. A revoked delivery is discarded. A failed lookup that raises an exception is retried.
+
+#### Reading support notifications
+
+Use a bearer token for all three routes. The API derives the account and roles from the token. Notifications are visible only to their recipient while they have access to the support conversation. This applies before counting and paging. Another participant cannot read the recipient's inbox entry.
+
+- `GET /api/v1/support/notifications?page=0&size=20` lists the newest accessible notifications first. Page size is 1–100.
+- `GET /api/v1/support/notifications/{id}` returns `id`, `ticketId`, `kind`, `createdAt` and `read`. Open the ticket through the usual ticket endpoint, which checks access again.
+- `PUT /api/v1/support/notifications/{id}/read` returns 204 and preserves the first read time on retries. Reading an alert leaves the message unread count unchanged.
+
+Missing and inaccessible notifications return 404. Run `.\mvnw.cmd test "-Dtest=TicketNotification*Test"` from `backend` to check delivery, replay protection and recipient access.
 
 #### Officer queues
 

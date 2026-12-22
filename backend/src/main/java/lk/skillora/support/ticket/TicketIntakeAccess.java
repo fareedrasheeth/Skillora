@@ -47,7 +47,10 @@ public class TicketIntakeAccess {
         if (companyId == null) {
             return actor.canSubmitPersonally();
         }
-        return actor.roles().contains("COMPANY") && memberships
-                .map(access -> access.canRepresent(actor.accountId(), companyId)).orElse(false);
+        return actor.roles().contains("COMPANY") && canRepresent(actor.accountId(), companyId);
+    }
+
+    boolean canRepresent(UUID accountId, UUID companyId) {
+        return memberships.map(access -> access.canRepresent(accountId, companyId)).orElse(false);
     }
 }

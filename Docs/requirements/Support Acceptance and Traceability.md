@@ -43,6 +43,7 @@ Run [TicketWorkflowTest](../../backend/src/test/java/lk/skillora/support/ticket/
 | Scenario | What the HTTP tests verify |
 | --- | --- |
 | AT-01 | An unauthorised attachment is rejected. An authorised retry creates one ticket. Replaying the same request after a claim returns the original receipt and preserves the current assignment. |
+| AT-26 | [TicketNotificationTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketNotificationTest.java) checks replay before and after delivery, competing deadline reports and reassignment. [TicketNotificationAccessTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketNotificationAccessTest.java) checks inbox ownership, pagination, read access and revoked ticket links. |
 | AT-02, AT-04, AT-19 | A professional can page through their own search results. A stranger cannot list or open them. Officers see only summaries for eligible queues. |
 | AT-03 | Another company is denied. Revoking membership also removes list, detail and creation replay access. |
 | AT-04, AT-05 | A manager can assign only to an eligible officer. Two competing claims produce one winner, one conflict and one assignment event. |
