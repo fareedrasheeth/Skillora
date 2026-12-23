@@ -52,6 +52,10 @@ public class ResponseTemplate {
     }
 
     public ResponseTemplate(UUID managerId, TicketCategory category, String title, String body, boolean active) {
+        update(managerId, category, title, body, active);
+    }
+
+    void update(UUID managerId, TicketCategory category, String title, String body, boolean active) {
         this.managedByAccountId = managerId;
         this.category = category;
         this.title = title.strip();

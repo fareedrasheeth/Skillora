@@ -105,6 +105,12 @@ With management permissions, add `scope=management` to either request to see pen
 
 As a customer, professional or company user, send `PUT /api/v1/help/articles/{id}/feedback` with `{"helpful":true,"revision":1}` using the revision from the article detail. Success returns 204. Repeating the request replaces only your choice for that revision. The optional revision check returns 409 if the article has changed since you read it. Fetch the detail again before submitting a new choice. An archived or unpublished article returns 404.
 
+### Manage response templates
+
+As an officer with `MANAGE_CONTENT`, get an active ticket category ID from `GET /api/v1/support/ticket-categories`. Send `POST /api/v1/support/response-templates` with `title`, `body`, `categoryId` and a boolean `active`. The server records the managing account. Success returns 201 with a template ID and version.
+
+Send `PATCH /api/v1/support/response-templates/{id}` with the last `expectedVersion` and at least one changed field. For example, `{"active":false,"expectedVersion":0}` retires a template at version zero. An outdated version returns 409 with `STALE_TEMPLATE`. A disabled ticket category prevents activation. Retiring a template preserves previously sent replies.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.
