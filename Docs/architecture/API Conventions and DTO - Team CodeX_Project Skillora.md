@@ -60,7 +60,9 @@ Ticket history uses the version returned in the same response. Entries appear in
 | `POST /support/tickets/{id}/feedback` | Ticket creator rates a resolved interaction | `SupportFeedbackCreate {rating, comment?}` | 201 `SupportFeedbackView {ticketId, rating, comment?, submittedAt}`. Require rating 1–5 and eligible state. 409 `FEEDBACK_EXISTS` or `TICKET_NOT_ELIGIBLE`. |
 | `GET /support/dashboard`, `GET /support/analytics` | Support reporting Officer or authorised Admin | `from?, to?, categoryId?, priority?` | 200 `SupportMetrics {countsByStatus, overdue, upcoming, averages, sampleSizes, trends, recentActivity}`. Validate date range and derive support scope on the server. |
 
-`ArticleView {id, title, categoryId, content, status, revision, version, publishedAt?}`. `TemplateView {id, title, body, categoryId, active, version}`. Use existing notification list and read routes. Support event types include creation, assignment, message, status, information request, referral, resolution, closure, feedback request and overdue.
+`ArticleView {id, title, categoryId, content, status, revision, version, publishedAt?, hasDraft?}`. Management reads return the pending draft when one exists, along with the article's lifecycle status. Only management reads and write receipts include `hasDraft`.
+
+`TemplateView {id, title, body, categoryId, active, version}`. Use existing notification list and read routes. Support event types include creation, assignment, message, status, information request, referral, resolution, closure, feedback request and overdue.
 
 ## Recommendations and catalogue
 

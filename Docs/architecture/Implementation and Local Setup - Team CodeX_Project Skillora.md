@@ -95,6 +95,12 @@ Send the draft fields and `expectedVersion` to `PUT /api/v1/help/articles/{id}`.
 
 Send `{"action":"PUBLISH","expectedVersion":1}` to `POST /api/v1/help/articles/{id}/publication`, replacing the example version with the latest returned version. The saved draft becomes visible only if its category is still active. Use `ARCHIVE` on the same route to hide a live article and keep any pending draft. A stale version or invalid transition returns 409. Successful actions record the affected revision and acting officer in `article_publication_audit` within the same transaction.
 
+### Find Help Centre articles
+
+`GET /api/v1/help/articles?q=booking&page=0&size=20` searches published titles and content. Add `categoryId` to restrict results. Search ignores case and matches literal text. Pages start at zero and accept 1–100 items. `GET /api/v1/help/articles/{id}` returns the same published revision. Drafts and archived articles return 404 in this scope.
+
+With management permissions, add `scope=management` to either request to see pending drafts and archived articles. Management lists show one entry per article, ordered by latest change. Ordinary lists use publication time so editing a draft cannot move its live article in search results.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.

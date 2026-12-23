@@ -13,15 +13,31 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
 import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/help/articles")
 class ArticleController {
     private final ArticleService articles;
+    private final ArticleQueryService queries;
 
-    ArticleController(ArticleService articles) {
+    ArticleController(ArticleService articles, ArticleQueryService queries) {
         this.articles = articles;
+        this.queries = queries;
+    }
+
+    @GetMapping
+    HelpPage<ArticleView> list(@RequestParam Map<String, String> params,
+                               @RequestParam(required = false) UUID categoryId,
+                               @RequestParam(defaultValue = "0") int page,
+                               @RequestParam(defaultValue = "20") int size) {
+        return queries.list("management".equals(params.get("scope")), params.get("q"), categoryId, page, size);
+    }
+
+    @GetMapping("/{id}")
+    ArticleView detail(@PathVariable UUID id, @RequestParam Map<String, String> params) {
+        return queries.detail(id, "management".equals(params.get("scope")));
     }
 
     @PostMapping
