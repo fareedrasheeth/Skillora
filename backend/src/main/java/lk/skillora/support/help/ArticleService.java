@@ -3,19 +3,23 @@ package lk.skillora.support.help;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
 class ArticleService {
     private final ArticleCategoryRepository categories;
     private final EntityManager entities;
+    private final JdbcTemplate jdbc;
 
-    ArticleService(ArticleCategoryRepository categories, EntityManager entities) {
+    ArticleService(ArticleCategoryRepository categories, EntityManager entities, JdbcTemplate jdbc) {
         this.categories = categories;
         this.entities = entities;
+        this.jdbc = jdbc;
     }
 
     @Transactional
@@ -49,6 +53,32 @@ class ArticleService {
                 """, KnowledgeArticleRevision.class).setParameter("id", id)
                 .setFirstResult(offset).setMaxResults(size).getResultList().stream().map(ArticleRevisionView::from).toList();
         return new HelpPage<>(items, page, size, total);
+    }
+
+    @Transactional
+    public ArticleView publishOrArchive(UUID actorId, UUID id, ArticlePublication request) {
+        ArticlePublicationAction action = request.action();
+        KnowledgeArticle article = lockArticle(id, request.expectedVersion());
+        KnowledgeArticleRevision draft = article.getDraftRevision();
+        if (!action.canApplyTo(article.getStatus(), draft != null)) {
+            throw new HelpException(HttpStatus.CONFLICT, "INVALID_ARTICLE_STATE",
+                    "Publish a saved draft or archive a published article.");
+        }
+
+        if (action == ArticlePublicationAction.PUBLISH) {
+            activeCategory(draft.getCategory().getId());
+            article.publishDraft(Instant.now());
+        } else {
+            article.archive();
+        }
+        entities.flush();
+        KnowledgeArticleRevision published = article.getPublishedRevision();
+        jdbc.update("""
+                INSERT INTO article_publication_audit
+                    (request_id, actor_account_id, article_id, revision_id, article_version, action)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """, UUID.randomUUID(), actorId, id, published.getId(), article.getVersion(), action.name());
+        return ArticleView.from(article, published);
     }
 
     private KnowledgeArticle lockArticle(UUID id, long expectedVersion) {

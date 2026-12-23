@@ -41,4 +41,10 @@ class ArticleController {
                                             @RequestParam(defaultValue = "20") int size) {
         return articles.revisions(id, page, size);
     }
+
+    @PostMapping("/{id}/publication")
+    ArticleView publishOrArchive(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                 @RequestBody ArticlePublication request) {
+        return articles.publishOrArchive(UUID.fromString(jwt.getSubject()), id, request);
+    }
 }

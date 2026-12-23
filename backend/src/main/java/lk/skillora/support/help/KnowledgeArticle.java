@@ -71,6 +71,18 @@ public class KnowledgeArticle {
         return id;
     }
 
+    void publishDraft(Instant now) {
+        publishedRevision = draftRevision;
+        category = draftRevision.getCategory();
+        draftRevision = null;
+        publishedAt = now;
+        status = ArticleStatus.PUBLISHED;
+    }
+
+    void archive() {
+        status = ArticleStatus.ARCHIVED;
+    }
+
     public UUID getAuthorAccountId() {
         return authorAccountId;
     }

@@ -76,4 +76,10 @@ abstract class HelpApiTest {
     ArticleView article(ResultActions response) throws Exception {
         return json.readValue(response.andReturn().getResponse().getContentAsString(), ArticleView.class);
     }
+
+    ArticleView publish(ArticleView draft) throws Exception {
+        var result = send("editor", post(ARTICLES + "/" + draft.id() + "/publication"),
+                Map.of("action", "PUBLISH", "expectedVersion", draft.version()));
+        return article(result.andExpect(status().isOk()));
+    }
 }

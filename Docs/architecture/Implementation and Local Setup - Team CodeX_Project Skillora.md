@@ -89,6 +89,12 @@ A successful request returns 201 with the article ID, trimmed title and content,
 
 Missing or blank text, unknown or inactive categories and extra fields such as `status` or `expectedVersion` return 400. Run `.\mvnw.cmd test -Dtest=ArticleCreationTest` from `backend` to check draft creation and rejected requests.
 
+### Edit, publish or archive an article
+
+Send the draft fields and `expectedVersion` to `PUT /api/v1/help/articles/{id}`. Each save appends an immutable revision. Content officers and authorised reviewers can inspect `GET /api/v1/help/articles/{id}/revisions?page=0&size=20` in newest-first order.
+
+Send `{"action":"PUBLISH","expectedVersion":1}` to `POST /api/v1/help/articles/{id}/publication`, replacing the example version with the latest returned version. The saved draft becomes visible only if its category is still active. Use `ARCHIVE` on the same route to hide a live article and keep any pending draft. A stale version or invalid transition returns 409. Successful actions record the affected revision and acting officer in `article_publication_audit` within the same transaction.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.
