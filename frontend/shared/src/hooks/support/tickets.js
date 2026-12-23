@@ -160,5 +160,5 @@ export function ticketHooks({ useEffect, useMemo, useRef, useState }) {
       next: result.data && (page + 1) * result.data.size < result.data.totalItems ? () => setPage(page + 1) : null,
     };
   }
-  return { useTickets, useConversation, useNotifications };
+  return { useTickets, useConversation, useNotifications, useResource };
 }

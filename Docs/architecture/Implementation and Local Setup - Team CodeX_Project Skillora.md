@@ -111,6 +111,8 @@ As an officer with `MANAGE_CONTENT`, get an active ticket category ID from `GET 
 
 Send `PATCH /api/v1/support/response-templates/{id}` with the last `expectedVersion` and at least one changed field. For example, `{"active":false,"expectedVersion":0}` retires a template at version zero. An outdated version returns 409 with `STALE_TEMPLATE`. A disabled ticket category prevents activation. Retiring a template preserves previously sent replies.
 
+Use `GET /api/v1/support/response-templates` to search active templates by title or body with `q`, optional `categoryId`, `page` and `size`. Content managers can request `active=false` to find retired templates. On an assigned ticket, **Use a template** starts with the ticket category and lets you switch to all categories. Selecting a result appends its text to the reply. Review and edit the text before using **Send reply**.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.

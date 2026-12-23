@@ -1,5 +1,7 @@
 import * as React from 'react';
-import { Download, Paperclip, Send } from 'lucide-react';
+import { Download, MessageSquareText, Paperclip, Send } from 'lucide-react';
+import { insertTemplate } from '@skillora/shared/api/support';
+import TemplatePicker from './TemplatePicker';
 import { finished } from '@skillora/shared/contracts/support';
 import { ticketHooks } from '@skillora/shared/hooks/support';
 import './TicketConversation.css';
@@ -10,6 +12,9 @@ export default function TicketConversation({ api, ticket, accountId, officer, re
   const thread = useConversation(api, ticket, refresh);
   const { history, busy } = thread;
   const [error, setError] = React.useState('');
+  const [picking, setPicking] = React.useState(false);
+  const reply = React.useRef(null);
+  const canUseTemplates = officer && ticket.assigneeId === accountId && !finished(ticket);
 
   async function download(fileId) {
     setError('');
@@ -61,9 +66,19 @@ export default function TicketConversation({ api, ticket, accountId, officer, re
         {thread.next && <button onClick={thread.next}>Newer messages</button>}
         <button onClick={thread.latest}>Jump to latest</button>
       </div>}
+      {canUseTemplates && <button className="template-trigger" type="button" disabled={busy}
+        aria-haspopup="dialog" onClick={() => setPicking(true)}>
+        <MessageSquareText size={16} /> Use a template
+      </button>}
+      {canUseTemplates && picking && <TemplatePicker api={api} categoryId={ticket.categoryId}
+        onClose={() => setPicking(false)} onInsert={template => {
+          thread.setBody(current => insertTemplate(current, template));
+          setPicking(false);
+          requestAnimationFrame(() => reply.current?.focus());
+        }} />}
       {finished(ticket) ? <small>Reopen this ticket to reply.</small> : (
         <form onSubmit={event => { event.preventDefault(); if (thread.canSend) thread.send(); }}>
-          <textarea aria-label="Reply" rows={3} placeholder="Write a reply…" disabled={busy}
+          <textarea ref={reply} aria-label="Reply" rows={3} placeholder="Write a reply…" disabled={busy}
             value={thread.body} onChange={event => thread.setBody(event.target.value)} />
           {officer && ticket.assigneeId === accountId && ticket.status === 'IN_PROGRESS' &&
             <label><input type="checkbox" checked={thread.requestAdditionalInfo} disabled={busy}

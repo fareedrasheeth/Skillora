@@ -49,6 +49,7 @@ export function ticketApi({ baseUrl, getAccessToken }) {
   }
 
   return {
+    templates: (query, signal) => request('/response-templates?' + contentQuery(query), { signal }),
     watch: (id, refresh) => watchTicket(root, getAccessToken, id, refresh),
     conversation: (id, signal) => request(path(id) + '/conversation', { signal }),
     messages: (id, page, signal) => request(path(id) + '/messages?page=' + page + '&size=20', { signal }),
@@ -80,6 +81,17 @@ export function ticketApi({ baseUrl, getAccessToken }) {
       method: 'POST', body: { expectedVersion: version, to, reason, resolution },
     }),
   };
+}
+
+function contentQuery({ q, categoryId, active, scope, page = 0, size = 20 }) {
+  return Object.entries({ q: q?.trim(), categoryId, active, scope, page, size })
+    .filter(([, value]) => value != null && value !== '')
+    .map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&');
+}
+
+export function insertTemplate(draft, template) {
+  if (!template.active) return draft;
+  return draft.trim() ? draft.trimEnd() + '\n\n' + template.body : template.body;
 }
 
 // Keep one key per draft across uncertain network responses. An edited draft is a new request.

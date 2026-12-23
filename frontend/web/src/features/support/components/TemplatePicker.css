@@ -1,0 +1,24 @@
+.ticket-thread .ticket-drawer form { display: flex; gap: 0; }
+.ticket-thread .ticket-drawer label { display: grid; align-self: stretch; }
+.ticket-thread .ticket-drawer label + label { margin-top: 16px; }
+.connected-tickets .ticket-thread .template-trigger { padding: 6px 12px; }
+.connected-tickets .ticket-thread .ticket-drawer header button { align-self: center; justify-content: center; }
+.ticket-thread .template-results { margin: 18px 0; }
+.connected-tickets .ticket-thread .template-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: left;
+  padding: 14px 10px;
+  border: 1px solid var(--color-border);
+  margin-bottom: 10px;
+}
+.ticket-thread .template-result:hover, .ticket-thread .template-result:focus-visible { background: var(--color-hover); }
+.ticket-thread .template-result strong { color: var(--color-text-primary); }
+.ticket-thread .template-result span {
+  grid-column: 1 / -1;
+  white-space: pre-wrap;
+  color: var(--color-text-secondary);
+  font-weight: 400;
+  line-height: 1.5;
+}

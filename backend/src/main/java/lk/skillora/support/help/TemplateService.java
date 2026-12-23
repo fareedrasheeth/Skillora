@@ -5,6 +5,7 @@ import jakarta.persistence.LockModeType;
 import lk.skillora.support.ticket.TicketCategory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -16,6 +17,26 @@ class TemplateService {
 
     TemplateService(EntityManager entities) {
         this.entities = entities;
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public HelpPage<TemplateView> search(String query, UUID categoryId, boolean active, int page, int size) {
+        int offset = HelpPage.offset(page, size);
+        String pattern = HelpSearch.pattern(query == null ? "" : query);
+        String filter = """
+                from ResponseTemplate t where t.active = :active
+                and (lower(t.title) like :q escape '!' or lower(t.body) like :q escape '!')
+                """;
+        if (categoryId != null) filter += " and t.category.id = :categoryId";
+        var count = entities.createQuery("select count(t) " + filter, Long.class);
+        var rows = entities.createQuery("select t " + filter + " order by t.updatedAt desc, t.id", ResponseTemplate.class);
+        for (var statement : java.util.List.of(count, rows)) {
+            statement.setParameter("active", active).setParameter("q", pattern);
+            if (categoryId != null) statement.setParameter("categoryId", categoryId);
+        }
+        var items = rows.setFirstResult(offset).setMaxResults(size).getResultList()
+                .stream().map(TemplateView::from).toList();
+        return new HelpPage<>(items, page, size, count.getSingleResult());
     }
 
     public TemplateView create(UUID manager, TemplateWrite request) {
