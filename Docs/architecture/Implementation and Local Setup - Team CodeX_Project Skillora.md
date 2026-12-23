@@ -346,7 +346,11 @@ For integration with shared sign-in, pass `session` and `onSignOut` to the platf
 
 Open a connected ticket to read earlier replies, attach a PDF, PNG or JPEG, or download a linked file. Each submission can upload one file. On Android, choose a destination folder to save a download. With work in progress the assigned officer can select **Request more information** and send a question. The creator's reply resumes work.
 
-Proxy WebSocket upgrades on `/api/v1/support/ws` alongside HTTP. Both clients refresh the open conversation after subscribing, receiving a message or reconnecting. A 30-second refresh covers missed events. Marking a page read advances through its last displayed message. The web bell and Android notifications list refresh every 15 seconds and show unread counts for the current page. Opening an alert checks recipient access again and marks only the alert read. Referrals and feedback remain in preview.
+Proxy WebSocket upgrades on `/api/v1/support/ws` alongside HTTP. Both clients refresh the open conversation after subscribing, receiving a message or reconnecting. A 30-second refresh covers missed events. Marking a page read advances through its last displayed message. The web bell and Android notifications list refresh every 15 seconds and show unread counts for the current page. Opening an alert checks recipient access again and marks only the alert read. Referrals remain in preview.
+
+In the connected web **Help centre**, officers with `MANAGE_CONTENT` can manage categories, save drafts, review revisions and publish or archive articles. **Templates** uses ticket categories. Managers can edit and retire templates or switch to **Inactive** to reactivate them. The client reads `GET /api/v1/help/permissions` for the editing controls. The API checks each operation independently.
+
+Requesters on web and Android can search published guidance, open an article and choose **Yes** or **No** to rate that revision. Open a resolved or closed ticket to give a score from 1 to 5 and an optional comment. Refresh to see the saved rating.
 
 ## Verification
 

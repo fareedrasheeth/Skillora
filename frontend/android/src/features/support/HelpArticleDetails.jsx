@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { helpTheme } from './helpTheme';
 import { SupportButton, SupportHeader, SupportToast } from './SupportControls';
 
-export default function HelpArticleDetails({ role, article, helpful, onFeedback, onBack, onViewTickets }) {
+export default function HelpArticleDetails({ role, article, helpful, onFeedback, onBack, onViewTickets, saving, error }) {
   const dark = useColorScheme() === 'dark';
   const theme = helpTheme(role, dark);
   const [showThanks, setShowThanks] = useState(false);
@@ -28,6 +28,7 @@ export default function HelpArticleDetails({ role, article, helpful, onFeedback,
           <View style={styles.space} />
           <View style={[styles.feedback, { borderTopColor: theme.line }]}>
             <Text accessibilityRole="header" style={[styles.question, { color: theme.ink }]}>Was this helpful?</Text>
+            {!!error && <Text accessibilityRole="alert" style={{ color: theme.error }}>{error}</Text>}
             <View style={styles.options}>
               {[true, false].map((value) => {
                 const selected = helpful === value;
@@ -36,7 +37,8 @@ export default function HelpArticleDetails({ role, article, helpful, onFeedback,
                     key={String(value)}
                     accessibilityRole="button"
                     accessibilityState={{ selected }}
-                    accessibilityHint={value ? 'Mark this article as helpful' : 'Mark as unhelpful and open Contact support'}
+                    disabled={saving}
+                    accessibilityHint={value ? 'Mark this article as helpful' : 'Mark this article as unhelpful'}
                     style={({ pressed }) => [
                       styles.choice,
                       {
@@ -44,9 +46,10 @@ export default function HelpArticleDetails({ role, article, helpful, onFeedback,
                         backgroundColor: selected || pressed ? theme.tint : theme.paper,
                       },
                     ]}
-                    onPress={() => {
-                      setShowThanks(value);
-                      onFeedback(value);
+                    onPress={async () => {
+                      setShowThanks(false);
+                      const accepted = await onFeedback(value);
+                      setShowThanks(accepted === true || (accepted === undefined && value));
                     }}
                   >
                     <Text style={[styles.label, { color: selected ? theme.accent : theme.ink }]}>{value ? 'Yes' : 'No'}</Text>

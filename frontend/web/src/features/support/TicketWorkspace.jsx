@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useMemo, useRef, useState } from 'react';
-import { Headphones, Inbox, ListChecks, RefreshCw, RotateCcw, Search, UserRoundCheck } from 'lucide-react';
+import { BookOpen, Headphones, Inbox, ListChecks, MessageSquareText, RefreshCw, RotateCcw, Search, UserRoundCheck } from 'lucide-react';
 import { ticketApi } from '@skillora/shared/api/support';
 import { finished, label, priorities, statuses } from '@skillora/shared/contracts/support';
 import { ticketHooks } from '@skillora/shared/hooks/support';
@@ -9,17 +9,22 @@ import QueuePagination from './components/QueuePagination';
 import TicketEditor from './components/TicketEditor';
 import TicketDetails from './pages/TicketDetails';
 import TicketConversation from './components/TicketConversation';
+import HelpWorkspace from './components/HelpWorkspace';
+import TicketRating from './components/TicketRating';
 import './pages/TicketQueue.css';
 import './TicketWorkspace.css';
 
 const { useTickets, useNotifications } = ticketHooks(React);
 const pageSize = 7;
+const help = { label: 'Help centre', icon: BookOpen, content: 'articles' };
 const officerPages = [
   { label: 'Inbox', icon: Inbox, scope: 'assigned' },
   { label: 'All tickets', icon: ListChecks, scope: 'queue' },
   { label: 'Assigned to me', icon: UserRoundCheck, scope: 'assigned' },
+  help,
+  { label: 'Templates', icon: MessageSquareText, content: 'templates' },
 ];
-const requesterPages = [{ label: 'My tickets', icon: Headphones, scope: 'mine' }];
+const requesterPages = [{ label: 'My tickets', icon: Headphones, scope: 'mine' }, help];
 
 export default function TicketWorkspace({ session, onSignOut }) {
   const { accountId, companyId, officer, getAccessToken } = session;
@@ -33,7 +38,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
   const [editing, setEditing] = useState(null);
   const [notice, setNotice] = useState('');
   const search = useRef(null);
-  const query = { ...filters, scope: page.scope, size: pageSize };
+  const query = page.content ? null : { ...filters, scope: page.scope, size: pageSize };
   const { list, detail, categories, save, saving, submit, refresh } = useTickets(api, query, ticketId);
   const current = ticketId ? detail : list;
   const alerts = useNotifications(api);
@@ -59,6 +64,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
   }
 
   function open(id) {
+    if (page.content) navigate(officer ? officerPages[2] : requesterPages[0]);
     setTicketId(id);
     setNotice('');
     refresh();
@@ -98,11 +104,13 @@ export default function TicketWorkspace({ session, onSignOut }) {
       workspace={workspace} title={page.label} notifications={alerts.items} onSignOut={onSignOut}
       alerts={alerts} onMarkRead={alerts.markRead} onOpenTicket={open}
       onNavigate={Object.fromEntries(navigation.map(item => [item.label, () => navigate(item)]))}
-      searchLabel="Search tickets" onSearch={() => {
+      searchLabel={'Search ' + (page.content || 'tickets')} onSearch={() => {
         if (ticketId) open(null);
         requestAnimationFrame(() => search.current?.focus());
       }}
     >
+      {page.content ? <HelpWorkspace key={page.content} page={page} api={api} officer={officer}
+        ticketCategories={categories} search={search} /> : (
       <main className="ticket-queue connected-tickets">
         <header className="queue-header">
           <div>
@@ -161,6 +169,8 @@ export default function TicketWorkspace({ session, onSignOut }) {
           categoryName={categoryName} onEdit={setEditing}>
           <TicketConversation key={ticketId} api={api} ticket={detail.data} accountId={accountId}
             officer={officer} refresh={refresh} />
+          {!officer && finished(detail.data) && <TicketRating key={'rating-' + ticketId}
+            ticket={detail.data} api={api} save={save} saving={saving} />}
         </TicketDetails>}
         {list.data && (
           <section className="ticket-table-container" aria-label="Ticket results">
@@ -215,7 +225,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
         {editing && <TicketEditor {...editing} api={api} submit={submit} categories={options}
           companyId={companyId} accountId={accountId} saving={saving} onSave={saveEdit}
           onClose={() => setEditing(null)} />}
-      </main>
+      </main>)}
     </SupportLayout>
   );
 }

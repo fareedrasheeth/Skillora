@@ -50,6 +50,7 @@ Ticket history uses the version returned in the same response. Entries appear in
 
 | Method and path | Purpose and access | Request | Success and route-specific validation |
 | --- | --- | --- | --- |
+| `GET /help/permissions` | Signed-in portal users check whether to show editing controls. | — | 200 `{canManage}`. Every management request checks the current grant again. |
 | `GET /help/articles`, `GET /help/articles/{id}` | Signed-in portal users read/search published content. Content Officers and authorised Admin can see drafts in management scope. | `q?, categoryId?, scope?, page, size` for list | 200 `Page<ArticleView>` or `ArticleView`. Hide unpublished content from ordinary users. |
 | `GET /help/article-categories`, `POST /help/article-categories`, `PATCH /help/article-categories/{id}` | Read active categories. Content Officer manages. | `ArticleCategoryWrite {name, active?}` for writes | 200 list/update or 201 create `ArticleCategoryView {id, name, active}`. Reject duplicate normalised names with 409. |
 | `POST /help/articles`, `PUT /help/articles/{id}` | Content Officer drafts or edits article | `ArticleWrite {title, categoryId, content, expectedVersion?}` | 201 or 200 `ArticleView`. Validate content, active category, and version on update. Preserve the published revision while editing. |

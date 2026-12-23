@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useMemo, useState } from 'react';
-import { BackHandler, ScrollView, Text, useColorScheme } from 'react-native';
+import { BackHandler, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ticketApi } from '@skillora/shared/api/support';
 import { finished, label } from '@skillora/shared/contracts/support';
@@ -9,9 +9,11 @@ import { helpTheme } from './helpTheme';
 import { SupportButton, SupportField, SupportHeader } from './SupportControls';
 import ContactSupport from './ContactSupport';
 import HelpCentre from './HelpCentre';
+import HelpArticleDetails from './HelpArticleDetails';
+import TicketRating from './TicketRating';
 import { TicketConversation, TicketNotifications } from './TicketMessaging';
 
-const { useTickets } = ticketHooks(React);
+const { useTickets, useResource } = ticketHooks(React);
 const blank = { categoryId: '', subject: '', description: '' };
 const content = { padding: 20, gap: 16 };
 
@@ -53,10 +55,23 @@ function Tickets({ role, theme, session, onExit }) {
   const [id, setId] = useState(null);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
+  const [articleId, setArticleId] = useState(null);
+  const [query, setQuery] = useState({ page: 0, q: '', size: 6 });
+  const [revision, setRevision] = useState(0);
+  const [voting, setVoting] = useState(false);
+  const topics = useResource(api, 'articles', query, revision);
+  const helpCategories = useResource(api, 'helpCategories', null, revision);
+  const article = useResource(api, articleId ? 'article' : null, { id: articleId }, revision);
+  const categoryName = key => helpCategories.data?.find(item => item.id === key)?.name || 'Help centre';
   const { categories, list, detail, refresh, saving, save, submit } = useTickets(api, { scope: 'mine', page }, id);
 
   function back() {
-    if (saving) return;
+    if (saving || voting) return;
+    if (articleId) {
+      setArticleId(null);
+      setError('');
+      return;
+    }
     if (!id && !creating) return onExit();
     setId(null);
     setCreating(false);
@@ -78,6 +93,36 @@ function Tickets({ role, theme, session, onExit }) {
       setPage(0);
       setId(result.id);
     }, failure => setError(failure.message));
+  }
+
+  async function vote(helpful) {
+    setVoting(true);
+    setError('');
+    try {
+      await api.vote(article.data, helpful);
+      return true;
+    } catch (failure) {
+      setError(failure.message);
+      return false;
+    } finally {
+      setVoting(false);
+      setRevision(current => current + 1);
+    }
+  }
+
+  if (articleId) {
+    if (!article.data) return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.paper }}>
+        <SupportHeader theme={theme} title="Help centre" onBack={back} />
+        <View style={content}>
+          <Text style={{ color: theme.ink }}>{article.error ? 'Article unavailable.' : 'Loading article…'}</Text>
+          {article.error && <SupportButton theme={theme} title="Retry" onPress={() => setRevision(revision + 1)} />}
+        </View>
+      </SafeAreaView>
+    );
+    return <HelpArticleDetails role={role} article={{ ...article.data, breadcrumb: categoryName(article.data.categoryId) }}
+      helpful={article.data.helpful} saving={voting} error={error} onFeedback={vote} onBack={back}
+      onViewTickets={() => { if (!voting) { setQuery({ ...query, page: 0, q: '' }); back(); } }} />;
   }
 
   if (creating) {
@@ -108,6 +153,7 @@ function Tickets({ role, theme, session, onExit }) {
               ))}
               {finished(ticket) && (
                 <>
+                  <TicketRating key={ticket.id} theme={theme} api={api} ticket={ticket} save={save} saving={saving} />
                   <SupportField theme={theme} label="Reason for reopening" value={reason} onChangeText={setReason} />
                   <SupportButton theme={theme} title="Reopen ticket" disabled={saving || !reason.trim()}
                     onPress={() => {
@@ -127,7 +173,23 @@ function Tickets({ role, theme, session, onExit }) {
   }
 
   return (
-    <HelpCentre role={role} topics={[]} query="" onBack={back}
+    <HelpCentre role={role} query={query.q} onBack={back}
+      topics={(topics.data?.items ?? []).map(item => ({ ...item, category: categoryName(item.categoryId) }))}
+      onQueryChange={q => setQuery({ ...query, page: 0, q })}
+      onTopic={item => { setError(''); setArticleId(item.id); }}
+      articleControls={(
+        <View style={{ gap: 10 }}>
+          {topics.loading && <Text style={{ color: theme.sub }}>Loading articles…</Text>}
+          {topics.error && <Text accessibilityRole="alert" style={{ color: theme.error }}>{topics.error.message}</Text>}
+          {topics.data?.items.length === 0 && <Text style={{ color: theme.sub }}>No matching articles.</Text>}
+          {query.page > 0 && <SupportButton theme={theme} outlined title="Previous articles"
+            onPress={() => setQuery({ ...query, page: query.page - 1 })} />}
+          {topics.data && (query.page + 1) * query.size < topics.data.totalItems &&
+            <SupportButton theme={theme} outlined title="More articles"
+              onPress={() => setQuery({ ...query, page: query.page + 1 })} />}
+          <SupportButton theme={theme} outlined title="Refresh articles" onPress={() => setRevision(revision + 1)} />
+        </View>
+      )}
       hasDraft={Object.values(draft).some(Boolean)} onTicket={item => { setError(''); setId(item.id); }}
       onContact={() => {
         if (categories.data?.length) { setError(''); setCreating(true); }

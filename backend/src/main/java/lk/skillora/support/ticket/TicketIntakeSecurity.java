@@ -74,7 +74,8 @@ class TicketIntakeSecurity {
                         .requestMatchers(HttpMethod.GET, TicketSocketConfig.ENDPOINT).permitAll()
                         .requestMatchers(HttpMethod.GET, ARTICLES + "/{id}/revisions")
                             .access(contentRule((actor, request) -> content.canReviewHelp(actor.accountId(), actor.roles())))
-                        .requestMatchers(HttpMethod.GET, ARTICLES, ARTICLES + "/{id}", CATEGORIES).access(readHelp)
+                        .requestMatchers(HttpMethod.GET, ARTICLES, ARTICLES + "/{id}", CATEGORIES,
+                                "/api/v1/help/permissions").access(readHelp)
                         .requestMatchers(HttpMethod.PUT, ARTICLES + "/{id}/feedback")
                             .access(contentRule((actor, request) -> actor.canSubmit()))
                         .requestMatchers(HttpMethod.GET, TEMPLATES).access(readTemplates)

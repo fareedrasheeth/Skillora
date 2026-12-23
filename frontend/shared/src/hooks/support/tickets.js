@@ -48,7 +48,7 @@ export function ticketHooks({ useEffect, useMemo, useRef, useState }) {
         refresh();
         onSuccess(result);
       } catch (error) {
-        const refreshNeeded = ['STALE_TICKET', 'ASSIGNMENT_CONFLICT'].includes(error.code)
+        const refreshNeeded = ['STALE_TICKET', 'ASSIGNMENT_CONFLICT', 'FEEDBACK_EXISTS', 'TICKET_NOT_ELIGIBLE'].includes(error.code)
           || [401, 404].includes(error.status);
         if (refreshNeeded) refresh();
         onError(error, refreshNeeded);

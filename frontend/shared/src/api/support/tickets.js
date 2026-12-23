@@ -17,7 +17,10 @@ export class TicketError extends Error {
 }
 
 export function ticketApi({ baseUrl, getAccessToken }) {
-  const root = baseUrl.replace(/\/+$/, '') + '/support';
+  const base = baseUrl.replace(/\/+$/, '');
+  const root = base + '/support';
+  const article = id => '/help/articles/' + encodeURIComponent(id);
+  const scopeQuery = scope => scope === 'management' ? '?scope=management' : '';
   const path = id => '/tickets/' + encodeURIComponent(id);
 
   async function request(route, { method = 'GET', body, signal, key, form, download } = {}) {
@@ -30,7 +33,8 @@ export function ticketApi({ baseUrl, getAccessToken }) {
 
     let response;
     try {
-      response = await fetch(root + route, { method, headers, signal, body: form ?? JSON.stringify(body) });
+      const url = (route.startsWith('/help/') ? base : root) + route;
+      response = await fetch(url, { method, headers, signal, body: form ?? JSON.stringify(body) });
     } catch (error) {
       if (signal?.aborted) throw error;
       throw new TicketError(0, { message: 'Cannot reach support. Check your connection and retry.' });
@@ -49,7 +53,32 @@ export function ticketApi({ baseUrl, getAccessToken }) {
   }
 
   return {
+    helpPermissions: (_, signal) => request('/help/permissions', { signal }),
+    helpCategories: (scope, signal) => request('/help/article-categories' + scopeQuery(scope), { signal }),
+    saveHelpCategory: (id, body) => id
+      ? request('/help/article-categories/' + encodeURIComponent(id), { method: 'PATCH', body })
+      : request('/help/article-categories', { method: 'POST', body }),
+    articles: (query, signal) => request('/help/articles?' + contentQuery(query), { signal }),
+    article: ({ id, scope }, signal) => request(article(id) + scopeQuery(scope), { signal }),
+    revisions: ({ id, page }, signal) => request(article(id) + '/revisions?' + contentQuery({ page }), { signal }),
+    saveArticle: ({ id, version }, body) => id
+      ? request(article(id), { method: 'PUT', body: { ...body, expectedVersion: version } })
+      : request('/help/articles', { method: 'POST', body }),
+    publication: ({ id, version }, action) => request(article(id) + '/publication', {
+      method: 'POST', body: { action, expectedVersion: version },
+    }),
+    vote: ({ id, revision }, helpful) => request(article(id) + '/feedback', {
+      method: 'PUT', body: { helpful, revision },
+    }),
     templates: (query, signal) => request('/response-templates?' + contentQuery(query), { signal }),
+    saveTemplate: ({ id, version }, body) => id
+      ? request('/response-templates/' + encodeURIComponent(id), {
+        method: 'PATCH', body: { ...body, expectedVersion: version },
+      })
+      : request('/response-templates', { method: 'POST', body }),
+    rate: (id, rating, comment) => request(path(id) + '/feedback', {
+      method: 'POST', body: { rating, comment: comment?.trim() || undefined },
+    }),
     watch: (id, refresh) => watchTicket(root, getAccessToken, id, refresh),
     conversation: (id, signal) => request(path(id) + '/conversation', { signal }),
     messages: (id, page, signal) => request(path(id) + '/messages?page=' + page + '&size=20', { signal }),

@@ -1,0 +1,55 @@
+.help-panel, .ticket-rating fieldset {
+  margin: 0 0 16px;
+  min-width: 0;
+  padding: clamp(16px, 3vw, 32px);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.help-panel summary { cursor: pointer; padding-block: 8px; font-weight: 600; }
+.help-panel small { color: var(--color-text-secondary); font-size: 13px; }
+.help-panel h2, .help-panel strong { display: block; margin: 6px 0; font: 700 18px var(--font-heading); }
+.help-panel .help-text { max-width: 74ch; white-space: pre-wrap; line-height: 1.7; margin-block: 14px; }
+
+.help-panel .help-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  color: inherit;
+  padding: 18px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.help-row > :first-child { min-width: 0; }
+.help-row > svg { flex-shrink: 0; }
+.help-row .help-actions { justify-content: flex-end; }
+.help-panel button.help-row:hover { background: var(--color-hover); }
+.help-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-block: 12px; }
+.help-actions label { cursor: pointer; padding: 10px 4px; }
+.support-layout .help-action {
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 8px 14px;
+  color: var(--color-primary);
+  background: var(--color-hover);
+  font-weight: 600;
+}
+
+.support-layout .help-action:is(:hover, [aria-pressed="true"]) { box-shadow: inset 0 0 0 2px currentColor; }
+.ticket-rating legend { font-weight: 700; }
+.ticket-rating textarea {
+  display: block;
+  margin-block: 8px 14px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  width: 100%;
+  color: inherit;
+  background: var(--color-surface);
+  resize: vertical;
+}
