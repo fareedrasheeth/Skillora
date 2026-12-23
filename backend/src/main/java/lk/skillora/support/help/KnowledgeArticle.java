@@ -62,6 +62,9 @@ public class KnowledgeArticle {
 
     void setDraftRevision(KnowledgeArticleRevision draftRevision) {
         this.draftRevision = draftRevision;
+        if (publishedRevision == null) {
+            category = draftRevision.getCategory();
+        }
     }
 
     public UUID getId() {
