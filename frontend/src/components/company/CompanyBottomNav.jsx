@@ -33,7 +33,7 @@ function CompanyBottomNav({ activeTab }) {
       id: "insights",
       label: "Insights",
       icon: ChartNoAxesCombined,
-      route: null,
+      route: "/company/insights",
     },
     {
       id: "more",

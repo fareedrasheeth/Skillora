@@ -4,29 +4,45 @@ import { useRouter, useLocalSearchParams } from "expo-router";
 import { View, ScrollView, StyleSheet } from "react-native";
 import VacancyNav from "@/components/company/vacancy/VacancyNav";
 import CompanyBottomNav from "@/components/company/CompanyBottomNav";
-import vacancies from "@/data/vacancies";
+import { useCompany } from "@/context/CompanyContext";
 import { applications } from "@/data/applications";
 import ApplicationList from "@/components/company/vacancy/ApplicationList";
 import InfoBanner from "@/components/ui/InfoBanner";
 
 function CompanyVacancyScreenApplication() {
   const router = useRouter();
+  const { vacancies } = useCompany();
   const { vacancyId } = useLocalSearchParams();
-  console.log(vacancyId);
-  const filterVacancy = vacancies.find((vacancy) => vacancy.id === vacancyId);
+  const selectedVacancy =
+    vacancies.find((vacancy) => vacancy.id === vacancyId) || vacancies[0];
   const filterApplicants = applications.filter(
-    (applicant) => applicant.vacancyId === vacancyId,
+    (applicant) => applicant.vacancyId === selectedVacancy.id,
   );
+
   function handleBack() {
     router.back();
   }
+
+  function handleSelectApplicant(applicationId) {
+    router.push({
+      pathname: "/company/vacancy/candidate",
+      params: {
+        applicationId,
+        vacancyId: selectedVacancy.id,
+      },
+    });
+  }
+
   return (
     <SafeAreaView style={styles.container}>
-      <ScreenHeader title={filterVacancy.title} onBack={handleBack} />
+      <ScreenHeader title={selectedVacancy.title} onBack={handleBack} />
       <ScrollView style={styles.content}>
         <View style={styles.contentContainer}>
-          <VacancyNav active="applicants" />
-          <ApplicationList application={filterApplicants} />
+          <VacancyNav active="applicants" vacancyId={selectedVacancy.id} />
+          <ApplicationList
+            application={filterApplicants}
+            onPress={handleSelectApplicant}
+          />
           <View style={styles.bannerContainer}>
             <InfoBanner
               title="Your hiring decision"

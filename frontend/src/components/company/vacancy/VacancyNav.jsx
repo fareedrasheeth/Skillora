@@ -2,7 +2,8 @@ import { View, StyleSheet } from "react-native";
 import VacancyNavItem from "./VacancyNavItem";
 import { useRouter } from "expo-router";
 
-function VacancyNav({ active }) {
+function VacancyNav({ active, vacancyId }) {
+  const router = useRouter();
   const vacancyNavItems = [
     {
       id: "open",
@@ -20,12 +21,25 @@ function VacancyNav({ active }) {
       route: "/company/vacancy/matches",
     },
   ];
+
+  function onPress(route) {
+    if (vacancyId) {
+      router.replace({
+        pathname: route,
+        params: { vacancyId },
+      });
+      return;
+    }
+    router.replace(route);
+  }
+
   const vacancyNavItemsArray = vacancyNavItems.map((vacancyNavItem) => (
     <VacancyNavItem
       key={vacancyNavItem.id}
       title={vacancyNavItem.label}
       active={active === vacancyNavItem.id}
       route={vacancyNavItem.route}
+      onPress={onPress}
     />
   ));
   return <View style={styles.container}>{vacancyNavItemsArray}</View>;

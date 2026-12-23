@@ -1,7 +1,7 @@
 import { View, StyleSheet, Text } from "react-native";
 import ApplicationItem from "./ApplicationItem";
 
-function ApplicationList({ application, onPress }) {
+function ApplicationList({ application, onPress, title = "Latest applications" }) {
   const applicantArray = application.map((applicant) => (
     <ApplicationItem
       key={applicant.id}
@@ -9,11 +9,12 @@ function ApplicationList({ application, onPress }) {
       variant={applicant.variant}
       requiredMatchedCount={applicant.requiredMatchedCount}
       preferredMatchedCount={applicant.preferredMatchedCount}
+      onPress={() => onPress && onPress(applicant.id)}
     />
   ));
   return (
     <View style={styles.container}>
-      <Text style={styles.heading}>Latest applications</Text>
+      <Text style={styles.heading}>{title}</Text>
       <View style={styles.list}>{applicantArray}</View>
     </View>
   );

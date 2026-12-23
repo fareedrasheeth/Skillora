@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 
 function VacancyNavItem({ title, active, onPress, route }) {
   return (
-    <View
+    <Pressable
+      onPress={() => onPress && onPress(route)}
       style={active ? [styles.item, styles.activeItem] : [styles.item]}
     >
       <Text
@@ -12,7 +13,7 @@ function VacancyNavItem({ title, active, onPress, route }) {
       >
         {title}
       </Text>
-    </View>
+    </Pressable>
   );
 }
 

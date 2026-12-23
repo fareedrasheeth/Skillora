@@ -3,6 +3,10 @@ import React, {
   useContext,
   useState,
 } from "react";
+import { BriefcaseBusiness } from "lucide-react-native";
+import "react-native-get-random-values";
+import { nanoid } from "nanoid";
+import initialVacancies from "@/data/vacancies";
 
 const CompanyContext = createContext(null);
 
@@ -20,6 +24,8 @@ const initialCompany = {
 export function CompanyProvider({ children }) {
   const [company, setCompany] =
     useState(initialCompany);
+  const [vacancies, setVacancies] =
+    useState(initialVacancies);
 
   function updateCompany(updatedData) {
     setCompany((prevCompany) => ({
@@ -28,9 +34,28 @@ export function CompanyProvider({ children }) {
     }));
   }
 
+  function addVacancy(vacancyData) {
+    const newVacancy = {
+      id: `vacancy-${nanoid(6)}`,
+      title: vacancyData.title,
+      location: vacancyData.location,
+      status: "live",
+      applicationCount: 0,
+      shortlistedCount: 0,
+      icon: BriefcaseBusiness,
+      required: vacancyData.required,
+      preferred: vacancyData.preferred,
+    };
+
+    setVacancies((prevVacancies) => [
+      ...prevVacancies,
+      newVacancy,
+    ]);
+  }
+
   return (
     <CompanyContext.Provider
-      value={{ company, updateCompany }}
+      value={{ company, updateCompany, vacancies, addVacancy }}
     >
       {children}
     </CompanyContext.Provider>

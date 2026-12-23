@@ -1,4 +1,3 @@
-
 import { Stack } from "expo-router";
 
 export default function VacancyLayout() {
@@ -7,6 +6,7 @@ export default function VacancyLayout() {
       <Stack.Screen name="open" />
       <Stack.Screen name="applicants" />
       <Stack.Screen name="matches" />
+      <Stack.Screen name="candidate" />
     </Stack>
   );
 }
