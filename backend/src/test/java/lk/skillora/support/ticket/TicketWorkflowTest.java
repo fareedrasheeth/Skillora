@@ -93,6 +93,8 @@ class TicketWorkflowTest {
                 """, (row, index) -> new Created(row.getObject("id", UUID.class),
                         row.getObject("conversation_id", UUID.class)), requesterId);
         for (Created ids : created) {
+            jdbc.update("DELETE FROM support_feedback WHERE ticket_id = ?", ids.ticket());
+            jdbc.update("DELETE FROM message WHERE conversation_id = ?", ids.conversation());
             jdbc.update("DELETE FROM support_ticket_attachment WHERE ticket_id = ?", ids.ticket());
             jdbc.update("DELETE FROM support_ticket_event WHERE ticket_id = ?", ids.ticket());
             jdbc.update("DELETE FROM support_ticket WHERE id = ?", ids.ticket());
@@ -101,6 +103,8 @@ class TicketWorkflowTest {
         }
         jdbc.update("DELETE FROM ticket_creation_request WHERE account_id = ?", requesterId);
         jdbc.update("DELETE FROM support_file_asset WHERE uploader_account_id = ?", requesterId);
+        jdbc.update("DELETE FROM response_template WHERE managed_by_account_id = ?", managerId);
+        jdbc.update("DELETE FROM support_content_access WHERE account_id = ?", managerId);
         jdbc.update("DELETE FROM support_queue_access WHERE officer_account_id IN (?, ?, ?)",
                 officerId, colleagueId, managerId);
     }
@@ -299,6 +303,61 @@ class TicketWorkflowTest {
                 "ASSIGNMENT_CHANGED", "STATUS_CHANGED", "STATUS_CHANGED", "STATUS_CHANGED", "STATUS_CHANGED");
         assertThat(history.get(6).get("actorId").asString()).isEqualTo(managerId.toString());
         assertThat(history.get(9).get("actorId").asString()).isEqualTo(requesterId.toString());
+    }
+
+    @Test
+    void editedTemplateReplySurvivesRetirementAndRatingSurvivesReopening() {
+        RestTestClient customer = signedIn(requesterId, "CUSTOMER");
+        RestTestClient manager = signedIn(managerId, OFFICER);
+        grant(officerId, other);
+        jdbc.update("INSERT INTO support_content_access (account_id, capability) VALUES (?, 'MANAGE_CONTENT')", managerId);
+        String templates = "/response-templates";
+        String original = "I have confirmed your booking.";
+        manager.post().uri(templates).body(Map.of("title", "Confirmation " + managerId,
+                        "body", original, "categoryId", other, "active", true))
+                .exchange().expectStatus().isCreated();
+
+        String id = create(customer, "Confirm my booking", other);
+        String path = "/tickets/" + id;
+        claim(officer, id, 0).expectStatus().isOk();
+        transition(officer, id, "IN_PROGRESS", 1).expectStatus().isOk();
+        String search = templates + "?categoryId=" + other + "&q=" + managerId;
+        JsonNode suggestion = get(officer, search).at("/items/0");
+        String edited = suggestion.get("body").asString() + " Your visit is on Friday.";
+        officer.post().uri(path + "/messages").header("Idempotency-Key", "confirmation")
+                .body(Map.of("body", edited)).exchange().expectStatus().isCreated();
+        assertThat(get(officer, search).at("/items/0/body").asString()).isEqualTo(original);
+        manager.patch().uri(templates + "/{id}", suggestion.get("id").asString())
+                .body(Map.of("active", false, "expectedVersion", suggestion.get("version").asLong()))
+                .exchange().expectStatus().isOk();
+        assertThat(get(officer, search).get("totalItems").asLong()).isZero();
+        assertThat(get(customer, path + "/messages").at("/items/0/body").asString()).isEqualTo(edited);
+
+        String feedback = path + "/feedback";
+        var rating = Map.of("rating", 4, "comment", "Helpful reply");
+        customer.post().uri(feedback).body(rating).exchange().expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("TICKET_NOT_ELIGIBLE");
+        resolve(id);
+        signedIn(UUID.randomUUID(), "CUSTOMER").post().uri(feedback).body(rating).exchange()
+                .expectStatus().isNotFound();
+        customer.post().uri(feedback).body(rating).exchange().expectStatus().isCreated();
+        assertThat(get(officer, path).has("feedback")).isFalse();
+        customer.post().uri(path + "/transitions").body(Map.of("expectedVersion", get(customer, path)
+                        .get("version").asLong(), "to", "REOPENED", "reason", "Please check the date"))
+                .exchange().expectStatus().isOk();
+        transition(officer, id, "IN_PROGRESS", get(officer, path).get("version").asLong()).expectStatus().isOk();
+        resolve(id);
+        customer.post().uri(feedback).body(Map.of("rating", 1)).exchange().expectStatus().isEqualTo(409)
+                .expectBody().jsonPath("$.code").isEqualTo("FEEDBACK_EXISTS");
+        assertThat(get(customer, path).at("/feedback/rating").asInt()).isEqualTo(4);
+    }
+
+    private void resolve(String id) {
+        String path = "/tickets/" + id;
+        long version = get(officer, path).get("version").asLong();
+        officer.post().uri(path + "/transitions").body(Map.of("expectedVersion", version,
+                        "to", "RESOLVED", "resolution", "Booking confirmed"))
+                .exchange().expectStatus().isOk();
     }
 
     @Test

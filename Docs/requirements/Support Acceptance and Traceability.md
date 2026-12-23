@@ -2,7 +2,7 @@
 
 **Team CodeX · Proposed scenarios for team and supervisor review**
 
-Use a separate test account for each of the five roles plus a second company, a second ticket creator and an officer without assignment. Seed an existing governance case, response template, published and draft articles, canonical skills and active/inactive training entries. Exercise allowed and denied calls with isolated credentials. These are acceptance criteria for future implementation.
+Use a separate test account for each of the five roles plus a second company, a second ticket creator and an officer without assignment. Seed an existing governance case, response template, published and draft articles, canonical skills and active/inactive training entries. Exercise allowed and denied calls with isolated credentials. The test references below identify automated coverage.
 
 | ID | Scenario and expected result | Requirement and design mapping |
 | --- | --- | --- |
@@ -54,3 +54,16 @@ The tests substitute the JWT decoder and company membership lookup. They upload 
 [TicketSocketTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketSocketTest.java) uses live HTTP and STOMP connections for AT-06, AT-19 and AT-26. It checks delivery after commit, rollback, replay, reconnect, independent notification and message read markers, and loss of access. [Client tests](../../frontend/shared/test/messaging.test.js) check attachment retries, download handling, pagination, read endpoints and subscription renewal. Full device checks with shared sign-in remain outstanding.
 
 [TicketOversightTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketOversightTest.java) verifies purpose-scoped grants, revocation, read-only access and persistent audit records for lists, details, conversation summaries, history and downloads. It also verifies that an audit failure blocks disclosure.
+
+## Help Centre, templates and feedback
+
+Run `./mvnw test "-Dtest=HelpWorkflowTest,TicketWorkflowTest,TicketFeedbackTest"` from `backend` (use `./mvnw.cmd` on Windows). The two workflow suites start Spring Boot on loopback ports with a test JWT decoder. Each HTTP call commits independently. Use a disposable database. The default is H2, and the PostgreSQL settings are the same as for the ticket tests above.
+
+| Scenario | Automated coverage |
+| --- | --- |
+| AT-09 | [HelpWorkflowTest](../../backend/src/test/java/lk/skillora/support/help/HelpWorkflowTest.java) verifies draft visibility, two publications and archival against the audited actor, action and revision. Two concurrent edits at the same version produce one new revision and one stale-write conflict. |
+| AT-10 | The same suite checks search before and after publication, a professional's vote on the live revision, and rejection of an old vote after the replacement goes live. [ContentAccessTest](../../backend/src/test/java/lk/skillora/support/help/ContentAccessTest.java) covers permission boundaries. |
+| AT-11 | [TicketWorkflowTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketWorkflowTest.java) searches a manager's active template, sends an edited reply and checks that retiring the template preserves the message. [Template client tests](../../frontend/shared/test/templates.test.js) verify insertion into an existing draft without sending. |
+| AT-12 | The ticket workflow checks a premature rating, another creator's attempt, receipt privacy and a second resolution after reopening. [TicketFeedbackTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketFeedbackTest.java) covers current company access, input validation and concurrent submissions. |
+
+Run `npm test` from `frontend` for the [shared client checks](../../frontend/shared/test/help.test.js). For a manual check, open the [connected screens](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#connecting-the-ticket-screens) with separate requester and officer sessions. Confirm that a saved draft stays private, then publish it and vote as the requester. Resolve a ticket and verify the rating after refreshing. Shared sign-in and physical Android device checks remain outstanding.
