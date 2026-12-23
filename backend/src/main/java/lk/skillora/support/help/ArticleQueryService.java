@@ -33,9 +33,13 @@ class ArticleQueryService {
         this.jdbc = jdbc;
     }
 
-    public ArticleView detail(UUID id, boolean management) {
-        String sql = FIELDS + (management ? MANAGEMENT : PUBLISHED) + " AND a.id = :id";
-        return jdbc.query(sql, new MapSqlParameterSource("id", id), mapper(management))
+    public ArticleView detail(UUID id, boolean management, UUID readerId) {
+        String sql = FIELDS + """
+                , (SELECT f.helpful FROM article_feedback f
+                   WHERE f.revision_id = r.id AND f.account_id = :readerId) AS helpful
+                """ + (management ? MANAGEMENT : PUBLISHED) + " AND a.id = :id";
+        var params = new MapSqlParameterSource("id", id).addValue("readerId", readerId);
+        return jdbc.query(sql, params, mapper(management))
                 .stream().findFirst().orElseThrow(() ->
                         new HelpException(HttpStatus.NOT_FOUND, "ARTICLE_NOT_FOUND", "Article not found."));
     }
@@ -55,7 +59,8 @@ class ArticleQueryService {
         }
         long total = jdbc.queryForObject("SELECT COUNT(*) " + matches, parameters, Long.class);
         String order = management ? "a.updated_at" : "a.published_at";
-        String sql = FIELDS + matches + " ORDER BY " + order + " DESC, a.id LIMIT :size OFFSET :offset";
+        String sql = FIELDS + ", CAST(NULL AS BOOLEAN) AS helpful " + matches
+                + " ORDER BY " + order + " DESC, a.id LIMIT :size OFFSET :offset";
         parameters.addValue("size", size).addValue("offset", offset);
         return new HelpPage<>(jdbc.query(sql, parameters, mapper(management)), page, size, total);
     }
@@ -66,7 +71,8 @@ class ArticleQueryService {
             return new ArticleView(row.getObject("id", UUID.class), row.getString("title"),
                     row.getObject("category_id", UUID.class), row.getString("content"),
                     ArticleStatus.valueOf(row.getString("status")), row.getInt("revision"), row.getLong("version"),
-                    published == null ? null : published.toInstant(), management ? row.getBoolean("has_draft") : null);
+                    published == null ? null : published.toInstant(), management ? row.getBoolean("has_draft") : null,
+                    row.getObject("helpful", Boolean.class));
         };
     }
 }

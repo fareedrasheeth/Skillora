@@ -36,8 +36,14 @@ class ArticleController {
     }
 
     @GetMapping("/{id}")
-    ArticleView detail(@PathVariable UUID id, @RequestParam Map<String, String> params) {
-        return queries.detail(id, "management".equals(params.get("scope")));
+    ArticleView detail(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestParam Map<String, String> params) {
+        return queries.detail(id, "management".equals(params.get("scope")), UUID.fromString(jwt.getSubject()));
+    }
+
+    @PutMapping("/{id}/feedback")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void giveFeedback(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestBody ArticleFeedbackWrite request) {
+        articles.giveFeedback(UUID.fromString(jwt.getSubject()), id, request);
     }
 
     @PostMapping

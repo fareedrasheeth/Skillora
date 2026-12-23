@@ -101,6 +101,10 @@ Send `{"action":"PUBLISH","expectedVersion":1}` to `POST /api/v1/help/articles/{
 
 With management permissions, add `scope=management` to either request to see pending drafts and archived articles. Management lists show one entry per article, ordered by latest change. Ordinary lists use publication time so editing a draft cannot move its live article in search results.
 
+### Rate a help article
+
+As a customer, professional or company user, send `PUT /api/v1/help/articles/{id}/feedback` with `{"helpful":true,"revision":1}` using the revision from the article detail. Success returns 204. Repeating the request replaces only your choice for that revision. The optional revision check returns 409 if the article has changed since you read it. Fetch the detail again before submitting a new choice. An archived or unpublished article returns 404.
+
 ### Protected support attachments
 
 Use the same bearer token for uploads, linking and downloads. Send one multipart field named `file` per upload.

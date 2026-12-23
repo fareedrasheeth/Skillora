@@ -81,6 +81,25 @@ class ArticleService {
         return ArticleView.from(article, published);
     }
 
+    @Transactional
+    public void giveFeedback(UUID accountId, UUID id, ArticleFeedbackWrite request) {
+        boolean helpful = request.helpful();
+        // Serialise feedback with publication so a vote cannot move to another revision mid-request.
+        KnowledgeArticle article = entities.find(KnowledgeArticle.class, id, LockModeType.PESSIMISTIC_WRITE);
+        if (article == null || article.getStatus() != ArticleStatus.PUBLISHED) throw notFound();
+        KnowledgeArticleRevision live = article.getPublishedRevision();
+        if (request.revision() != null && request.revision() != live.getRevision()) {
+            throw new HelpException(HttpStatus.CONFLICT, "STALE_REVISION", "Read the updated article before rating it.");
+        }
+        var key = new ArticleFeedback.Id(live.getId(), accountId);
+        ArticleFeedback response = entities.find(ArticleFeedback.class, key);
+        if (response == null) {
+            entities.persist(new ArticleFeedback(live.getId(), accountId, helpful));
+        } else {
+            response.setHelpful(helpful);
+        }
+    }
+
     private KnowledgeArticle lockArticle(UUID id, long expectedVersion) {
         KnowledgeArticle article = entities.find(KnowledgeArticle.class, id, LockModeType.PESSIMISTIC_WRITE);
         if (article == null) throw notFound();

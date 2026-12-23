@@ -40,6 +40,10 @@ public class ArticleFeedback {
         return helpful;
     }
 
+    void setHelpful(boolean helpful) {
+        this.helpful = helpful;
+    }
+
     public Instant getUpdatedAt() {
         return updatedAt;
     }
