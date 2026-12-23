@@ -27,14 +27,16 @@ class TicketQueryService {
     private final TicketIntakeAccess access;
     private final TicketQueueAccess queueAccess;
     private final JdbcTemplate jdbc;
+    private final TicketFeedbackService feedback;
 
     TicketQueryService(TicketRepository tickets, ConversationMessageRepository messages, TicketIntakeAccess access,
-                       TicketQueueAccess queueAccess, JdbcTemplate jdbc) {
+                       TicketQueueAccess queueAccess, JdbcTemplate jdbc, TicketFeedbackService feedback) {
         this.tickets = tickets;
         this.messages = messages;
         this.access = access;
         this.queueAccess = queueAccess;
         this.jdbc = jdbc;
+        this.feedback = feedback;
     }
 
     record TicketSummary(UUID id, String subject, UUID categoryId, TicketPriority priority,
@@ -224,10 +226,16 @@ class TicketQueryService {
 
     public TicketDetail detail(TicketRequester actor, UUID id) {
         SupportTicket ticket = readableTicket(actor, id);
-        return detailView(ticket, isAssignee(actor, ticket));
+        boolean assignee = isAssignee(actor, ticket);
+        return detailView(ticket, assignee, assignee ? null : feedback.find(id, actor.accountId()));
     }
 
     TicketDetail detailView(SupportTicket ticket, boolean includeOfficerActivity) {
+        return detailView(ticket, includeOfficerActivity, null);
+    }
+
+    private TicketDetail detailView(SupportTicket ticket, boolean includeOfficerActivity,
+                                    TicketFeedbackService.Receipt receipt) {
         UUID id = ticket.getId();
         List<UUID> files = jdbc.queryForList("""
                 SELECT file_id FROM support_ticket_attachment WHERE ticket_id = ? ORDER BY file_id
@@ -240,7 +248,7 @@ class TicketQueryService {
                 """, (row, index) -> new TicketDetail.StatusChange(TicketStatus.valueOf(row.getString("new_value")),
                         row.getTimestamp("occurred_at").toInstant(), row.getString("resolution_summary")),
                 id, ticket.getVersion());
-        return TicketDetail.from(ticket, files, history, includeOfficerActivity ? officerActivity(ticket) : null);
+        return TicketDetail.from(ticket, files, history, includeOfficerActivity ? officerActivity(ticket) : null, receipt);
     }
 
     private List<TicketDetail.Activity> officerActivity(SupportTicket ticket) {

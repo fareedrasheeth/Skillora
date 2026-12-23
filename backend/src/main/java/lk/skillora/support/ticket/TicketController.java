@@ -47,11 +47,13 @@ class TicketController {
     private final TicketAttachmentService attachments;
     private final TicketNotificationService notifications;
     private final TicketOversightService oversight;
+    private final TicketFeedbackService feedback;
 
     TicketController(TicketIntakeService intake, TicketQueryService queries,
                      TicketAssignmentService assignments, TicketTriageService triage,
                      TicketLifecycleService lifecycle, TicketMessageService messages, TicketAttachmentService attachments,
-                     TicketNotificationService notifications, TicketOversightService oversight) {
+                     TicketNotificationService notifications, TicketOversightService oversight,
+                     TicketFeedbackService feedback) {
         this.intake = intake;
         this.queries = queries;
         this.assignments = assignments;
@@ -61,6 +63,14 @@ class TicketController {
         this.attachments = attachments;
         this.notifications = notifications;
         this.oversight = oversight;
+        this.feedback = feedback;
+    }
+
+    @PostMapping("/tickets/{id}/feedback")
+    @ResponseStatus(HttpStatus.CREATED)
+    TicketFeedbackService.Receipt rate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+                                       @RequestBody SupportFeedbackCreate request) {
+        return feedback.submit(TicketRequester.from(jwt), id, request);
     }
 
     @GetMapping("/notifications")

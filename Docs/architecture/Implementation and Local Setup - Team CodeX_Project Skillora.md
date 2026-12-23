@@ -190,6 +190,10 @@ The server checks the bearer token, current assignment, participation and applic
 
 Run `.\mvnw.cmd test "-Dtest=TicketSocketTest"` from `backend` to exercise live connections against a loopback server.
 
+#### Rating a ticket
+
+As the creator of a RESOLVED or CLOSED ticket, send `POST /api/v1/support/tickets/{id}/feedback` with `{"rating":5,"comment":"That fixed it."}`. The rating must be an integer from 1 to 5. Blank or omitted comments are discarded. The server checks current company access and locks the ticket for the eligibility check. Success returns 201 and a receipt, also available on the creator's ticket detail. Reopening and resolving the same ticket does not reset the one-rating limit.
+
 #### Ticket notification delivery
 
 Migration V10 adds a private support outbox and in-app inbox. A ticket change or message queues its notification in the same database transaction. The worker processes up to 50 due items per poll, by default every five seconds. Each successful delivery inserts the inbox entry and removes the pending row in one transaction. A failed delivery stays queued. Retry delays start at five seconds and double up to five minutes.
