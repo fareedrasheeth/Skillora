@@ -135,6 +135,13 @@ export function ticketApi({ baseUrl, getAccessToken }) {
     categories: signal => request('/ticket-categories', { signal }),
     list: (query, signal) => request('/tickets?' + ticketQuery(query), { signal }),
     detail: (id, signal) => request(path(id), { signal }),
+    referrals: ({ id, page }, signal) => request(path(id) + '/referrals?page=' + page + '&size=4', { signal }),
+    evidence: ({ id, page }, signal) => request(path(id) + '/referrals/evidence?page=' + page + '&size=5', { signal }),
+    refer: ({ id, version }, { caseType, reason, reference, evidenceIds, caseIdHint }) =>
+      request(path(id) + '/referrals', { method: 'POST', body: {
+        caseType, reason: reason.trim(), reference: reference?.trim() || undefined,
+        caseIdHint: caseIdHint?.trim() || undefined, evidenceIds, expectedVersion: version,
+      } }),
     create: (body, key) => request('/tickets', { method: 'POST', body, key }),
     assign: ({ id, version }, officerId, reason) => request(path(id) + '/assignment', {
       method: 'PUT', body: { expectedVersion: version, officerId, reason },

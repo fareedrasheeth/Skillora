@@ -55,6 +55,18 @@ The tests substitute the JWT decoder and company membership lookup. They upload 
 
 [TicketOversightTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketOversightTest.java) verifies purpose-scoped grants, revocation, read-only access and persistent audit records for lists, details, conversation summaries, history and downloads. It also verifies that an audit failure blocks disclosure.
 
+## Referrals and suspension appeals
+
+Run `./mvnw.cmd test "-Dtest=ReferralWorkflowTest,SuspensionAppealTest"` from `backend` on Windows. Use a disposable database. Run `npm test` from `frontend` for the [referral client](../../frontend/shared/test/referrals.test.js) and [appeal form](../../frontend/shared/test/appeals.test.js).
+
+| Scenario | Automated coverage |
+| --- | --- |
+| AT-13, AT-19 | [ReferralWorkflowTest](../../backend/src/test/java/lk/skillora/support/ticket/ReferralWorkflowTest.java) checks assignment, grants, revocation, ticket and message evidence, simultaneous submissions and requester privacy. An invalid link rolls back the ticket transition. |
+| AT-14 | The same suite uses a test administration adapter to check audited reads, case linkage, version conflicts, approved updates and explicit resumption. A second referral cannot reuse the first disposition. |
+| CS-07, CS-12 | [SuspensionAppealTest](../../backend/src/test/java/lk/skillora/support/ticket/SuspensionAppealTest.java) checks signed-out intake, replay, invalid uploads, ownership mismatch, verified evidence transfer, expired codes and company access revocation. No suspension decision is made by Support. |
+
+For integration review, follow the [administrative handoff](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#administrative-referrals) and [signed-out appeal flow](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#appeals-when-sign-in-is-blocked). Live case validation, ownership verification and code delivery still need the administrative and identity integrations. Verify the connected Android screens on a device.
+
 ## Help Centre, templates and feedback
 
 Run `./mvnw test "-Dtest=HelpWorkflowTest,TicketWorkflowTest,TicketFeedbackTest"` from `backend` (use `./mvnw.cmd` on Windows). The two workflow suites start Spring Boot on loopback ports with a test JWT decoder. Each HTTP call commits independently. Use a disposable database. The default is H2, and the PostgreSQL settings are the same as for the ticket tests above.

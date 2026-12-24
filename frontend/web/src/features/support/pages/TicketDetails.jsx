@@ -1,11 +1,17 @@
+import * as React from 'react';
 import { useRef } from 'react';
+import { ticketHooks } from '@skillora/shared/hooks/support';
+import TicketReferrals from '../components/TicketReferrals';
 import { actionsFor, finished, label } from '@skillora/shared/contracts/support';
 import ActivityDrawer from '../components/ActivityDrawer';
 import './AssignedTicket.css';
 import './Inbox.css';
 
-export default function TicketDetails({ ticket, officer, accountId, categoryName, onEdit, children }) {
+const { useReferrals } = ticketHooks(React);
+
+export default function TicketDetails({ ticket, officer, accountId, categoryName, onEdit, children, api, refresh }) {
   const dialog = useRef(null);
+  const referrals = useReferrals(api, ticket);
   const assigned = officer && ticket.assigneeId === accountId;
   const events = ticket.activityHistory?.map(event => {
     const format = value => {
@@ -58,7 +64,8 @@ export default function TicketDetails({ ticket, officer, accountId, categoryName
         </dl>
         {assigned && !finished(ticket) &&
           <button onClick={() => onEdit({ type: 'triage', ticket })}>Edit priority or assignment</button>}
-        {actionsFor(ticket, assigned).map(action => (
+        <TicketReferrals ticket={ticket} api={api} assigned={assigned} referrals={referrals} refresh={refresh} />
+        {actionsFor(ticket, assigned, referrals.latest).map(action => (
           <button className="assigned-start" key={action.to} onClick={() => onEdit({ type: 'transition', ticket, action })}>
             {action.name}
           </button>

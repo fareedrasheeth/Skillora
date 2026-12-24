@@ -8,12 +8,30 @@ export function label(value) {
   return value[0].toUpperCase() + value.slice(1).toLowerCase().replaceAll('_', ' ');
 }
 
+export const referralTypes = [
+  'DISPUTE', 'WARRANTY', 'REWORK', 'VERIFICATION', 'FRAUD', 'SUSPENSION_APPEAL',
+  'SUSPICIOUS_ACTIVITY', 'POLICY_VIOLATION',
+];
+
+export const referralReferences = {
+  WARRANTY: 'Booking reference', REWORK: 'Booking reference',
+  VERIFICATION: 'Verification reference', SUSPENSION_APPEAL: 'Suspension reference',
+};
+
+export function referralStatus(state) {
+  return {
+    PENDING: 'Awaiting review',
+    LINKED: 'Under administrative review',
+    DISPOSITION_RECORDED: 'Returned to support',
+  }[state] ?? label(state);
+}
+
 export function finished(ticket) {
   return ['RESOLVED', 'CLOSED'].includes(ticket.status);
 }
 
 // Requests for information and referrals belong to their own workflows.
-export function actionsFor(ticket, officer) {
+export function actionsFor(ticket, officer, latestReferral) {
   if (finished(ticket)) {
     const reopen = { name: 'Reopen ticket', to: 'REOPENED', field: 'reason' };
     return officer && ticket.status === 'RESOLVED'
@@ -25,6 +43,7 @@ export function actionsFor(ticket, officer) {
     case 'IN_PROGRESS': return [{ name: 'Resolve ticket', to: 'RESOLVED', field: 'resolution' }];
     case 'WAITING_FOR_USER': return [{ name: 'Resume work', to: 'IN_PROGRESS', field: 'reason' }];
     case 'REFERRED_TO_ADMIN':
+      return latestReferral?.state === 'DISPOSITION_RECORDED' ? [{ name: 'Resume work', to: 'IN_PROGRESS' }] : [];
     case 'REOPENED': return [{ name: 'Resume work', to: 'IN_PROGRESS' }];
     default: return [];
   }

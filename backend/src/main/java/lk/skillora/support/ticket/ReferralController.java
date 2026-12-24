@@ -36,6 +36,13 @@ class ReferralController {
         return referrals.submit(TicketRequester.from(jwt), id, request);
     }
 
+    @GetMapping(REFERRALS + "/evidence")
+    TicketQueryService.TicketPage<TicketAttachmentService.Evidence> evidence(
+            @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return referrals.evidence(TicketRequester.from(jwt), id, page, size);
+    }
+
     @GetMapping(REFERRALS)
     ReferralService.Page list(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
                               @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,

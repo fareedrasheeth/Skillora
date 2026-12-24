@@ -95,11 +95,24 @@ class ReferralService {
         return staffSummary(id);
     }
 
-    @Transactional(isolation = Isolation.REPEATABLE_READ)
-    public Page list(TicketRequester actor, UUID id, int page, int size, TicketOversightService.Request review) {
+    private void validatePage(int page, int size) {
         if (page < 0 || size < 1 || size > 100 || (long) page * size > Integer.MAX_VALUE) {
             throw TicketIntakeException.invalid("page", "Choose a valid page and a size from 1 to 100.");
         }
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public TicketQueryService.TicketPage<TicketAttachmentService.Evidence> evidence(
+            TicketRequester actor, UUID id, int page, int size) {
+        validatePage(page, size);
+        SupportTicket ticket = queries.readableTicket(actor, id);
+        if (!permitted(actor, ticket)) throw TicketIntakeException.forbidden();
+        return attachments.evidence(ticket, page, size);
+    }
+
+    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    public Page list(TicketRequester actor, UUID id, int page, int size, TicketOversightService.Request review) {
+        validatePage(page, size);
         SupportTicket ticket = review == null ? queries.readableTicket(actor, id) : oversight.referralAccess(actor, id, review);
         boolean officer = review == null && permitted(actor, ticket);
         long total = jdbc.queryForObject("SELECT COUNT(*) FROM ticket_referral WHERE ticket_id = ?", Long.class, id);

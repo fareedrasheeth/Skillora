@@ -11,6 +11,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.Locale;
@@ -139,7 +140,7 @@ class TicketAttachmentService {
     // An upload receipt alone grants no access. Require a published link on this ticket.
     private static final String LINKED_FILE = """
                 FROM support_file_asset f
-                WHERE f.id = ? AND f.company_id IS NOT DISTINCT FROM ? AND (
+                WHERE f.company_id IS NOT DISTINCT FROM ? AND (
                     (f.message_ticket_id IS NULL AND f.uploader_account_id = ? AND EXISTS (
                         SELECT 1 FROM support_ticket_attachment a WHERE a.ticket_id = ? AND a.file_id = f.id
                     )) OR
@@ -150,18 +151,34 @@ class TicketAttachmentService {
                 )
                 """;
 
+    record Evidence(UUID id, String fileName, boolean message, Instant createdAt) {}
+
+    TicketQueryService.TicketPage<Evidence> evidence(SupportTicket ticket, int page, int size) {
+        Object[] params = {ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticket.getId(),
+                ticket.getId(), ticket.getConversationId()};
+        long count = jdbc.queryForObject("SELECT COUNT(*) " + LINKED_FILE, Long.class, params);
+        var items = jdbc.query("""
+                SELECT f.id, f.file_name, f.message_ticket_id IS NOT NULL AS from_message, f.created_at
+                """ + LINKED_FILE + " ORDER BY f.created_at DESC, f.id LIMIT ? OFFSET ?",
+                (row, index) -> new Evidence(row.getObject("id", UUID.class), row.getString("file_name"),
+                        row.getBoolean("from_message"), row.getTimestamp("created_at").toInstant()),
+                ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticket.getId(), ticket.getId(),
+                ticket.getConversationId(), size, page * size);
+        return new TicketQueryService.TicketPage<>(items, page, size, count);
+    }
+
     boolean isLinked(SupportTicket ticket, UUID fileId) {
-        return !jdbc.queryForList("SELECT f.id " + LINKED_FILE, UUID.class,
-                fileId, ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticket.getId(), ticket.getId(),
-                ticket.getConversationId()).isEmpty();
+        return !jdbc.queryForList("SELECT f.id " + LINKED_FILE + " AND f.id = ?", UUID.class,
+                ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticket.getId(), ticket.getId(),
+                ticket.getConversationId(), fileId).isEmpty();
     }
 
     Download linkedFile(SupportTicket ticket, UUID fileId) {
         UUID ticketId = ticket.getId();
-        return jdbc.query("SELECT f.file_name, f.content " + LINKED_FILE,
+        return jdbc.query("SELECT f.file_name, f.content " + LINKED_FILE + " AND f.id = ?",
                 (row, index) -> new Download(row.getString("file_name"), row.getBytes("content")),
-                fileId, ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticketId, ticketId,
-                ticket.getConversationId()).stream().findFirst().orElseThrow(() ->
+                ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticketId, ticketId,
+                ticket.getConversationId(), fileId).stream().findFirst().orElseThrow(() ->
                 new TicketIntakeException(HttpStatus.NOT_FOUND, "ATTACHMENT_NOT_FOUND", "Attachment not found."));
     }
 }

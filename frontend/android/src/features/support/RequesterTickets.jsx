@@ -11,6 +11,7 @@ import ContactSupport from './ContactSupport';
 import HelpCentre from './HelpCentre';
 import HelpArticleDetails from './HelpArticleDetails';
 import TicketRating from './TicketRating';
+import TicketReferrals from './TicketReferrals';
 import { TicketConversation, TicketNotifications } from './TicketMessaging';
 
 const { useTickets, useResource } = ticketHooks(React);
@@ -144,6 +145,7 @@ function Tickets({ role, theme, session, onExit }) {
               <Text style={{ fontSize: 20, fontWeight: '700', color: theme.ink }}>{ticket.subject}</Text>
               <Text style={{ color: theme.sub }}>{ticket.id} · {label(ticket.status)} · {label(ticket.priority)}</Text>
               <Text style={{ color: theme.ink }}>{ticket.description}</Text>
+              <TicketReferrals key={'referrals-' + id} ticket={ticket} api={api} theme={theme} />
               <TicketConversation key={id} api={api} ticket={ticket} theme={theme} refresh={refresh} />
               <Text style={{ color: theme.ink, fontWeight: '700' }}>Status history</Text>
               {ticket.statusHistory.map((item, index) => (

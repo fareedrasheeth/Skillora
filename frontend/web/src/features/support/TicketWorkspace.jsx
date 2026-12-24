@@ -165,7 +165,8 @@ export default function TicketWorkspace({ session, onSignOut }) {
         {categories.error && <p role="alert">Categories unavailable. {categories.error.message}</p>}
         {current.error && <p role="alert">{current.error.message}</p>}
         {alerts.error && <p role="alert">Notifications unavailable. {alerts.error}</p>}
-        {detail.data && <TicketDetails ticket={detail.data} officer={officer} accountId={accountId}
+        {detail.data && <TicketDetails key={ticketId} ticket={detail.data} officer={officer} accountId={accountId}
+          api={api} refresh={refresh}
           categoryName={categoryName} onEdit={setEditing}>
           <TicketConversation key={ticketId} api={api} ticket={detail.data} accountId={accountId}
             officer={officer} refresh={refresh} />

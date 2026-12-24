@@ -42,6 +42,7 @@ class ReferralWorkflowTest {
     @Autowired private TicketAttachmentService attachments;
     @Autowired private TicketAssignmentService assignments;
     @Autowired private TicketLifecycleService lifecycle;
+    @Autowired private TicketMessageService messages;
     @MockitoBean private JwtDecoder decoder;
     @MockitoBean private ReferralCases cases;
 
@@ -85,9 +86,14 @@ class ReferralWorkflowTest {
     @AfterEach
     void cleanup() {
         jdbc.update("DELETE FROM ticket_referral_audit WHERE referral_id IN (SELECT id FROM ticket_referral WHERE ticket_id = ?)", ticket.id());
-        jdbc.update("DELETE FROM ticket_referral_evidence WHERE file_id = ?", file);
+        jdbc.update("DELETE FROM ticket_referral_evidence WHERE referral_id IN (SELECT id FROM ticket_referral WHERE ticket_id = ?)",
+                ticket.id());
         jdbc.update("DELETE FROM ticket_referral WHERE ticket_id = ?", ticket.id());
         jdbc.update("DELETE FROM support_ticket_attachment WHERE ticket_id = ?", ticket.id());
+        jdbc.update("DELETE FROM message_attachment WHERE message_id IN (SELECT id FROM message WHERE conversation_id = ?)",
+                ticket.conversationId());
+        jdbc.update("DELETE FROM message WHERE conversation_id = ?", ticket.conversationId());
+        jdbc.update("DELETE FROM support_file_asset WHERE message_ticket_id = ?", ticket.id());
         jdbc.update("DELETE FROM support_ticket_event WHERE ticket_id = ?", ticket.id());
         jdbc.update("DELETE FROM support_ticket WHERE id = ?", ticket.id());
         jdbc.update("DELETE FROM conversation_participant WHERE conversation_id = ?", ticket.conversationId());
@@ -112,6 +118,30 @@ class ReferralWorkflowTest {
     private Map<String, ?> referral(UUID evidence) {
         return Map.of("caseType", "WARRANTY", "reason", "Private note", "reference", "B17",
                 "expectedVersion", 2, "evidenceIds", List.of(evidence));
+    }
+
+    @Test
+    void evidencePickerListsOnlyLinkedTicketAndMessageFilesForThePermittedOfficer() throws Exception {
+        String evidence = referrals + "/evidence";
+        send(officer, get(evidence), null).andExpect(status().isForbidden());
+        grant();
+        send(creator, get(evidence), null).andExpect(status().isForbidden());
+        send(stranger, get(evidence), null).andExpect(status().isNotFound());
+        var proof = new MockMultipartFile("file", "proof.pdf", "application/pdf",
+                "%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF".getBytes());
+        UUID linked = attachments.uploadForMessage(creator, ticket.id(), proof).id();
+        attachments.uploadForMessage(creator, ticket.id(), proof);
+        messages.send(creator, ticket.id(), "evidence", new SupportMessageCreate("Proof", List.of(linked), false));
+        send(officer, get(evidence), null).andExpect(status().isOk()).andExpect(jsonPath("$.totalItems").value(2))
+                .andExpect(jsonPath("$.items[*].fileName").value(org.hamcrest.Matchers.containsInAnyOrder("receipt.pdf", "proof.pdf")))
+                .andExpect(jsonPath("$.items[0].content").doesNotExist());
+        send(officer, get(evidence + "?page=1&size=1"), null).andExpect(jsonPath("$.items.length()").value(1));
+        send(officer, post(referrals), Map.of("caseType", "DISPUTE", "reason", "Review", "expectedVersion", 2,
+                "evidenceIds", List.of(linked, file))).andExpect(status().isCreated());
+        send(officer, get(referrals + "?size=1"), null).andExpect(jsonPath("$.items[0].evidenceIds.length()").value(2));
+        jdbc.update("UPDATE support_referral_access SET active = false WHERE officer_account_id = ?", officer.accountId());
+        send(officer, get(evidence), null).andExpect(status().isForbidden());
+        send(officer, get(referrals), null).andExpect(jsonPath("$.items[0].evidenceIds").doesNotExist());
     }
 
     @Test

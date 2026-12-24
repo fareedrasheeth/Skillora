@@ -128,6 +128,24 @@ export function ticketHooks({ useEffect, useMemo, useRef, useState }) {
     };
   }
 
+  // Keep the newest referral available for resume checks while browsing older pages.
+  function useReferrals(api, ticket) {
+    const [page, setPage] = useState(0);
+    const first = useResource(api, 'referrals', { id: ticket.id, page: 0 }, ticket);
+    const older = useResource(api, page > 0 ? 'referrals' : null, { id: ticket.id, page }, ticket);
+    const current = page === 0 ? first : older;
+    const data = current.data;
+    return {
+      items: first.error ? [] : data?.items ?? [], latest: first.data?.items[0],
+      canRefer: first.data?.canRefer && ticket.status === 'IN_PROGRESS',
+      appealReference: first.data?.appealReference,
+      error: first.error || current.error, loading: current.loading,
+      previous: page > 0 ? () => setPage(page - 1) : null,
+      next: data && (page + 1) * data.size < data.totalItems ? () => setPage(page + 1) : null,
+      reset: () => setPage(0),
+    };
+  }
+
   function useNotifications(api) {
     const [page, setPage] = useState(0);
     const [revision, setRevision] = useState(0);
@@ -160,5 +178,5 @@ export function ticketHooks({ useEffect, useMemo, useRef, useState }) {
       next: result.data && (page + 1) * result.data.size < result.data.totalItems ? () => setPage(page + 1) : null,
     };
   }
-  return { useTickets, useConversation, useNotifications, useResource };
+  return { useTickets, useConversation, useNotifications, useResource, useReferrals };
 }
