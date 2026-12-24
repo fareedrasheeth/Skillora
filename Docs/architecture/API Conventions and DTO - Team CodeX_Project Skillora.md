@@ -12,6 +12,13 @@ The contracts add support and describe the four recommendation routes. Existing 
 - Ticket mutations require `expectedVersion` where listed. Use an idempotency key scoped by authenticated actor and operation on retry-sensitive creation and message writes. Return the prior result for the same key and request. Reject mismatched reuses. File IDs must come from authorised support uploads.
 - `User` below means a Customer, Professional or active authorised Company representative. `Officer` means a Customer Support Officer with the named capability. `Admin` means an Administrator with the named oversight or case-handling permission.
 
+## Appeal access without sign-in
+
+| Method and path | Request | Response |
+| --- | --- | --- |
+| `POST /support/suspension-appeals` | Multipart `email, reference, grounds, file?` with an `Idempotency-Key` per draft. The optional evidence file follows support upload rules. | Empty 202 on acceptance and replay. No public account or reference check. |
+| `POST /support/suspension-appeals/status` | JSON `{code}` supplied through a verified channel | 200 `{ticketStatus, referralState?, approvedUpdate?}`. Unknown and expired codes return the same 404. No ticket, account or evidence access. |
+
 ## Support tickets, messages and referrals
 
 For administrative reads, include `X-Oversight-Purpose` (`AUDIT` or `REFERRAL`) and `X-Oversight-Reason` (1–500 characters, nonblank). Use `scope=oversight` for the ticket list. Each ticket requires an active grant for the signed-in administrator and the requested purpose. Oversight reads require an audit acknowledgement before returning data. See [administrative oversight](Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#administrative-oversight).

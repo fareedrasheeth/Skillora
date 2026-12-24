@@ -72,6 +72,8 @@ class TicketIntakeSecurity {
                 // Browsers supply the bearer token in STOMP CONNECT after the WebSocket upgrade.
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, TicketSocketConfig.ENDPOINT).permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/support/suspension-appeals",
+                                "/api/v1/support/suspension-appeals/status").permitAll()
                         .requestMatchers(HttpMethod.GET, ARTICLES + "/{id}/revisions")
                             .access(contentRule((actor, request) -> content.canReviewHelp(actor.accountId(), actor.roles())))
                         .requestMatchers(HttpMethod.GET, ARTICLES, ARTICLES + "/{id}", CATEGORIES,

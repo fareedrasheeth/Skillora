@@ -16,6 +16,42 @@ export class TicketError extends Error {
   }
 }
 
+// Signed-out appeals never receive a ticket bearer token or use a code in a URL.
+export function appealApi(baseUrl) {
+  const path = baseUrl.replace(/\/+$/, '') + '/support/suspension-appeals';
+  let previous;
+  let key;
+  async function post(suffix, headers, body) {
+    let response;
+    try {
+      response = await fetch(path + suffix, { method: 'POST', credentials: 'omit', headers, body });
+    } catch {
+      throw new Error('Cannot reach support. Check your connection and try again.');
+    }
+    if (response.status === 202) return;
+    const data = await response.json().catch(() => null);
+    if (response.ok && data?.ticketStatus) return data;
+    if (response.status === 413) throw new Error('Choose a smaller attachment.');
+    throw new Error(Object.values(data?.fieldErrors ?? {}).join(' ') || data?.message || 'Could not process this appeal.');
+  }
+  return {
+    async submit({ email, reference, grounds, file }) {
+      const fields = { email: email.trim(), reference: reference.trim(), grounds: grounds.trim() };
+      const text = JSON.stringify(fields);
+      if (previous?.text !== text || previous?.file !== file) {
+        previous = { text, file };
+        key = globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2);
+      }
+      const form = new FormData();
+      for (const [name, value] of Object.entries(fields)) form.append(name, value);
+      if (file) form.append('file', file);
+      await post('', { 'Idempotency-Key': key }, form);
+      previous = undefined;
+    },
+    status: code => post('/status', { 'Content-Type': 'application/json' }, JSON.stringify({ code: code.trim() })),
+  };
+}
+
 export function ticketApi({ baseUrl, getAccessToken }) {
   const base = baseUrl.replace(/\/+$/, '');
   const root = base + '/support';

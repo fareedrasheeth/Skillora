@@ -43,7 +43,13 @@ class ReferralService {
     record Summary(UUID id, UUID ticketId, String state, Instant createdAt, Instant updatedAt, String approvedUpdate,
                    String caseType, String reason, String reference, UUID caseId, Long version, List<UUID> evidenceIds) {}
 
-    record Page(List<Summary> items, int page, int size, long totalItems, boolean canRefer) {}
+    record Page(List<Summary> items, int page, int size, long totalItems, boolean canRefer,
+                @JsonInclude(JsonInclude.Include.NON_NULL) String appealReference) {}
+
+    private String appealReference(UUID ticketId) {
+        return jdbc.queryForList("SELECT suspension_reference FROM support_suspension_appeal WHERE ticket_id = ?",
+                String.class, ticketId).stream().findFirst().orElse(null);
+    }
 
     private boolean permitted(TicketRequester actor, SupportTicket ticket) {
         return actor.isOfficer() && actor.accountId().equals(ticket.getAssignedOfficerId())
@@ -57,6 +63,11 @@ class ReferralService {
         SupportTicket ticket = queries.readableTicket(actor, ticketId);
         if (!permitted(actor, ticket)) throw TicketIntakeException.forbidden();
         request.validate();
+        String verifiedReference = appealReference(ticketId);
+        if (verifiedReference != null && (request.caseType() != ReferralCases.Type.SUSPENSION_APPEAL
+                || !verifiedReference.equals(request.reference()))) {
+            throw TicketIntakeException.invalid("reference", "Use the verified suspension reference for this appeal.");
+        }
         for (UUID file : request.evidenceIds()) {
             if (!attachments.isLinked(ticket, file)) {
                 throw TicketIntakeException.invalid("evidenceIds", "Select attachments from this ticket.");
@@ -111,7 +122,8 @@ class ReferralService {
             }
             return results;
         }, id, size, page * size, privileged);
-        return new Page(items, page, size, total, officer && ticket.getStatus() == TicketStatus.IN_PROGRESS);
+        return new Page(items, page, size, total, officer && ticket.getStatus() == TicketStatus.IN_PROGRESS,
+                officer ? appealReference(id) : null);
     }
 
     private Summary staffSummary(UUID id) {

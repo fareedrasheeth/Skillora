@@ -143,6 +143,12 @@
 }
 
 .appeal-action:hover { filter: brightness(0.92); }
+.appeal-action:disabled { opacity: .6; cursor: wait; }
+.appeal-edit { color: var(--accent); background: var(--tint); }
+.appeal-lookup summary { cursor: pointer; font-weight: 700; color: var(--accent); }
+.appeal-lookup { padding-bottom: 16px; border-bottom: 1px solid var(--edge); }
+.appeal-lookup .appeal-action, .appeal-preview .appeal-action { margin-top: 14px; }
+.appeal-card [role="alert"] { font-weight: 600; margin-top: 16px; }
 .appeal-preview h2 { font: 700 18px var(--font-heading); color: var(--accent); }
 .appeal-preview dd { margin: 6px 0 0; white-space: pre-wrap; }
 

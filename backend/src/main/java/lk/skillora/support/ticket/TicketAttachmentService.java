@@ -58,6 +58,12 @@ class TicketAttachmentService {
     }
 
     private Receipt store(TicketRequester actor, UUID companyId, UUID ticketId, MultipartFile file) {
+        return storeVerified(actor, companyId, ticketId, validate(file));
+    }
+
+    record ValidatedFile(String name, String type, byte[] content) {}
+
+    ValidatedFile validate(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw TicketIntakeException.invalid("file", "Choose a non-empty file.");
         }
@@ -76,6 +82,13 @@ class TicketAttachmentService {
             throw TicketIntakeException.invalid("file", "Could not read the uploaded file.");
         }
         String type = verifiedType(name, file.getContentType(), content);
+        return new ValidatedFile(name, type, content);
+    }
+
+    Receipt storeVerified(TicketRequester actor, UUID companyId, UUID ticketId, ValidatedFile file) {
+        String name = file.name();
+        String type = file.type();
+        byte[] content = file.content();
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO support_file_asset

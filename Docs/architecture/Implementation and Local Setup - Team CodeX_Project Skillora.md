@@ -304,6 +304,14 @@ The assigned officer can start or resume work, resolve a ticket with a nonblank 
 
 Use the assignment endpoint for claims and transfers. Information requests, creator replies and referrals use the transaction hooks in `TicketLifecycleService` when their respective services save the message or referral. Only the latest referral can release a referred ticket.
 
+#### Appeals when sign-in is blocked
+
+Open `/support/appeal` on web or choose **Appeal a suspension** in Android Help Centre. The Android suspended entry also opens this form. Enter the account email, suspension reference and grounds. Add an optional PDF, PNG or JPEG, review the details and choose **Submit appeal**. The form sends no bearer credentials. Acceptance means the submission is awaiting verification.
+
+Administration must connect its trusted ownership workflow to the Java service `SuspensionAppeals`. Use `pending(page, size)` to obtain a verification request. Independently verify ownership, the suspension reference, account role and company before calling `confirm(id, verifiedOwner)`. Supply the verifying actor's ID. Never expose these methods through the public form. Confirmation creates one Account and profile ticket and transfers the validated evidence in the same transaction. Company membership is checked again when reading status.
+
+Deliver the returned random code only through the owner's verified channel. The database retains a digest. The development lifetime defaults to seven days from verification and can be set with `support.appeals.code-lifetime`. The **Check an existing appeal** form accepts the code and shows only ticket state, referral state and the authorised update. Sending verification messages, contact delivery and suspension decisions belong to the identity and administrative integrations. Until connected, submissions remain pending. Configure request throttling and retention for unverified evidence before public deployment.
+
 #### Administrative referrals
 
 Administration provisions `support_referral_access` by officer account ID. An active grant and current assignment are both required. Use `GET /api/v1/support/tickets/{id}/referrals` to check `canRefer`. Submit from IN_PROGRESS using the ticket version. The example refers a booking for review.
