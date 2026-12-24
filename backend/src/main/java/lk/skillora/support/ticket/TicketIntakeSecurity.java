@@ -45,7 +45,7 @@ class TicketIntakeSecurity {
             response.setStatus(HttpStatus.UNAUTHORIZED.value());
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            json.writeValue(response.getOutputStream(), new TicketController.ErrorResponse(
+            json.writeValue(response.getOutputStream(), new TicketErrors.ErrorResponse(
                     "UNAUTHORIZED", "A valid bearer token is required.", Map.of(), UUID.randomUUID()));
         };
         var manage = contentRule((actor, request) -> content.canManage(actor.accountId(), actor.roles()));
@@ -66,7 +66,7 @@ class TicketIntakeSecurity {
                     && content.canManage(actor.accountId(), actor.roles());
         });
 
-        return http.securityMatcher("/api/v1/support/**", "/api/v1/help/**")
+        return http.securityMatcher("/api/v1/support/**", "/api/v1/help/**", "/api/v1/admin/support-referrals/**")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .csrf(csrf -> csrf.disable())
                 // Browsers supply the bearer token in STOMP CONNECT after the WebSocket upgrade.
@@ -89,7 +89,7 @@ class TicketIntakeSecurity {
                         .accessDeniedHandler((request, response, error) -> {
                             response.setStatus(HttpStatus.FORBIDDEN.value());
                             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-                            json.writeValue(response.getOutputStream(), new TicketController.ErrorResponse(
+                            json.writeValue(response.getOutputStream(), new TicketErrors.ErrorResponse(
                                     "FORBIDDEN", "Access denied.", Map.of(), UUID.randomUUID()));
                         }))
                 .oauth2ResourceServer(server -> server.authenticationEntryPoint(unauthorized)

@@ -302,7 +302,21 @@ Send `POST /api/v1/support/tickets/{id}/transitions` with the current ticket ver
 
 The assigned officer can start or resume work, resolve a ticket with a nonblank summary, and close a resolved ticket. Resuming from `WAITING_FOR_USER` manually requires a `reason`. Only the creator or assigned officer can reopen a resolved or closed ticket, and both must give a `reason`. Set `TICKET_REOPEN_WINDOW` to a duration such as `7d` (the development default pending team approval). Closing does not extend the window, which starts at the latest resolution.
 
-Use the assignment endpoint for claims and transfers. Information requests, creator replies and referrals use the transaction hooks in `TicketLifecycleService` when their respective services save the message or referral. Resuming a referred ticket requires confirmation of a return or disposition from the current referral. Until that service is connected, the ticket stays referred.
+Use the assignment endpoint for claims and transfers. Information requests, creator replies and referrals use the transaction hooks in `TicketLifecycleService` when their respective services save the message or referral. Only the latest referral can release a referred ticket.
+
+#### Administrative referrals
+
+Administration provisions `support_referral_access` by officer account ID. An active grant and current assignment are both required. Use `GET /api/v1/support/tickets/{id}/referrals` to check `canRefer`. Submit from IN_PROGRESS using the ticket version. The example refers a booking for review.
+
+```json
+{"caseType":"REWORK","reason":"Customer reports the repair failed","reference":"B17","evidenceIds":[],"expectedVersion":2}
+```
+
+Selected files must be attached to this ticket or one of its messages. Submission, the ticket transition, audit and notification commit together. The creator receives a safe summary. Administrative reads require the same oversight headers and grant as ticket detail and are audited as detail reads.
+
+Without a case hint the referral enters PENDING. Administration supplies a `ReferralCases` bean that checks the case type, requester, company, actor authority and reference, and saves its typed link in the same transaction. A rejected hint rolls back intake. A missing integration returns 503 for links and disposition sync. Pending intake still works.
+
+For an administrator with an active REFERRAL oversight grant on this ticket, use the referral version on `PUT /api/v1/admin/support-referrals/{id}/case-link` and `PUT /api/v1/admin/support-referrals/{id}/disposition`. Only the administrative service can supply a recorded return or an outcome cleared for release. A return can precede a link. The assigned officer resumes via the usual ticket transition. No decision or account change is made by Support.
 
 Successful requests return updated ticket details. A stale version returns `409 STALE_TICKET`. A disallowed move returns `409 INVALID_TICKET_TRANSITION`. Run `.\mvnw.cmd test -Dtest=TicketLifecycleTest` from `backend` to verify the [lifecycle rules](../requirements/Software%20Requirements.md#ticket-lifecycle).
 

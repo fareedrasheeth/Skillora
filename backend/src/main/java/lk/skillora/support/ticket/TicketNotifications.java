@@ -57,6 +57,10 @@ class TicketNotifications {
         }
     }
 
+    void referralUpdated(SupportTicket ticket, UUID eventId) {
+        enqueue(ticket, eventId, Kind.STATUS_CHANGED, ticket.getCreatorAccountId(), ticket.getAssignedOfficerId());
+    }
+
     void messageCreated(SupportTicket ticket, UUID messageId, UUID sender) {
         UUID recipient = sender.equals(ticket.getCreatorAccountId())
                 ? ticket.getAssignedOfficerId() : ticket.getCreatorAccountId();

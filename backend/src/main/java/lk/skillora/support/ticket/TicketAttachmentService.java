@@ -123,11 +123,9 @@ class TicketAttachmentService {
         return linkedFile(queries.conversationTicket(actor, ticketId), fileId);
     }
 
-    Download linkedFile(SupportTicket ticket, UUID fileId) {
-        UUID ticketId = ticket.getId();
-        // An upload receipt alone grants no access. Require a published link on this ticket.
-        return jdbc.query("""
-                SELECT f.file_name, f.content FROM support_file_asset f
+    // An upload receipt alone grants no access. Require a published link on this ticket.
+    private static final String LINKED_FILE = """
+                FROM support_file_asset f
                 WHERE f.id = ? AND f.company_id IS NOT DISTINCT FROM ? AND (
                     (f.message_ticket_id IS NULL AND f.uploader_account_id = ? AND EXISTS (
                         SELECT 1 FROM support_ticket_attachment a WHERE a.ticket_id = ? AND a.file_id = f.id
@@ -137,7 +135,18 @@ class TicketAttachmentService {
                         WHERE m.conversation_id = ? AND a.file_id = f.id AND m.sender_account_id = f.uploader_account_id
                     ))
                 )
-                """, (row, index) -> new Download(row.getString("file_name"), row.getBytes("content")),
+                """;
+
+    boolean isLinked(SupportTicket ticket, UUID fileId) {
+        return !jdbc.queryForList("SELECT f.id " + LINKED_FILE, UUID.class,
+                fileId, ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticket.getId(), ticket.getId(),
+                ticket.getConversationId()).isEmpty();
+    }
+
+    Download linkedFile(SupportTicket ticket, UUID fileId) {
+        UUID ticketId = ticket.getId();
+        return jdbc.query("SELECT f.file_name, f.content " + LINKED_FILE,
+                (row, index) -> new Download(row.getString("file_name"), row.getBytes("content")),
                 fileId, ticket.getCreatorCompanyId(), ticket.getCreatorAccountId(), ticketId, ticketId,
                 ticket.getConversationId()).stream().findFirst().orElseThrow(() ->
                 new TicketIntakeException(HttpStatus.NOT_FOUND, "ATTACHMENT_NOT_FOUND", "Attachment not found."));

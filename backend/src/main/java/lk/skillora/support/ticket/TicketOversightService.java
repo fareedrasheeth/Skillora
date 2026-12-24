@@ -107,6 +107,12 @@ class TicketOversightService {
         return file;
     }
 
+    SupportTicket referralAccess(TicketRequester actor, UUID id, Request request) {
+        SupportTicket ticket = requireGrant(actor, id, request);
+        audit(actor, request, Operation.DETAIL, List.of(id), null);
+        return ticket;
+    }
+
     private SupportTicket requireGrant(TicketRequester actor, UUID id, Request request) {
         request.validate(actor);
         if (jdbc.queryForList(GRANTS + "AND g.ticket_id = ?", UUID.class,

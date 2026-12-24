@@ -7,11 +7,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -24,13 +21,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @RestController
@@ -219,39 +213,5 @@ class TicketController {
         if (key == null || key.isBlank() || key.length() > MAX_KEY_LENGTH) {
             throw TicketIntakeException.invalid("Idempotency-Key", "Supply a valid idempotency key.");
         }
-    }
-
-    record ErrorResponse(String code, String message, Map<String, String> fieldErrors, UUID requestId) {
-    }
-
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    ErrorResponse invalidParameter(MethodArgumentTypeMismatchException error) {
-        return new ErrorResponse("VALIDATION_ERROR", "Invalid ticket parameter.",
-                Map.of(error.getName(), "Invalid value."), UUID.randomUUID());
-    }
-
-    @ExceptionHandler(TicketIntakeException.class)
-    ResponseEntity<ErrorResponse> intakeError(TicketIntakeException error) {
-        return ResponseEntity.status(error.status).body(new ErrorResponse(
-                error.code, error.getMessage(), error.fields, UUID.randomUUID()));
-    }
-
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    ErrorResponse validationError(MethodArgumentNotValidException error) {
-        Map<String, String> fields = new LinkedHashMap<>();
-        error.getBindingResult().getFieldErrors().forEach(field -> {
-            String message = field.isBindingFailure() ? "Invalid value." : field.getDefaultMessage();
-            fields.putIfAbsent(field.getField(), message);
-        });
-        return new ErrorResponse("VALIDATION_ERROR", "Check the ticket fields.", fields, UUID.randomUUID());
-    }
-
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    ErrorResponse malformedRequest() {
-        return new ErrorResponse("INVALID_REQUEST", "Check the request body and identifiers.",
-                Map.of(), UUID.randomUUID());
     }
 }
