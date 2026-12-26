@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
@@ -9,6 +9,7 @@ import {
   PreviewNotice,
   RouteFallback,
   Screen,
+  BackHeader,
   ScreenTitle,
   Surface,
   useProfessionalTheme,
@@ -186,16 +187,13 @@ export default function ProfessionalBookingScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/schedule" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Schedule</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle
+      <BackHeader href="/professional/schedule" label="Back to Schedule">
+        <ScreenTitle
         eyebrow={booking.id}
         title={booking.title}
         subtitle={`${booking.date} Dec · ${booking.start}–${booking.end}`}
       />
+      </BackHeader>
       <PreviewNotice>
         {isAuthenticated
           ? 'Live booking connected to the Skillora booking service.'

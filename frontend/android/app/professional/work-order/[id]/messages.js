@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
-  ActionButton,
+  DesignRow,
+  Glyph,
   EmptyState,
   FeedbackMessage,
   PreviewNotice,
@@ -115,15 +116,9 @@ export default function ProfessionalWorkOrderMessagesScreen() {
 
   return (
     <Screen>
-      <Link href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }} asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Work order</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle
-        title={`Message ${workOrder.customer.split(' ')[0]}`}
-        subtitle={`${workOrder.id} · ${workOrder.title}`}
-      />
+      <ScreenTitle title={workOrder.customer} />
+      <DesignRow icon="tool" title={workOrder.title} detail={workOrder.id}
+        href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }} />
       <PreviewNotice>
         {isAuthenticated
           ? 'Authorized work-order conversation. Messages are persisted and delivered to the customer.'
@@ -148,7 +143,10 @@ export default function ProfessionalWorkOrderMessagesScreen() {
           return (
             <Surface
               key={item.id}
-              style={[styles.messageCard, own && { backgroundColor: theme.surfaceMuted }]}
+              style={[styles.messageCard, {
+                alignSelf: own ? 'flex-end' : 'flex-start', maxWidth: '82%', borderWidth: 0,
+                backgroundColor: own ? (theme.isDark ? '#21345D' : '#E5EBFA') : theme.surfaceMuted,
+              }]}
             >
               <Text style={[styles.sender, { color: own ? theme.primary : theme.text }]}>
                 {senderLabel}
@@ -163,30 +161,21 @@ export default function ProfessionalWorkOrderMessagesScreen() {
           />
         )}
       </View>
-      <View style={styles.compose}>
-        <Text style={[styles.inputLabel, { color: theme.text }]}>Message customer</Text>
+      <View style={[styles.compose, { flexDirection: 'row', alignItems: 'center' }]}>
         <TextInput
           accessibilityLabel="Message customer about work order"
-          editable={!sending}
-          maxLength={1000}
-          multiline
-          onChangeText={(value) => {
-            setDraft(value);
-            setFeedback({ message: '', tone: 'info' });
-          }}
-          placeholder="Write an update"
-          placeholderTextColor={theme.textMuted}
-          textAlignVertical="top"
+          editable={!sending} maxLength={1000} multiline
+          onChangeText={(value) => { setDraft(value); setFeedback({ message: '', tone: 'info' }); }}
+          placeholder="Write a message..." placeholderTextColor={theme.textMuted}
           value={draft}
-          style={[styles.input, { backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
+          style={[styles.input, { flex: 1, minHeight: 48, maxHeight: 120, paddingTop: 12,
+            backgroundColor: theme.surface, borderColor: theme.border, color: theme.text }]}
         />
-        <ActionButton
-          loading={sending}
-          loadingLabel="Sending message..."
-          onPress={handleSendMessage}
-        >
-          {isAuthenticated ? 'Send message' : 'Add preview message'}
-        </ActionButton>
+        <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={sending}
+          onPress={handleSendMessage} style={{ width: 44, height: 44, borderRadius: 22,
+            alignItems: 'center', justifyContent: 'center', backgroundColor: theme.primary }}>
+          <Glyph name="send" color={theme.onPrimary} />
+        </Pressable>
       </View>
       <FeedbackMessage message={feedback.message} tone={feedback.tone} />
     </Screen>

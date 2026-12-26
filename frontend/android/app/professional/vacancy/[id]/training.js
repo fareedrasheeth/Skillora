@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  ActionDock,
   FeedbackMessage,
   PreviewNotice,
   Screen,
@@ -103,17 +104,11 @@ export default function ProfessionalTrainingScreen() {
   }
 
   return (
-    <Screen>
-      {vacancy ? (
-        <Link
-          href={{ pathname: '/professional/vacancy/[id]', params: routeParams }}
-          asChild
-        >
-          <Pressable accessibilityRole="button" style={styles.back}>
-            <Text style={[styles.backText, { color: theme.primary }]}>‹  {vacancy.title}</Text>
-          </Pressable>
-        </Link>
-      ) : null}
+    <Screen footer={(!loading && vacancy && recommendationsAvailable && (hasSkillGaps || (isAuthenticated && liveTraining?.resources?.length)) && (comparison.dataStatus === 'AVAILABLE' || (isAuthenticated && liveTraining?.resources?.length))) ? (
+      <ActionDock>
+        <ActionButton href="/professional/skills-portfolio">Update skills</ActionButton>
+      </ActionDock>
+    ) : undefined}>
       <ScreenTitle
         title="Training"
         subtitle={vacancy ? `Resources for ${vacancy.title}` : 'Explore training resources.'}
@@ -215,15 +210,13 @@ export default function ProfessionalTrainingScreen() {
               Once you have evidence for a skill, update your profile to refresh the comparison.
             </Text>
           </Surface>
-          <View style={styles.actions}>
-            <ActionButton href="/professional/skills-portfolio">Update skills</ActionButton>
-            <ActionButton
-              href={{ pathname: '/professional/vacancy/[id]/skills', params: routeParams }}
-              secondary
-            >
-              Back to skill comparison
-            </ActionButton>
-          </View>
+
+          <ActionButton
+            href={{ pathname: '/professional/vacancy/[id]/skills', params: routeParams }}
+            secondary
+          >
+            Back to skill comparison
+          </ActionButton>
         </>
       )}
     </Screen>

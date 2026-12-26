@@ -64,13 +64,13 @@ export default function ProfessionalAccessPreviewScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
-                  style={[
+                  style={StyleSheet.flatten([
                     styles.option,
                     {
                       backgroundColor: selected ? theme.primary : theme.surface,
                       borderColor: selected ? theme.primary : theme.border,
                     },
-                  ]}
+                  ])}
                 >
                   <Text style={[styles.optionText, { color: selected ? theme.onPrimary : theme.text }]}>
                     {item.label}

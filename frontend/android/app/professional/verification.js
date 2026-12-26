@@ -7,7 +7,6 @@ import {
   ActionButton,
   FeedbackMessage,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   StatusBadge,
@@ -172,7 +171,7 @@ export default function ProfessionalVerificationScreen() {
   const uploadPercent = Math.round(verificationUploadProgress * 100);
 
   return (
-    <Screen footer={<ProfessionalTabs active="profile" />}>
+    <Screen>
       <Pressable
         accessibilityRole="button"
         onPress={() => router.back()}

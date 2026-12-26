@@ -7,6 +7,7 @@ import {
   FeedbackMessage,
   PreviewNotice,
   Screen,
+  BackHeader,
   ScreenTitle,
   Surface,
   useProfessionalTheme,
@@ -222,16 +223,13 @@ export default function ProfessionalSupportTicketScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/support" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Help centre</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle
+      <BackHeader href="/professional/support" label="Back to Help centre">
+        <ScreenTitle
         eyebrow={ticket.id}
         title={ticket.subject}
         subtitle={`${ticket.category}  ·  ${getSupportStatusLabel(ticket.status)}`}
       />
+      </BackHeader>
       {!isAuthenticated ? (
         <PreviewNotice>
           Sample ticket view. Replies, status changes, and feedback are not sent to or stored by the support service.
@@ -281,10 +279,10 @@ export default function ProfessionalSupportTicketScreen() {
           return (
             <Surface
               key={item.id}
-              style={[
-                styles.messageCard,
-                ownMessage && { backgroundColor: theme.surfaceMuted, borderColor: theme.surfaceMuted },
-              ]}
+              style={[styles.messageCard, {
+                alignSelf: ownMessage ? 'flex-end' : 'flex-start', maxWidth: '82%', borderWidth: 0,
+                backgroundColor: ownMessage ? (theme.isDark ? '#21345D' : '#E5EBFA') : theme.surfaceMuted,
+              }]}
             >
               <Text style={[styles.messageSender, { color: ownMessage ? theme.primary : theme.text }]}>
                 {ownMessage ? 'You' : isAuthenticated ? 'Support' : 'Support · sample reply'}

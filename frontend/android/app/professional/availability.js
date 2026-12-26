@@ -105,13 +105,6 @@ export default function ProfessionalAvailabilityScreen() {
 
   return (
     <Screen>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => router.back()}
-        style={styles.back}
-      >
-        <Text style={[styles.backText, { color: theme.primary }]}>‹  Schedule</Text>
-      </Pressable>
       <ScreenTitle
         title="Set availability"
         subtitle="Choose the days and hours when you can accept work."

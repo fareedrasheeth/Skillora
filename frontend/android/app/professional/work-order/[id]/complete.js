@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  ActionDock,
   FeedbackMessage,
   PreviewNotice,
   RouteFallback,
@@ -134,12 +135,19 @@ export default function ProfessionalCompleteWorkScreen() {
   }
 
   return (
-    <Screen>
-      <Link href={{ pathname: '/professional/work-order/[id]', params: { id: workOrder.id } }} asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Work order</Text>
-        </Pressable>
-      </Link>
+    <Screen footer={
+      <ActionDock>
+        <ActionButton
+          loading={submitting}
+          loadingLabel={uploadStatus || 'Submitting completed work...'}
+          onPress={handleSubmit}
+        >
+          {isAuthenticated
+            ? (correctionRequested ? 'Upload & resubmit for review' : 'Upload & submit completed work')
+            : (correctionRequested ? 'Prepare corrected preview submission' : 'Prepare preview submission')}
+        </ActionButton>
+      </ActionDock>
+    }>
       <ScreenTitle
         title={correctionRequested ? 'Update completed work' : 'Submit completed work'}
         subtitle={workOrder.title}
@@ -255,17 +263,7 @@ export default function ProfessionalCompleteWorkScreen() {
       {message ? (
         <FeedbackMessage message={message} tone="danger" />
       ) : null}
-      <View style={styles.submit}>
-        <ActionButton
-          loading={submitting}
-          loadingLabel={uploadStatus || 'Submitting completed work...'}
-          onPress={handleSubmit}
-        >
-          {isAuthenticated
-            ? (correctionRequested ? 'Upload & resubmit for review' : 'Upload & submit completed work')
-            : (correctionRequested ? 'Prepare corrected preview submission' : 'Prepare preview submission')}
-        </ActionButton>
-      </View>
+
     </Screen>
   );
 }

@@ -3,8 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useRouter } from 'expo-router';
 import {
   FeedbackMessage,
+  DesignRow,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   Surface,
@@ -73,7 +73,7 @@ export default function ProfessionalNotificationsScreen() {
   }
 
   return (
-    <Screen footer={<ProfessionalTabs />}>
+    <Screen>
       <View style={styles.heading}>
         <ScreenTitle title="Notifications" subtitle="Updates for your professional workspace." />
         {unreadCount ? (
@@ -112,39 +112,20 @@ export default function ProfessionalNotificationsScreen() {
 
       <View style={styles.list}>
         {notifications.map((notification) => (
-          <Pressable
+          <DesignRow
             key={notification.id}
-            accessibilityRole="button"
+            icon={notification.type === 'work_order_message' ? 'chat'
+              : notification.type === 'service_request' ? 'inbox'
+                : notification.type === 'verification' ? 'document' : 'jobs'}
+            tone={notification.type === 'work_order_message' ? 'green'
+              : notification.type === 'service_request' ? 'teal'
+                : notification.type === 'verification' ? 'amber' : 'blue'}
+            title={notification.title}
+            selected={!notification.read}
             accessibilityLabel={`${notification.read ? 'Read' : 'Unread'} notification: ${notification.title}`}
-            accessibilityState={{ selected: !notification.read }}
+            detail={`${formatProfessionalNotificationTime(notification.createdAt)} · ${notification.detail}`}
             onPress={() => openNotification(notification)}
-          >
-            <Surface style={[
-              styles.row,
-              !notification.read && { backgroundColor: theme.surfaceMuted },
-            ]}>
-              <View style={[styles.icon, { backgroundColor: notification.read ? theme.surfaceMuted : theme.primary }]}>
-                <Text style={[styles.iconText, { color: notification.read ? theme.primary : theme.onPrimary }]}>
-                  {notification.type === 'work_order_message'
-                    ? 'MSG'
-                    : notification.type === 'service_request'
-                      ? 'JOB'
-                      : notification.type === 'verification'
-                        ? 'DOC'
-                        : 'NEW'}
-                </Text>
-              </View>
-              <View style={styles.copy}>
-                <Text style={[styles.title, { color: theme.text }]}>{notification.title}</Text>
-                <Text style={[styles.detail, { color: theme.textMuted }]}>{notification.detail}</Text>
-                <Text style={[styles.time, { color: theme.textMuted }]}>
-                  {formatProfessionalNotificationTime(notification.createdAt)}
-                </Text>
-              </View>
-              {!notification.read ? <View style={[styles.unreadDot, { backgroundColor: theme.primary }]} /> : null}
-              <Text style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
-            </Surface>
-          </Pressable>
+          />
         ))}
         {notifications.length === 0 ? (
           <Surface style={styles.empty}>

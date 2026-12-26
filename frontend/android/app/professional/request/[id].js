@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  DesignRow,
   FeedbackMessage,
   PreviewNotice,
   Screen,
@@ -63,12 +64,6 @@ export default function ServiceRequestDetailsScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/jobs" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Jobs</Text>
-        </Pressable>
-      </Link>
-
       {loading && !request ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator color={theme.primary} size="small" />
@@ -96,7 +91,7 @@ export default function ServiceRequestDetailsScreen() {
             <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
           ) : null}
 
-          <Surface style={styles.customer}>
+          <Surface style={[styles.customer, { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
             <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
               <Text style={[styles.avatarText, { color: theme.primary }]}>{request.initials}</Text>
             </View>
@@ -112,25 +107,10 @@ export default function ServiceRequestDetailsScreen() {
           <Text style={[styles.description, { color: theme.textMuted }]}>{request.description}</Text>
 
           <View style={styles.details}>
-            <Surface style={styles.detailRow}>
-              <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Location</Text>
-              <Text style={[styles.detailValue, { color: theme.text }]}>
-                {request.location}  ·  {request.distance} away
-              </Text>
-            </Surface>
-            <Surface style={styles.detailRow}>
-              <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Preferred visit</Text>
-              <Text style={[styles.detailValue, { color: theme.text }]}>
-                {request.preferredDate}  ·  {request.preferredTime}
-              </Text>
-            </Surface>
+            <DesignRow icon="location" tone="red" title={request.location} detail={`${request.distance} away`} />
+            <DesignRow icon="calendar" title={request.preferredDate} detail={request.preferredTime} />
             {request.attachment ? (
-              <Surface style={styles.detailRow}>
-                <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Customer attachment</Text>
-                <Text style={[styles.detailValue, { color: theme.text }]}>
-                  {request.attachment}{isAuthenticated ? '' : ' · sample'}
-                </Text>
-              </Surface>
+              <DesignRow icon="image" tone="teal" title={request.attachment} detail="Photo from customer" />
             ) : null}
           </View>
 

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { mapApiErrorToForm, validateUploadFile } from '@skillora/shared';
 import {
   ActionButton,
+  ActionDock,
   PreviewNotice,
   Screen,
+  BackHeader,
   ScreenTitle,
   Surface,
   useProfessionalTheme,
@@ -169,13 +171,18 @@ export default function ProfessionalContactSupportScreen() {
   }
 
   return (
-    <Screen>
-      <Link href="/professional/support" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Help centre</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle title="Contact support" subtitle="Tell us what you need help with." />
+    <Screen footer={
+      <ActionDock>
+        <ActionButton disabled={submitting} onPress={submitTicket}>
+          {submitting ? (
+            <ActivityIndicator color={theme.onPrimary} size="small" />
+          ) : isAuthenticated ? 'Send support ticket' : 'Create preview ticket'}
+        </ActionButton>
+      </ActionDock>
+    }>
+      <BackHeader href="/professional/support" label="Back to Help centre">
+        <ScreenTitle title="Contact support" subtitle="Tell us what you need help with." />
+      </BackHeader>
       {!isAuthenticated ? (
         <PreviewNotice>
           Preview only. Sign in to send live support requests. Do not include passwords, identity documents, payment details, or other sensitive information.
@@ -324,13 +331,7 @@ export default function ProfessionalContactSupportScreen() {
         </Text>
       ) : null}
 
-      <View style={styles.submit}>
-        <ActionButton disabled={submitting} onPress={submitTicket}>
-          {submitting ? (
-            <ActivityIndicator color={theme.onPrimary} size="small" />
-          ) : isAuthenticated ? 'Send support ticket' : 'Create preview ticket'}
-        </ActionButton>
-      </View>
+
     </Screen>
   );
 }

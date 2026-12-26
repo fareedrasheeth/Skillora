@@ -3,6 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  DesignRow,
+  IconTile,
   FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
@@ -148,63 +150,41 @@ export default function ProfessionalCareerScreen() {
       <View style={styles.vacancies}>
         {visibleVacancies.map((vacancy, index) => {
           const comparison = roleComparisons.get(vacancy.id);
-          const isFeatured = index === 0
-            && filter === 'for-you'
-            && recommendationsAvailable;
+          const featured = index === 0 && filter === 'for-you' && recommendationsAvailable;
+          const href = {
+            pathname: '/professional/vacancy/[id]',
+            params: { id: vacancy.id, recommendationState: recommendationsAvailable ? 'available' : 'unavailable' },
+          };
+          if (!featured) {
+            return <DesignRow key={vacancy.id} href={href} icon="jobs" title={vacancy.title}
+              detail={`${vacancy.company} · ${vacancy.employmentType}`} />;
+          }
           return (
-            <Link
-              key={vacancy.id}
-              href={{
-                pathname: '/professional/vacancy/[id]',
-                params: {
-                  id: vacancy.id,
-                  recommendationState: recommendationsAvailable ? 'available' : 'unavailable',
-                },
-              }}
-              asChild
-            >
+            <Link key={vacancy.id} href={href} asChild>
               <Pressable accessibilityRole="button">
-                <Surface style={[
-                  styles.vacancyCard,
-                  isFeatured && { backgroundColor: theme.surfaceMuted, borderColor: theme.surfaceMuted },
-                ]}>
+                <Surface style={[styles.vacancyCard, { backgroundColor: theme.surfaceMuted, borderColor: theme.surfaceMuted }]}>
                   <View style={styles.cardTop}>
-                    <View style={[styles.companyIcon, { backgroundColor: theme.surface }]}>
-                      <Text style={[styles.companyInitial, { color: theme.primary }]}>
-                        {vacancy.company.charAt(0).toUpperCase() || 'C'}
-                      </Text>
-                    </View>
+                    <IconTile name="building" />
                     <StatusBadge label={vacancy.employmentType} tone="success" />
                   </View>
                   <Text style={[styles.vacancyTitle, { color: theme.text }]}>{vacancy.title}</Text>
-                  <Text style={[styles.companyLine, { color: theme.textMuted }]}>
-                    {vacancy.company}  ·  {vacancy.location}
-                  </Text>
-                  {recommendationsAvailable ? (
-                    comparison?.dataStatus === 'AVAILABLE' ? (
-                      <Text style={[styles.matchLine, { color: theme.primary }]}>
-                        {comparison.required.matched.length} required skills match
-                        {comparison.required.missing.length
-                          ? ` · ${comparison.required.missing.length} gap`
-                          : ''}
-                      </Text>
-                    ) : (
-                      <Text style={[styles.matchLine, { color: theme.warning }]}>
-                        Skill match data is incomplete
-                      </Text>
-                    )
-                  ) : (
-                    <Text style={[styles.matchLine, { color: theme.textMuted }]}>
-                      Match details unavailable
+                  <Text style={[styles.companyLine, { color: theme.textMuted }]}>{vacancy.company} · {vacancy.location}</Text>
+                  {comparison?.dataStatus === 'AVAILABLE' ? (
+                    <Text style={[styles.matchLine, { color: theme.primary }]}>
+                      {comparison.required.matched.length} required skills match
+                      {comparison.required.missing.length ? ` · ${comparison.required.missing.length} gap` : ''}
                     </Text>
+                  ) : (
+                    <Text style={[styles.matchLine, { color: theme.textMuted }]}>Skill match data unavailable</Text>
                   )}
-                  <Text style={[styles.cardLink, { color: theme.primary }]}>View role details  ›</Text>
+                  <View style={[styles.roleButton, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                    <Text style={[styles.filterText, { color: theme.text }]}>View role</Text>
+                  </View>
                 </Surface>
               </Pressable>
             </Link>
           );
         })}
-
         {visibleVacancies.length === 0 ? (
           <Surface style={styles.stateCard}>
             <Text style={[styles.stateTitle, { color: theme.text }]}>
@@ -300,6 +280,10 @@ const styles = StyleSheet.create({
   filterText: {
     fontSize: 13,
     fontWeight: '700',
+  },
+  roleButton: {
+    minHeight: 46, borderWidth: 1, borderRadius: 12,
+    alignItems: 'center', justifyContent: 'center', marginTop: 12,
   },
   stateCard: {
     gap: 6,

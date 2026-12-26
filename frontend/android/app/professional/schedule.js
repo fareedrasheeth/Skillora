@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Link } from 'expo-router';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ActionButton,
+  TimelineRow,
   FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
@@ -16,7 +16,6 @@ import { useProfessionalProfile } from '../../src/features/professional/Professi
 import {
   scheduleDays,
   scheduleMonthLabel,
-  timeToMinutes,
 } from '../../src/features/professional/schedule.js';
 
 function formatAvailabilityDays(days) {
@@ -28,7 +27,6 @@ function formatAvailabilityDays(days) {
 
 export default function ProfessionalScheduleScreen() {
   const theme = useProfessionalTheme();
-  const { fontScale } = useWindowDimensions();
   const {
     isAuthenticated,
     availability,
@@ -50,9 +48,7 @@ export default function ProfessionalScheduleScreen() {
   }, [isAuthenticated, refreshSchedule]);
 
   const selectedDayInfo = scheduleDays.find((day) => day.id === selectedDay);
-  const dayEvents = scheduleEvents
-    .filter((event) => event.day === selectedDay)
-    .sort((left, right) => (timeToMinutes(left.start) ?? 0) - (timeToMinutes(right.start) ?? 0));
+  const dayEvents = scheduleEvents.filter((event) => event.day === selectedDay).sort((a, b) => a.start.localeCompare(b.start));
 
   return (
     <Screen footer={<ProfessionalTabs active="schedule" />}>
@@ -120,71 +116,38 @@ export default function ProfessionalScheduleScreen() {
 
       <View style={styles.dayHeading}>
         <Text style={[styles.dayTitle, { color: theme.text }]}>
-          {selectedDayInfo.short}, {selectedDayInfo.date} Dec
+          {({ mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' })[selectedDayInfo.id]}, {selectedDayInfo.date} Dec
         </Text>
         <Text style={[styles.availabilitySummary, { color: theme.textMuted }]}>
           {formatAvailabilityDays(availability.days)}
         </Text>
       </View>
-      <Surface style={styles.hoursCard}>
-        <Text style={[styles.hoursTitle, { color: theme.text }]}>
-          Working hours · {availability.start}–{availability.end}
-        </Text>
+      <View style={styles.eventList}>
+        {dayEvents.map((event, index) => (
+          <TimelineRow
+            key={event.id} time={event.start} title={event.title}
+            detail={event.kind === 'blocked' ? event.detail
+              : `${event.location} · ${event.durationMinutes ? `${event.durationMinutes} minutes` : event.status === 'requested' ? 'Awaiting your response' : event.status}`}
+            tone={event.kind === 'blocked' ? 'muted' : event.status === 'confirmed' ? 'green' : 'blue'}
+            href={event.kind === 'booking' ? { pathname: '/professional/booking/[id]', params: { id: event.id } } : undefined}
+            last={index === dayEvents.length - 1}
+          />
+        ))}
+        {dayEvents.length === 0 ? (
+          <Surface style={styles.emptyState}>
+            <Text style={[styles.eventTitle, { color: theme.text }]}>No visits on this day</Text>
+            <Text style={[styles.eventDetail, { color: theme.textMuted }]}>Available work hours are shown below.</Text>
+          </Surface>
+        ) : null}
+      </View>
+
+      <View style={styles.hoursCard}>
+        <Text style={[styles.hoursTitle, { color: theme.text }]}>Working hours · {availability.start}–{availability.end}</Text>
         <Text style={[styles.hoursDetail, { color: theme.textMuted }]}>
           {availability.days.includes(selectedDay)
             ? availability.repeatWeekly ? 'Repeats every week' : 'One-week schedule'
             : 'Not available for new work'}
         </Text>
-      </Surface>
-
-      <View style={styles.eventList}>
-        {dayEvents.map((event) => {
-          const eventBody = (
-            <Surface style={styles.eventRow}>
-              <Text style={[
-                styles.eventTime,
-                { color: theme.textMuted, width: Math.ceil(43 * fontScale) },
-              ]}>
-                {event.start}
-              </Text>
-              <View style={[
-                styles.marker,
-                { backgroundColor: event.kind === 'blocked' ? theme.textMuted : theme.primary },
-              ]} />
-              <View style={styles.eventCopy}>
-                <Text style={[styles.eventTitle, { color: theme.text }]}>{event.title}</Text>
-                <Text style={[styles.eventDetail, { color: theme.textMuted }]}>
-                  {event.kind === 'blocked'
-                    ? event.detail
-                    : `${event.location}  ·  ${event.status === 'requested' ? 'Awaiting your response' : event.status}`}
-                </Text>
-              </View>
-              <Text accessibilityElementsHidden style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
-            </Surface>
-          );
-
-          if (event.kind !== 'booking') {
-            return <View key={event.id}>{eventBody}</View>;
-          }
-
-          return (
-            <Link
-              key={event.id}
-              href={{ pathname: '/professional/booking/[id]', params: { id: event.id } }}
-              asChild
-            >
-              <Pressable accessibilityRole="button">{eventBody}</Pressable>
-            </Link>
-          );
-        })}
-        {dayEvents.length === 0 ? (
-          <Surface style={styles.emptyState}>
-            <Text style={[styles.eventTitle, { color: theme.text }]}>No visits on this day</Text>
-            <Text style={[styles.eventDetail, { color: theme.textMuted }]}>
-              Available work hours are shown above.
-            </Text>
-          </Surface>
-        ) : null}
       </View>
 
       <View style={styles.editAction}>
@@ -257,8 +220,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   hoursCard: {
-    paddingVertical: 12,
-    gap: 5,
+    paddingVertical: 6,
+    gap: 3,
   },
   hoursTitle: {
     fontSize: 13,
@@ -268,7 +231,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
   },
   eventList: {
-    gap: 8,
     marginTop: 12,
   },
   eventRow: {
@@ -276,9 +238,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 11,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   eventTime: {
     fontSize: 12,
@@ -308,6 +269,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   editAction: {
-    marginTop: 19,
+    marginTop: 'auto',
+    paddingTop: 24,
   },
 });

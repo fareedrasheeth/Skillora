@@ -7,6 +7,7 @@ import {
   FeedbackMessage,
   PreviewNotice,
   Screen,
+  BackHeader,
   ScreenTitle,
   TextField,
   useProfessionalTheme,
@@ -67,12 +68,9 @@ export default function ProfessionalSignInScreen() {
 
   return (
     <Screen>
-      <Link href="/professional" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Today</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle title="Welcome back" subtitle="Sign in to your professional account." />
+      <BackHeader href="/professional" label="Back to Today">
+        <ScreenTitle title="Welcome back" subtitle="Sign in to your professional account." />
+      </BackHeader>
       <PreviewNotice>
         Sign-in sends credentials to the configured Skillora API. If no backend is running locally, an explicit network error is shown instead of faking a session.
       </PreviewNotice>

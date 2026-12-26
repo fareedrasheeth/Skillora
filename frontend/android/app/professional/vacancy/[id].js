@@ -73,14 +73,6 @@ export default function ProfessionalVacancyDetailsScreen() {
 
   return (
     <Screen>
-      <Link
-        href={{ pathname: '/professional/career', params: { recommendationState: routeParams.recommendationState } }}
-        asChild
-      >
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Career</Text>
-        </Pressable>
-      </Link>
       {loading && !vacancy ? (
         <View style={styles.loadingRow}>
           <ActivityIndicator color={theme.primary} size="small" />
@@ -107,12 +99,12 @@ export default function ProfessionalVacancyDetailsScreen() {
             <FeedbackMessage message={loadError} tone="danger" style={styles.inlineFeedback} />
           ) : null}
 
-          <Surface style={[styles.hero, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-            <Text style={[styles.eyebrow, { color: theme.onPrimary }]}>
+          <Surface style={[styles.hero, { backgroundColor: theme.hero, borderColor: theme.hero }]}>
+            <Text style={[styles.eyebrow, { color: theme.onHero }]}>
               {vacancy.company.toUpperCase()}  ·  {vacancy.verifiedCompany ? 'VERIFIED EMPLOYER' : 'EMPLOYER'}
             </Text>
-            <Text style={[styles.title, { color: theme.onPrimary }]}>{vacancy.title}</Text>
-            <Text style={[styles.heroDetail, { color: theme.onPrimary }]}>
+            <Text style={[styles.title, { color: theme.onHero }]}>{vacancy.title}</Text>
+            <Text style={[styles.heroDetail, { color: theme.onHero }]}>
               {vacancy.location}  ·  {vacancy.employmentType}  ·  {vacancy.workplace}
             </Text>
             {recommendationsAvailable && comparison.dataStatus === 'AVAILABLE' ? (
@@ -121,7 +113,7 @@ export default function ProfessionalVacancyDetailsScreen() {
                 asChild
               >
                 <Pressable accessibilityRole="button" style={styles.heroLink}>
-                  <Text style={[styles.heroLinkText, { color: theme.onPrimary }]}>Compare my skills  ›</Text>
+                  <Text style={[styles.heroLinkText, { color: theme.onHero }]}>Compare my skills  ›</Text>
                 </Pressable>
               </Link>
             ) : null}

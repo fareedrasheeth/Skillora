@@ -144,12 +144,6 @@ export default function ProfessionalRegistrationScreen() {
 
   return (
     <Screen>
-      <Link href="/professional" asChild>
-        <Pressable accessibilityRole="button" style={styles.backLink}>
-          <Text style={[styles.backText, { color: theme.primary }]}>Back to Today</Text>
-        </Pressable>
-      </Link>
-
       <ScreenTitle
         eyebrow="Professional account"
         title={verificationStep ? 'Check your email' : 'Create your account'}

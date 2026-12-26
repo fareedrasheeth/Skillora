@@ -12,7 +12,6 @@ import {
   ActionButton,
   FeedbackMessage,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   StatusBadge,
@@ -284,7 +283,7 @@ export default function SkillsPortfolioScreen() {
   }
 
   return (
-    <Screen footer={<ProfessionalTabs active="profile" />}>
+    <Screen>
       <View style={styles.headerRow}>
         <View style={styles.headerTitleWrap}>
           <ScreenTitle

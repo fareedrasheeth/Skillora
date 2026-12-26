@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
+  ActionDock,
+  Glyph,
   FeedbackMessage,
   PreviewNotice,
   Screen,
@@ -25,9 +27,7 @@ function SkillGroup({ title, skills, matchedIds, theme }) {
               styles.statusIcon,
               { backgroundColor: matched ? theme.successSurface : theme.warningSurface },
             ]}>
-              <Text style={[styles.statusIconText, { color: matched ? theme.success : theme.warning }]}>
-                {matched ? 'OK' : '+'}
-              </Text>
+              <Glyph name={matched ? 'check' : 'plus'} color={matched ? theme.success : theme.warning} />
             </View>
             <View style={styles.skillCopy}>
               <Text style={[styles.skillName, { color: theme.text }]}>{skill.name}</Text>
@@ -114,17 +114,13 @@ export default function ProfessionalSkillComparisonScreen() {
   };
 
   return (
-    <Screen>
-      {vacancy ? (
-        <Link
-          href={{ pathname: '/professional/vacancy/[id]', params: routeParams }}
-          asChild
-        >
-          <Pressable accessibilityRole="button" style={styles.back}>
-            <Text style={[styles.backText, { color: theme.primary }]}>‹  {vacancy.title}</Text>
-          </Pressable>
-        </Link>
-      ) : null}
+    <Screen footer={(!loading && vacancy && recommendationsAvailable && comparison.dataStatus === 'AVAILABLE') ? (
+      <ActionDock>
+        <ActionButton href={{ pathname: '/professional/vacancy/[id]/training', params: routeParams }}>
+          Explore training
+        </ActionButton>
+      </ActionDock>
+    ) : undefined}>
       <ScreenTitle title="Your skill comparison" />
 
       {loading && !vacancyComparisons[vacancyId] ? (
@@ -181,19 +177,7 @@ export default function ProfessionalSkillComparisonScreen() {
             matchedIds={preferredMatched}
             theme={theme}
           />
-          <View style={styles.actions}>
-            <Link
-              href={{ pathname: '/professional/vacancy/[id]/training', params: routeParams }}
-              asChild
-            >
-              <Pressable accessibilityRole="button" style={[styles.trainingButton, { backgroundColor: theme.primary }]}>
-                <Text style={[styles.trainingButtonText, { color: theme.onPrimary }]}>
-                  Explore training
-                </Text>
-              </Pressable>
-            </Link>
-            <ActionButton href="/professional/skills-portfolio" secondary>Update skills</ActionButton>
-          </View>
+          <ActionButton href="/professional/skills-portfolio" secondary>Update skills</ActionButton>
         </>
       )}
     </Screen>

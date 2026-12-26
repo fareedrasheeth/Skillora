@@ -6,7 +6,6 @@ import {
   EmptyState,
   FeedbackMessage,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   StatusBadge,
@@ -56,7 +55,7 @@ export default function ProfessionalHistoryScreen() {
   const visibleJobs = showAllJobs ? completedJobs : completedJobs.slice(0, 2);
 
   return (
-    <Screen footer={<ProfessionalTabs active="profile" />}>
+    <Screen>
       <View style={styles.headerRow}>
         <View style={styles.headerTitleWrap}>
           <ScreenTitle title="History & earnings" subtitle="Completed work, customer ratings, and earnings." />
@@ -89,20 +88,20 @@ export default function ProfessionalHistoryScreen() {
         </View>
       ) : null}
 
-      <Surface style={[styles.summary, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-        <Text style={[styles.summaryEyebrow, { color: theme.onPrimary }]}>DECEMBER  ·  EARNINGS</Text>
-        <Text style={[styles.total, { color: theme.onPrimary }]}>{formatLkr(summary.total)}</Text>
-        <Text style={[styles.summaryDetail, { color: theme.onPrimary }]}>
+      <Surface style={[styles.summary, { backgroundColor: theme.hero, borderColor: theme.hero }]}>
+        <Text style={[styles.summaryEyebrow, { color: theme.onHero }]}>DECEMBER  ·  EARNINGS</Text>
+        <Text style={[styles.total, { color: theme.onHero }]}>{formatLkr(summary.total)}</Text>
+        <Text style={[styles.summaryDetail, { color: theme.onHero }]}>
           {summary.jobCount} completed jobs  ·  {summary.averageRating?.toFixed(1) || '—'} average rating
         </Text>
-        <Text style={[styles.reviewCount, { color: theme.onPrimary }]}>
+        <Text style={[styles.reviewCount, { color: theme.onHero }]}>
           {summary.ratingCount} customer ratings
         </Text>
       </Surface>
 
       <Text style={[styles.sectionTitle, { color: theme.text }]}>Earnings by day</Text>
       {dailyEarnings.length ? (
-        <Surface style={styles.chartCard}>
+        <View style={styles.chartCard}>
           <View style={styles.chart}>
             {dailyEarnings.map((day) => {
               const height = day.amount
@@ -132,7 +131,7 @@ export default function ProfessionalHistoryScreen() {
               {dailyEarnings[dailyEarnings.length - 1].day} Dec
             </Text>
           </View>
-        </Surface>
+        </View>
       ) : (
         <EmptyState
           title="No December earnings yet"
@@ -150,7 +149,10 @@ export default function ProfessionalHistoryScreen() {
       </View>
       <ContentList style={styles.jobList}>
         {visibleJobs.map((job) => (
-          <Surface key={job.id} style={styles.jobCard}>
+          <Surface key={job.id} style={[styles.jobCard, {
+            backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0,
+            borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border,
+          }]}>
             <View style={styles.jobSummary}>
               <View style={[styles.jobIcon, { backgroundColor: theme.surfaceMuted }]}>
                 <Text style={[styles.jobInitial, { color: theme.primary }]}>

@@ -4,12 +4,12 @@ import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
+  DesignRow,
+  HeaderAction,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
-  StatusBadge,
-  Surface,
   TextField,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
@@ -17,6 +17,7 @@ import {
   PROFILE_EDITABLE_FIELDS,
   validateProfessionalProfileDraft,
 } from '../../src/features/professional/profile.js';
+import { calculateEarningsSummary } from '../../src/features/professional/completedJobs.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
 const labels = {
@@ -30,6 +31,8 @@ const labels = {
 export default function ProfessionalProfileScreen() {
   const theme = useProfessionalTheme();
   const {
+    completedJobs,
+    earningsData,
     profile,
     isAuthenticated,
     profileStatus,
@@ -102,6 +105,7 @@ export default function ProfessionalProfileScreen() {
     }
   }
 
+  const metrics = isAuthenticated ? earningsData?.summary : calculateEarningsSummary(completedJobs);
   const initials = String(profile.fullName || 'PR')
     .split(' ')
     .filter(Boolean)
@@ -112,11 +116,7 @@ export default function ProfessionalProfileScreen() {
 
   return (
     <Screen footer={<ProfessionalTabs active="profile" />}>
-      <ScreenTitle
-        eyebrow="Professional"
-        title="Profile"
-        subtitle="Review the profile information shown to customers."
-      />
+      <ScreenTitle title="Profile" />
       <PreviewNotice>
         {isAuthenticated
           ? 'Signed in. Profile edits are validated and saved via the Skillora backend.'
@@ -134,9 +134,9 @@ export default function ProfessionalProfileScreen() {
         </View>
       ) : null}
 
-      <Surface style={styles.identity}>
-        <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
-          <Text style={[styles.avatarText, { color: theme.primary }]}>{initials || 'PR'}</Text>
+      <View style={styles.identity}>
+        <View style={[styles.avatar, { backgroundColor: theme.successSurface }]}>
+          <Text style={[styles.avatarText, { color: theme.success }]}>{initials || 'PR'}</Text>
         </View>
         <View style={styles.identityCopy}>
           <Text style={[styles.name, { color: theme.text }]}>{profile.fullName}</Text>
@@ -145,51 +145,7 @@ export default function ProfessionalProfileScreen() {
             {profile.location || 'Service area not added'}
           </Text>
         </View>
-        <StatusBadge
-          label={isAuthenticated ? 'LIVE' : 'PREVIEW'}
-          tone={isAuthenticated ? 'success' : 'neutral'}
-        />
-      </Surface>
-
-      <Surface style={styles.categoryCard}>
-        <View style={styles.categoryCopy}>
-          <Text style={[styles.categoryLabel, { color: theme.textMuted }]}>Primary service category</Text>
-          <Text style={[styles.categoryName, { color: theme.text }]}>
-            {profile.serviceCategory || 'Not selected'}
-          </Text>
-        </View>
-        <ActionButton href="/professional/categories" secondary>Browse</ActionButton>
-      </Surface>
-
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/skills-portfolio" secondary>
-          Manage skills & portfolio
-        </ActionButton>
-      </View>
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/verification" secondary>
-          Certificates & verification
-        </ActionButton>
-      </View>
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/history" secondary>
-          History & earnings
-        </ActionButton>
-      </View>
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/career" secondary>
-          Career recommendations
-        </ActionButton>
-      </View>
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/support" secondary>
-          Help & support
-        </ActionButton>
-      </View>
-      <View style={styles.manageSkills}>
-        <ActionButton href="/professional/notifications" secondary>
-          Notifications
-        </ActionButton>
+        <HeaderAction icon="edit" label="Edit profile" onPress={startEditing} />
       </View>
 
       {editing ? (
@@ -227,26 +183,37 @@ export default function ProfessionalProfileScreen() {
             </ActionButton>
           </View>
         </View>
-      ) : (
-        <ActionButton onPress={startEditing}>
-          {isAuthenticated ? 'Edit profile' : 'Edit profile preview'}
-        </ActionButton>
-      )}
+      ) : null}
+
+
+      <View style={[styles.stats, { backgroundColor: theme.surfaceMuted }]}>
+        {[
+          [metrics?.ratingCount ?? '—', 'Reviews'],
+          [Number.isFinite(metrics?.averageRating) ? metrics.averageRating.toFixed(1) : '—', 'Rating'],
+          [profile.experience || '—', 'Experience'],
+        ].map(([value, label]) => (
+          <View key={label} style={styles.stat}>
+            <Text style={[styles.statValue, { color: theme.text }]}>{value}</Text>
+            <Text style={[styles.statLabel, { color: theme.textMuted }]}>{label}</Text>
+          </View>
+        ))}
+      </View>
+
+      <DesignRow href="/professional/categories" title="Service category"
+        detail={profile.serviceCategory || 'Not selected'} icon="tool" />
+
+      <View style={styles.manageSkills}>
+        <DesignRow href="/professional/skills-portfolio" title="Skills & portfolio" detail="Certificates and work samples" icon="tool" />
+        <DesignRow href="/professional/verification" title="Verification" detail="Review your documents" icon="verification" tone="green" />
+        <DesignRow href="/professional/history" title="History & earnings" detail="Completed work and ratings" icon="jobs" tone="teal" />
+        <DesignRow href="/professional/career" title="Career" detail="Explore opportunities" icon="career" />
+        <DesignRow href="/professional/support" title="Help centre" detail="Tickets and guidance" icon="help" tone="amber" />
+        <DesignRow href="/professional/notifications" title="Notifications" detail="Your workspace updates" icon="bell" />
+      </View>
 
       <FeedbackMessage message={feedback.message} tone={feedback.tone} />
 
-      <View style={styles.stats}>
-        <Surface style={styles.stat}>
-          <Text style={[styles.statValue, { color: theme.text }]}>{profile.experience || 'Not added'}</Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Experience</Text>
-        </Surface>
-        <Surface style={styles.stat}>
-          <Text style={[styles.statValue, { color: theme.text }]}>
-            {isAuthenticated ? (profileStatus === 'loading' ? 'Syncing' : 'Live') : 'Preview'}
-          </Text>
-          <Text style={[styles.statLabel, { color: theme.textMuted }]}>Profile status</Text>
-        </Surface>
-      </View>
+
     </Screen>
   );
 }
@@ -308,7 +275,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   manageSkills: {
-    marginBottom: 8,
+    marginBottom: 16,
   },
   form: {
     marginTop: 20,
@@ -318,7 +285,8 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: 'row',
-    gap: 10,
+    borderRadius: 16,
+    paddingVertical: 8,
     marginTop: 18,
     marginBottom: 20,
   },

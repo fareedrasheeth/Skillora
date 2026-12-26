@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
@@ -157,14 +157,6 @@ export default function ItemisedQuoteScreen() {
 
   return (
     <Screen>
-      <Link
-        href={{ pathname: '/professional/request/[id]', params: { id: request.id } }}
-        asChild
-      >
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Request {request.id}</Text>
-        </Pressable>
-      </Link>
       <ScreenTitle
         eyebrow={request.customer}
         title="Itemised quote"

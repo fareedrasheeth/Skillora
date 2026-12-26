@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import {
   ActionButton,
   FeedbackMessage,
@@ -62,11 +62,6 @@ export default function ProfessionalHelpArticleScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/support" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Help centre</Text>
-        </Pressable>
-      </Link>
       {!article && loading ? (
         <>
           <ScreenTitle title="Loading article" />

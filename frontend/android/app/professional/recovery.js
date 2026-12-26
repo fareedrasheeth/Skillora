@@ -1,21 +1,20 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link } from 'expo-router';
+import { StyleSheet, View } from 'react-native';
+
 import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
   PreviewNotice,
   Screen,
+  BackHeader,
   ScreenTitle,
   TextField,
-  useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { validateRecoveryDraft } from '../../src/features/professional/auth.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
 export default function ProfessionalRecoveryScreen() {
-  const theme = useProfessionalTheme();
   const { requestPasswordRecovery } = useProfessionalProfile();
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -55,12 +54,9 @@ export default function ProfessionalRecoveryScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/sign-in" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Sign in</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle title="Reset your password" subtitle="Enter your account email to request a reset link." />
+      <BackHeader href="/professional/sign-in" label="Back to Sign in">
+        <ScreenTitle title="Reset your password" subtitle="Enter your account email to request a reset link." />
+      </BackHeader>
       <PreviewNotice>
         Submits a password reset request to the configured Skillora API without creating a session.
       </PreviewNotice>

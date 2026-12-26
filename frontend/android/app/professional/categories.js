@@ -5,7 +5,6 @@ import {
   ActionButton,
   FeedbackMessage,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   Surface,
@@ -67,7 +66,7 @@ export default function ProfessionalCategoriesScreen() {
   }
 
   return (
-    <Screen footer={<ProfessionalTabs />}>
+    <Screen>
       <ScreenTitle
         eyebrow="Professional services"
         title="Service categories"

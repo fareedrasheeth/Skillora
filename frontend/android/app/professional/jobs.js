@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  IconTile,
   ContentList,
   EmptyState,
   FeedbackMessage,
@@ -15,11 +16,6 @@ import {
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
-
-const filters = [
-  { id: 'requests', label: 'Requests' },
-  { id: 'quoted', label: 'Quoted' },
-];
 
 export default function ProfessionalJobsScreen() {
   const theme = useProfessionalTheme();
@@ -55,6 +51,8 @@ export default function ProfessionalJobsScreen() {
             eyebrow="Professional workspace"
             title="Jobs"
             subtitle="Review incoming service requests and prepare itemised quotes."
+            actions={[{ icon: 'filter', label: filter === 'quoted' ? 'Show new requests' : 'Show quoted requests',
+              onPress: () => setFilter((current) => current === 'quoted' ? 'requests' : 'quoted') }]}
           />
         </View>
         <StatusBadge
@@ -85,37 +83,26 @@ export default function ProfessionalJobsScreen() {
         </View>
       ) : null}
 
-      <View style={styles.workOrdersAction}>
-        <ActionButton href="/professional/work-orders" secondary>View work orders</ActionButton>
-      </View>
-
       <View style={[styles.filters, { backgroundColor: theme.surfaceMuted }]}>
-        {filters.map((item) => {
-          const selected = filter === item.id;
-          return (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              onPress={() => setFilter(item.id)}
-              style={[
-                styles.filter,
-                selected && { backgroundColor: theme.surface },
-              ]}
-            >
-              <Text style={[
-                styles.filterText,
-                { color: selected ? theme.primary : theme.textMuted },
-              ]}>
-                {item.label}
-              </Text>
+        {[
+          { label: 'Requests', active: true },
+          { label: 'Booked', href: '/professional/work-orders' },
+          { label: 'Completed', href: '/professional/history' },
+        ].map((item) => item.active ? (
+          <View key={item.label} style={[styles.filter, { backgroundColor: theme.surface }]}>
+            <Text style={[styles.filterText, { color: theme.primary }]}>{item.label}</Text>
+          </View>
+        ) : (
+          <Link key={item.label} href={item.href} asChild>
+            <Pressable accessibilityRole="button" style={styles.filter}>
+              <Text style={[styles.filterText, { color: theme.textMuted }]}>{item.label}</Text>
             </Pressable>
-          );
-        })}
+          </Link>
+        ))}
       </View>
 
       <Text style={[styles.areaTitle, { color: theme.text }]}>
-        {profile.location ? `Near ${profile.location}` : 'Service requests'}
+        {filter === 'quoted' ? 'Quoted requests' : profile.location ? `Near ${profile.location}` : 'Service requests'}
       </Text>
       <ContentList style={styles.requestList}>
         {visibleRequests.map((request) => (
@@ -125,8 +112,9 @@ export default function ProfessionalJobsScreen() {
             asChild
           >
             <Pressable accessibilityRole="button">
-              <Surface style={styles.requestCard}>
+              <Surface style={[styles.requestCard, { backgroundColor: theme.surface }]}>
                 <View style={styles.requestTop}>
+                  <IconTile name="tool" tone={request.urgency === 'Urgent' ? 'red' : 'blue'} />
                   <Text style={[styles.requestTitle, { color: theme.text }]}>{request.title}</Text>
                   <StatusBadge
                     label={request.urgency}
@@ -210,12 +198,12 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   requestList: {
-    gap: 12,
+    gap: 10,
     paddingBottom: 20,
   },
   requestCard: {
-    paddingVertical: 15,
-    paddingHorizontal: 15,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
   },
   requestTop: {
     flexDirection: 'row',

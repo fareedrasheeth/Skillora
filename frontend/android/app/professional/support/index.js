@@ -3,13 +3,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import { Link } from 'expo-router';
 import {
   ActionButton,
+  DesignRow,
+  Glyph,
   ContentList,
   EmptyState,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
+  BackHeader,
   ScreenTitle,
-  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../../src/features/professional/components.js';
@@ -57,13 +58,10 @@ export default function ProfessionalSupportScreen() {
   const recentTickets = supportTickets.slice(0, 5);
 
   return (
-    <Screen footer={<ProfessionalTabs active="profile" />}>
-      <Link href="/professional/profile" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Profile</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle title="Help centre" subtitle="Find guidance or contact the support team." />
+    <Screen>
+      <BackHeader href="/professional/profile" label="Back to Profile">
+        <ScreenTitle title="Help centre" subtitle="Find guidance or contact the support team." />
+      </BackHeader>
       {!isAuthenticated ? (
         <PreviewNotice>
           Preview only. Articles and tickets are examples; sign in to sync your support history and send live requests.
@@ -88,6 +86,8 @@ export default function ProfessionalSupportScreen() {
         </View>
       ) : null}
 
+      <View style={[styles.searchWrap, { backgroundColor: theme.surfaceMuted }]}>
+        <Glyph name="search" color={theme.textMuted} />
       <TextInput
         accessibilityLabel="Search help articles and questions"
         onChangeText={setQuery}
@@ -97,10 +97,11 @@ export default function ProfessionalSupportScreen() {
         value={query}
         style={[
           styles.search,
-          { backgroundColor: theme.surfaceMuted, borderColor: theme.border, color: theme.text },
+          { backgroundColor: 'transparent', borderColor: 'transparent', color: theme.text },
         ]}
       />
 
+      </View>
       <View style={styles.sectionHeading}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>Your tickets</Text>
         <Link href="/professional/support/contact" asChild>
@@ -112,35 +113,11 @@ export default function ProfessionalSupportScreen() {
       {recentTickets.length ? (
         <ContentList style={styles.list}>
           {recentTickets.map((ticket) => (
-            <Link
-              key={ticket.id}
-              href={{ pathname: '/professional/support/ticket/[id]', params: { id: ticket.id } }}
-              asChild
-            >
-              <Pressable accessibilityRole="button">
-                <Surface style={styles.ticketRow}>
-                  <View style={[styles.ticketIcon, { backgroundColor: theme.surfaceMuted }]}>
-                    <Text style={[styles.ticketIconText, { color: theme.primary }]}>
-                      {ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? 'OK' : '···'}
-                    </Text>
-                  </View>
-                  <View style={styles.ticketCopy}>
-                    <Text style={[styles.ticketTitle, { color: theme.text }]}>{ticket.subject}</Text>
-                    <StatusBadge
-                      label={getSupportStatusLabel(ticket.status)}
-                      tone={ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? 'success' : 'info'}
-                    />
-                    <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-                      {ticket.id}
-                    </Text>
-                    <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-                      {formatActivityDate(ticket.createdAt)}  ·  {ticket.messages?.length || 0} messages
-                    </Text>
-                  </View>
-                  <Text style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
-                </Surface>
-              </Pressable>
-            </Link>
+            <DesignRow key={ticket.id} icon={ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? 'verification' : 'help'}
+              tone={ticket.status === 'RESOLVED' || ticket.status === 'CLOSED' ? 'green' : 'blue'}
+              title={ticket.subject}
+              detail={`${ticket.id} · ${getSupportStatusLabel(ticket.status)} · ${formatActivityDate(ticket.createdAt)}`}
+              href={{ pathname: '/professional/support/ticket/[id]', params: { id: ticket.id } }} />
           ))}
         </ContentList>
       ) : (
@@ -157,31 +134,11 @@ export default function ProfessionalSupportScreen() {
       </View>
       {articles.length ? (
         <ContentList style={styles.list}>
-          {articles.map((article) => {
-            const vote = articleFeedback[article.id];
-            return (
-              <Link
-                key={article.id}
-                href={{ pathname: '/professional/support/article/[id]', params: { id: article.id } }}
-                asChild
-              >
-                <Pressable accessibilityRole="button">
-                  <Surface style={styles.articleRow}>
-                    <View style={[styles.articleIcon, { backgroundColor: theme.surfaceMuted }]}>
-                      <Text style={[styles.articleIconText, { color: theme.primary }]}>?</Text>
-                    </View>
-                    <View style={styles.ticketCopy}>
-                      <Text style={[styles.ticketTitle, { color: theme.text }]}>{article.title}</Text>
-                      <Text style={[styles.ticketMeta, { color: theme.textMuted }]}>
-                        {article.category}  ·  {vote !== undefined ? 'Feedback sent' : article.summary}
-                      </Text>
-                    </View>
-                    <Text style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
-                  </Surface>
-                </Pressable>
-              </Link>
-            );
-          })}
+          {articles.map((article) => (
+            <DesignRow key={article.id} icon="skills" tone="teal" title={article.title}
+              detail={articleFeedback[article.id] !== undefined ? `${article.category} · Feedback sent` : article.summary || article.category}
+              href={{ pathname: '/professional/support/article/[id]', params: { id: article.id } }} />
+          ))}
         </ContentList>
       ) : (
         <EmptyState
@@ -207,12 +164,14 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  searchWrap: {
+    minHeight: 54, marginTop: 16, borderRadius: 16,
+    flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, gap: 8,
+  },
   search: {
     minHeight: 52,
-    marginTop: 16,
-    paddingHorizontal: 15,
-    borderWidth: 1,
-    borderRadius: 14,
+    flex: 1,
+    paddingHorizontal: 0,
     fontSize: 14,
   },
   sectionHeading: {

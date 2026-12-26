@@ -7,7 +7,6 @@ import {
   EmptyState,
   FeedbackMessage,
   PreviewNotice,
-  ProfessionalTabs,
   Screen,
   ScreenTitle,
   StatusBadge,
@@ -51,7 +50,7 @@ export default function ProfessionalWorkOrdersScreen() {
   }, [isAuthenticated, refreshWorkOrders]);
 
   return (
-    <Screen footer={<ProfessionalTabs active="jobs" />}>
+    <Screen>
       <View style={styles.headerRow}>
         <View style={styles.headerTitleWrap}>
           <ScreenTitle title="Work orders" subtitle="Confirmed work and customer updates." />

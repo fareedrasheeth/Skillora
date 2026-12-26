@@ -1,22 +1,25 @@
-import { useEffect, useMemo } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   ActionButton,
+  DesignRow,
+  Glyph,
+  TimelineRow,
   FeedbackMessage,
   PreviewNotice,
   ProfessionalTabs,
   Screen,
   ScreenTitle,
-  StatusBadge,
   Surface,
   useProfessionalTheme,
 } from '../../src/features/professional/components.js';
+import { Link } from 'expo-router';
 import { buildTodayDashboardSummary } from '../../src/features/professional/profile.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
 export default function ProfessionalTodayScreen() {
   const theme = useProfessionalTheme();
-  const { fontScale } = useWindowDimensions();
+  const [showActions, setShowActions] = useState(false);
   const {
     profile,
     scheduleEvents,
@@ -58,18 +61,10 @@ export default function ProfessionalTodayScreen() {
 
   return (
     <Screen contentStyle={styles.content} footer={<ProfessionalTabs active="today" />}>
-      <View style={styles.topline}>
-        <Text style={[styles.brand, { color: theme.text }]}>skillora</Text>
-        <StatusBadge
-          label={isAuthenticated
-            ? (dashboardStatus === 'loading' ? 'SYNCING' : dashboardStatus === 'error' ? 'SYNC ERROR' : 'LIVE SESSION')
-            : 'DEMO PREVIEW'}
-          tone={isAuthenticated
-            ? (dashboardStatus === 'error' ? 'warning' : 'success')
-            : 'neutral'}
-        />
-      </View>
-      <ScreenTitle title="Today" subtitle={`Welcome, ${profile.fullName}`} />
+      <ScreenTitle title="Today" actions={[
+        { href: '/professional/notifications', icon: 'bell', label: 'Notifications' },
+        { href: '/professional/profile', initials: String(profile.fullName || 'PR').split(' ').filter(Boolean).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), label: 'Profile' },
+      ]} />
       <PreviewNotice>
         {isAuthenticated
           ? (dashboardStatus === 'loaded'
@@ -98,37 +93,41 @@ export default function ProfessionalTodayScreen() {
         </View>
       ) : null}
 
-      <Surface style={[styles.nextVisit, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-        <Text style={[styles.cardEyebrow, { color: theme.onPrimary }]}>
-          {nextBooking ? `NEXT VISIT  ·  ${nextBooking.start}–${nextBooking.end}` : 'NEXT VISIT'}
-        </Text>
-        <Text style={[styles.visitTitle, { color: theme.onPrimary }]}>
+      <Surface style={[styles.nextVisit, { backgroundColor: theme.hero, borderColor: theme.hero }]}>
+        <View style={styles.heroTop}>
+          <Text style={[styles.cardEyebrow, { color: theme.heroAccent }]}>
+          {nextBooking ? `NEXT VISIT  Â·  ${nextBooking.start}â€“${nextBooking.end}` : 'NEXT VISIT'}
+          </Text>
+          <Glyph name="tool" color={theme.heroAccent} />
+        </View>
+        <Text style={[styles.visitTitle, { color: theme.onHero }]}>
           {nextBooking?.title || 'No visits scheduled'}
         </Text>
-        <Text style={[styles.visitDetail, { color: theme.onPrimary }]}>
+        <Text style={[styles.visitDetail, { color: theme.onHero }]}>
           {nextBooking
-            ? `${nextBooking.customer}  ·  ${nextBooking.location}`
+            ? `${nextBooking.customer}  Â·  ${nextBooking.location}`
             : 'Your schedule is clear for this day.'}
         </Text>
         {nextBooking ? (
           <View style={styles.cardAction}>
-            <ActionButton
-              href={{ pathname: '/professional/booking/[id]', params: { id: nextBooking.id } }}
-              secondary
-            >
-              Open booking
-            </ActionButton>
+            <Link href={{ pathname: '/professional/booking/[id]', params: { id: nextBooking.id } }} asChild>
+              <Pressable accessibilityRole="button" style={styles.heroLink}>
+                <Text style={[styles.heroLinkText, { color: theme.heroAccent }]}>Open booking  ›</Text>
+              </Pressable>
+            </Link>
           </View>
         ) : null}
       </Surface>
 
       <View style={styles.sectionHeading}>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>Today&apos;s schedule</Text>
-        <Text style={[styles.sectionHint, { color: theme.textMuted }]}>
-          {isAuthenticated && dashboardStatus === 'loaded' ? 'Live schedule' : 'Sample schedule'}
-        </Text>
+        <Link href="/professional/schedule" asChild>
+          <Pressable accessibilityRole="button" style={styles.heroLink}>
+            <Text style={[styles.heroLinkText, { color: theme.primary }]}>Full week</Text>
+          </Pressable>
+        </Link>
       </View>
-      <Surface style={styles.scheduleCard}>
+      <View style={styles.scheduleCard}>
         {todayEvents.length === 0 ? (
           <View style={styles.emptySchedule}>
             <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>
@@ -137,46 +136,35 @@ export default function ProfessionalTodayScreen() {
           </View>
         ) : (
           todayEvents.map((item, index) => (
-            <View key={item.id} style={[
-              styles.scheduleRow,
-              index < todayEvents.length - 1 && { borderBottomColor: theme.border, borderBottomWidth: 1 },
-            ]}>
-              <Text style={[
-                styles.scheduleTime,
-                { color: theme.textMuted, width: Math.ceil(44 * fontScale) },
-              ]}>
-                {item.start}
-              </Text>
-              <View style={[
-                styles.scheduleMarker,
-                { backgroundColor: item.kind === 'blocked' ? theme.textMuted : theme.primary },
-              ]} />
-              <View style={styles.scheduleCopy}>
-                <Text style={[styles.scheduleTitle, { color: theme.text }]}>{item.title}</Text>
-                <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>
-                  {item.kind === 'blocked'
-                    ? item.detail
-                    : `${item.location} · ${item.status}`}
-                </Text>
-              </View>
-            </View>
+            <TimelineRow
+              key={item.id}
+              time={item.start}
+              title={item.title}
+              detail={item.kind === 'blocked' ? item.detail : `${item.location} · ${item.status}`}
+              tone={item.kind === 'blocked' ? 'muted' : item.status === 'confirmed' ? 'green' : 'blue'}
+              href={item.kind === 'booking' ? { pathname: '/professional/booking/[id]', params: { id: item.id } } : undefined}
+              last={index === todayEvents.length - 1}
+            />
           ))
         )}
-      </Surface>
+      </View>
 
-      <Surface style={styles.requestsCard}>
-        <View style={styles.requestCopy}>
-          <Text style={[styles.scheduleTitle, { color: theme.text }]}>
-            {openRequestCount} quote requests
-          </Text>
-          <Text style={[styles.scheduleDetail, { color: theme.textMuted }]}>
-            {isAuthenticated && dashboardStatus === 'loaded' ? 'Open customer requests' : 'Sample request summary'}
-          </Text>
-        </View>
-        <Text accessibilityElementsHidden style={[styles.chevron, { color: theme.textMuted }]}>›</Text>
-      </Surface>
+      <DesignRow
+        icon="inbox" tone="amber" href="/professional/jobs"
+        title={`${openRequestCount} quote requests`}
+        detail={isAuthenticated && dashboardStatus === 'loaded' ? 'Open customer requests' : 'Sample request summary'}
+      />
 
-      <View style={styles.actions}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: showActions }}
+        onPress={() => setShowActions((value) => !value)}
+        style={styles.sectionHeading}
+      >
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>Workspace actions</Text>
+        <Text style={[styles.sectionHint, { color: theme.primary }]}>{showActions ? 'Hide' : 'Show'}</Text>
+      </Pressable>
+      {showActions ? <View style={styles.actions}>
         <ActionButton href="/professional/jobs">View service requests</ActionButton>
         <ActionButton href="/professional/schedule" secondary>Open schedule</ActionButton>
         <ActionButton href="/professional/history" secondary>History & earnings</ActionButton>
@@ -200,7 +188,7 @@ export default function ProfessionalTodayScreen() {
         ) : (
           <ActionButton href="/professional/sign-in" secondary>Sign in</ActionButton>
         )}
-      </View>
+      </View> : null}
     </Screen>
   );
 }
@@ -233,6 +221,7 @@ const styles = StyleSheet.create({
   feedback: {
     marginTop: 0,
   },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   nextVisit: {
     marginTop: 16,
     padding: 20,
@@ -250,6 +239,15 @@ const styles = StyleSheet.create({
   },
   visitDetail: {
     fontSize: 14,
+  },
+  heroLink: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+  },
+  heroLinkText: {
+    fontSize: 14,
+    fontWeight: '700',
   },
   cardAction: {
     marginTop: 7,

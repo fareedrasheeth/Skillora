@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { mapApiErrorToForm, validateUploadFile } from '@skillora/shared';
 import {
   ActionButton,
   FeedbackMessage,
   PreviewNotice,
   Screen,
+  BackHeader,
   ScreenTitle,
   Surface,
   TextField,
@@ -126,16 +127,13 @@ export default function ProfessionalAppealSuspensionScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/sign-in" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Sign in</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle
+      <BackHeader href="/professional/sign-in" label="Back to Sign in">
+        <ScreenTitle
         eyebrow="Account access"
         title="Appeal a suspension"
         subtitle="Submit your suspension reference and grounds for administrative review."
       />
+      </BackHeader>
       <PreviewNotice>
         Appeal access only. Support verifies account ownership before sharing account details; other access remains paused during review.
       </PreviewNotice>

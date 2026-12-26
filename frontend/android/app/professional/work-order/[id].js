@@ -4,10 +4,13 @@ import { Link, useLocalSearchParams } from 'expo-router';
 import { REALTIME_TOPICS, mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
+  DesignRow,
+  Glyph,
   FeedbackMessage,
   PreviewNotice,
   RouteFallback,
   Screen,
+  BackHeader,
   ScreenTitle,
   Surface,
   useProfessionalTheme,
@@ -38,6 +41,7 @@ export default function ProfessionalWorkOrderScreen() {
     : undefined;
   const [loading, setLoading] = useState(() => Boolean(isAuthenticated && workOrderId && !workOrder));
   const [starting, setStarting] = useState(false);
+  const [showDetails, setShowDetails] = useState(null);
   const [feedback, setFeedback] = useState({ message: '', tone: 'info' });
 
   useEffect(() => {
@@ -130,12 +134,9 @@ export default function ProfessionalWorkOrderScreen() {
 
   return (
     <Screen>
-      <Link href="/professional/work-orders" asChild>
-        <Pressable accessibilityRole="button" style={styles.back}>
-          <Text style={[styles.backText, { color: theme.primary }]}>‹  Work orders</Text>
-        </Pressable>
-      </Link>
-      <ScreenTitle eyebrow={`${workOrder.id}  ·  ${getWorkOrderStatusLabel(workOrder.status)}`} title="Work order" />
+      <BackHeader href="/professional/work-orders" label="Back to Work orders">
+        <ScreenTitle eyebrow={`${workOrder.id}  ·  ${getWorkOrderStatusLabel(workOrder.status)}`} title="Work order" />
+      </BackHeader>
       <PreviewNotice>
         {isAuthenticated
           ? 'Live work order. Status updates, customer messages, and completion evidence sync with Skillora.'
@@ -144,12 +145,15 @@ export default function ProfessionalWorkOrderScreen() {
 
       <FeedbackMessage message={feedback.message} tone={feedback.tone} />
 
-      <Surface style={[styles.hero, { backgroundColor: theme.primary, borderColor: theme.primary }]}>
-        <Text style={[styles.heroEyebrow, { color: theme.onPrimary }]}>
-          {workOrder.status}
-        </Text>
-        <Text style={[styles.heroTitle, { color: theme.onPrimary }]}>{booking.title}</Text>
-        <Text style={[styles.heroDetail, { color: theme.onPrimary }]}>
+      <Surface style={[styles.hero, { backgroundColor: theme.hero, borderColor: theme.hero }]}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={[styles.heroEyebrow, { color: theme.heroAccent }]}>
+            {workOrder.id} · {getWorkOrderStatusLabel(workOrder.status)}
+          </Text>
+          <Glyph name="send" color={theme.heroAccent} />
+        </View>
+        <Text style={[styles.heroTitle, { color: theme.onHero }]}>{booking.title}</Text>
+        <Text style={[styles.heroDetail, { color: theme.onHero }]}>
           {booking.location}  ·  {booking.serviceDate}  ·  {booking.time}
         </Text>
         <Link
@@ -157,14 +161,23 @@ export default function ProfessionalWorkOrderScreen() {
           asChild
         >
           <Pressable accessibilityRole="button" style={styles.heroAction}>
-            <Text style={[styles.heroActionText, { color: theme.onPrimary }]}>
+            <Text style={[styles.heroActionText, { color: theme.heroAccent }]}>
               Message {booking.customer.split(' ')[0]}  ›
             </Text>
           </Pressable>
         </Link>
       </Surface>
 
-      <Surface style={styles.customerCard}>
+      <DesignRow icon="profile" tone="blue" title={booking.customer} detail={`Customer · ${booking.location}`}
+        href={{ pathname: '/professional/work-order/[id]/messages', params: { id: workOrder.id } }} />
+      <DesignRow icon="document" tone="teal" title="Accepted quote"
+        detail={`${formatLkr(workOrder.acceptedQuote.total)} · ${workOrder.acceptedQuote.warranty}`}
+        onPress={() => setShowDetails((current) => current === 'quote' ? null : 'quote')} />
+      <DesignRow icon="camera" tone="green" title="Work evidence"
+        detail={workOrder.completionSubmission ? 'View submitted evidence' : 'Photos and service notes'}
+        onPress={() => setShowDetails((current) => current === 'evidence' ? null : 'evidence')} />
+      {showDetails === 'quote' ? <View>
+      <Surface style={[styles.customerCard, { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
         <View style={[styles.avatar, { backgroundColor: theme.surfaceMuted }]}>
           <Text style={[styles.avatarText, { color: theme.primary }]}>
             {booking.initials || workOrder.initials}
@@ -177,7 +190,7 @@ export default function ProfessionalWorkOrderScreen() {
       </Surface>
 
       <Text style={[styles.sectionHeading, { color: theme.text }]}>Booking details</Text>
-      <Surface style={styles.bookingDetails}>
+      <Surface style={[styles.bookingDetails, { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border }]}>
         <Text style={[styles.detailLabel, { color: theme.textMuted }]}>Booking reference</Text>
         <Text style={[styles.detailValue, { color: theme.text }]}>{booking.reference}</Text>
         {booking.hasBooking ? (
@@ -223,6 +236,23 @@ export default function ProfessionalWorkOrderScreen() {
 
       <Text style={[styles.sectionHeading, { color: theme.text }]}>Work requested</Text>
       <Text style={[styles.detail, styles.summary, { color: theme.textMuted }]}>{workOrder.summary}</Text>
+
+      </View> : null}
+      {showDetails === 'evidence' ? (
+        <Surface style={styles.submission}>
+          <Text style={[styles.sectionTitle, { color: theme.text }]}>Work requested</Text>
+          <Text style={[styles.detail, { color: theme.textMuted }]}>{workOrder.summary}</Text>
+          {workOrder.completionSubmission ? (
+            <Text style={[styles.detail, { color: theme.text }]}>
+              {workOrder.completionSubmission.summary} · {workOrder.completionSubmission.evidence.name}
+            </Text>
+          ) : null}
+        </Surface>
+      ) : null}
+      <Surface style={[styles.submission, { backgroundColor: theme.isDark ? '#183653' : '#DCECF9' }]}>
+        <Text style={[styles.sectionTitle, { color: theme.isDark ? '#8ECDFF' : '#125DA0' }]}>Share an update</Text>
+        <Text style={[styles.detail, { color: theme.text }]}>Changing the job status updates the customer.</Text>
+      </Surface>
 
       {workOrder.completionSubmission ? (
         <Surface style={[styles.submission, { backgroundColor: theme.surfaceMuted }]}>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Link, useLocalSearchParams } from 'expo-router';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { mapApiErrorToForm } from '@skillora/shared';
 import {
   ActionButton,
@@ -62,16 +62,6 @@ export default function ProfessionalVacancyApplicationScreen() {
 
   return (
     <Screen>
-      {vacancy ? (
-        <Link
-          href={{ pathname: '/professional/vacancy/[id]', params: { id: vacancy.id } }}
-          asChild
-        >
-          <Pressable accessibilityRole="button" style={styles.back}>
-            <Text style={[styles.backText, { color: theme.primary }]}>‹  Vacancy details</Text>
-          </Pressable>
-        </Link>
-      ) : null}
       {!vacancy ? (
         <>
           <ScreenTitle title="Vacancy not found" />
