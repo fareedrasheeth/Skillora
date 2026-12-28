@@ -1,11 +1,10 @@
 package com.skillora.platform.config;
 
-import com.skillora.platform.web.CurrentAccountArgumentResolver;
+import com.skillora.identity.security.CurrentAccountArgumentResolver;
 import java.time.Clock;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.method.HandlerTypePredicate;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
