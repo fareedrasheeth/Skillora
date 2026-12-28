@@ -1,6 +1,7 @@
 package lk.skillora.support.ticket;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,15 +29,18 @@ class TicketQueryService {
     private final TicketQueueAccess queueAccess;
     private final JdbcTemplate jdbc;
     private final TicketFeedbackService feedback;
+    private final TicketTimelines timelines;
 
     TicketQueryService(TicketRepository tickets, ConversationMessageRepository messages, TicketIntakeAccess access,
-                       TicketQueueAccess queueAccess, JdbcTemplate jdbc, TicketFeedbackService feedback) {
+                       TicketQueueAccess queueAccess, JdbcTemplate jdbc, TicketFeedbackService feedback,
+                       TicketTimelines timelines) {
         this.tickets = tickets;
         this.messages = messages;
         this.access = access;
         this.queueAccess = queueAccess;
         this.jdbc = jdbc;
         this.feedback = feedback;
+        this.timelines = timelines;
     }
 
     record TicketSummary(UUID id, String subject, UUID categoryId, TicketPriority priority,
@@ -56,6 +60,14 @@ class TicketQueryService {
             return new QueueItem(ticket.getId(), category.getId(), category.getName(), ticket.getPriority(),
                     ticket.getStatus(), ticket.getAssignedOfficerId(), ticket.getVersion(),
                     ticket.getCreatedAt(), ticket.getUpdatedAt());
+        }
+    }
+
+    record TimedQueueItem(@JsonUnwrapped QueueItem ticket, Instant firstResponseDueAt, Instant resolutionDueAt,
+                          boolean upcoming, boolean overdue, boolean resolutionPaused) {
+        static TimedQueueItem from(QueueItem ticket, TicketTiming timing) {
+            return new TimedQueueItem(ticket, timing.firstResponseDueAt(), timing.resolutionDueAt(),
+                    timing.upcoming(), timing.overdue(), timing.resolutionPaused());
         }
     }
 
@@ -81,8 +93,12 @@ class TicketQueryService {
         }
 
         Specification<SupportTicket> visible = officerScope(actor, filters);
-        return TicketPage.from(tickets.findBy(visible.and(matching(filters)),
-                query -> query.as(QueueItem.class).page(page)));
+        Page<QueueItem> matches = tickets.findBy(visible.and(matching(filters)),
+                query -> query.as(QueueItem.class).page(page));
+        var timing = timelines.measure(matches.getContent().stream().map(item ->
+                new TicketTimelines.Source(item.id(), item.createdAt(), item.priority(), item.version())).toList(),
+                Instant.now());
+        return TicketPage.from(matches.map(item -> TimedQueueItem.from(item, timing.get(item.id()))));
     }
 
     TicketPage<QueueItem> oversightPage(TicketQuery filters, List<UUID> ticketIds) {
@@ -248,7 +264,8 @@ class TicketQueryService {
                 """, (row, index) -> new TicketDetail.StatusChange(TicketStatus.valueOf(row.getString("new_value")),
                         row.getTimestamp("occurred_at").toInstant(), row.getString("resolution_summary")),
                 id, ticket.getVersion());
-        return TicketDetail.from(ticket, files, history, includeOfficerActivity ? officerActivity(ticket) : null, receipt);
+        return TicketDetail.from(ticket, files, history, includeOfficerActivity ? officerActivity(ticket) : null,
+                receipt, timelines.current(ticket));
     }
 
     private List<TicketDetail.Activity> officerActivity(SupportTicket ticket) {

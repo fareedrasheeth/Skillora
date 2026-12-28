@@ -194,6 +194,25 @@ Run `.\mvnw.cmd test "-Dtest=TicketSocketTest"` from `backend` to exercise live 
 
 As the creator of a RESOLVED or CLOSED ticket, send `POST /api/v1/support/tickets/{id}/feedback` with `{"rating":5,"comment":"That fixed it."}`. The rating must be an integer from 1 to 5. Blank or omitted comments are discarded. The server checks current company access and locks the ticket for the eligibility check. Success returns 201 and a receipt, also available on the creator's ticket detail. Reopening and resolving the same ticket does not reset the one-rating limit.
 
+#### Ticket clocks and deadline notifications
+
+The server uses UTC and elapsed calendar time. The development defaults in `backend/src/main/resources/application.properties` can be overridden with Spring properties such as `support.timing.targets.high.response=3h`.
+
+| Priority | First response | Resolution |
+| --- | --- | --- |
+| Urgent | 1 hour | 8 hours |
+| High | 4 hours | 24 hours |
+| Medium | 8 hours | 48 hours |
+| Low | 24 hours | 72 hours |
+
+Changing priority applies the new targets to time already spent. A running clock enters the warning window when its remaining time reaches `support.timing.upcoming-percent` (20 by default). At the due time the ticket becomes overdue. An overdue ticket counts once even when both clocks have expired.
+
+Officer queues include `firstResponseDueAt`, `resolutionDueAt`, `upcoming`, `overdue` and `resolutionPaused`. Ticket details include a `timing` object with these fields, completed durations in seconds and the current resolution cycle. A null measurement means it has not been observed. A null deadline means that clock is stopped or paused.
+
+First response uses the earliest support message from an officer, including a request for information. Queue wait ends at first assignment. The resolution clock excludes WAITING_FOR_USER and REFERRED_TO_ADMIN until work resumes. Reopening starts a new resolution clock and keeps the first resolution for reporting.
+
+The notification scheduler checks assigned tickets every minute by default. Configure `support.timing.poll-delay` to change this. A missed target has a stable event ID per ticket, clock and cycle. The worker rechecks eligibility while holding the ticket lock. Unassigned tickets show warnings in the queue and become eligible for notification once assigned.
+
 #### Ticket notification delivery
 
 Migration V10 adds a private support outbox and in-app inbox. A ticket change or message queues its notification in the same database transaction. The worker processes up to 50 due items per poll, by default every five seconds. Each successful delivery inserts the inbox entry and removes the pending row in one transaction. A failed delivery stays queued. Retry delays start at five seconds and double up to five minutes.
