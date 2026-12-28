@@ -56,11 +56,12 @@
       <scope>runtime</scope>
     </dependency>
 
-    <!-- Tests: H2 in PostgreSQL mode; PostgreSQL remains the production target -->
+    <!-- H2 in PostgreSQL compatibility mode: used by tests and optional `local` profile when PostgreSQL is unavailable.
+         `dev` and `prod` profiles target PostgreSQL. -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>
-      <scope>test</scope>
+      <scope>runtime</scope>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

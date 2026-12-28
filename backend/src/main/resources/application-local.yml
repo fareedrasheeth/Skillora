@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    # File-backed H2 in PostgreSQL compatibility mode for zero-install local Expo Go testing.
+    # Production and dev profiles target real PostgreSQL.
+    url: jdbc:h2:file:./storage/skillora-local;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+skillora:
+  jwt:
+    secret: ${JWT_SECRET:local-only-secret-change-me-local-only-secret-change-me}
+  mail:
+    # Local testing: 6-digit verification and password-reset codes print in the server log.
+    log-codes: true
