@@ -4,7 +4,7 @@
 
 This document consolidates backend work described by the `sundhoos` branch's requirements, architecture, API contracts, data model, and acceptance scenarios. It covers shared backend responsibilities across the project, not only Sundhoos's professional module.
 
-**Current repository evidence:** this branch contains no tracked backend source, build manifest, database migration, or backend test. The backend items below are the documented implementation scope; they are not completed code. The architecture document describes a scaffold health check, but no backend source is present in this checkout to confirm or run it.
+**Current repository evidence:** The `backend/` service now implements the shared foundation plus the complete Sundhoos (`PROFESSIONAL`) module scope, with Flyway migrations (`V1`, `V2`, `V100`, `V200`), OpenAPI contract (`backend/openapi.yaml`), `backend/docker-compose.yml`, and 15 passing automated backend tests (`.\mvnw.cmd test` against H2 in PostgreSQL compatibility mode; real PostgreSQL verification requires running `docker compose up -d`). Other teammates' domain implementations (Customer, Company, Support Officer, Administration) remain open and unchecked below.
 
 ## Planned backend architecture
 
@@ -25,35 +25,35 @@ Only these tasks are in scope for the `sundhoos` branch. Other owners' domains (
 **Stack:** Java 21, Spring Boot, Maven wrapper, PostgreSQL + Flyway (tests use an embedded database), code under `backend/`.
 
 ### Phase A - Foundation (needed by every professional endpoint)
-- [ ] **BE-S01** Spring Boot project in `backend/` with Maven wrapper, package-by-module structure, `application.yml` profiles, `/api/v1/health`.
-- [ ] **BE-S02** Consistent error contract (code, message, fieldErrors, requestId), request-ID filter, UUID ids, UTC timestamps, pagination envelope.
-- [ ] **BE-S03** Flyway baseline migration: `account`, `account_role`, `file_asset`, `notification`, `audit_event`, `idempotency_key`; seed role names only.
-- [ ] **BE-S04** Professional account registration, password hashing, sign-in, recovery, JWT bearer auth, acting-account resolution, suspension check and appeal.
-- [ ] **BE-S05** Role/capability checks and record-level ownership checks (a professional only sees their own records; hidden records return 404).
-- [ ] **BE-S06** Protected file service: upload validation (type/size/purpose), metadata, authorized download by parent-record access.
-- [ ] **BE-S07** Notification service: durable events, deduplication by source event + recipient + channel, list and mark-read for the professional.
-- [ ] **BE-S08** Idempotency-Key handling for retry-sensitive creates; audit event writer.
+- [x] **BE-S01** Spring Boot project in `backend/` with Maven wrapper, package-by-module structure, `application.yml` profiles, `/api/v1/health`.
+- [x] **BE-S02** Consistent error contract (code, message, fieldErrors, requestId, plus optional top-level extra fields such as `suspensionReference` / `conflicts`), request-ID filter, UUID ids, UTC timestamps, pagination envelope.
+- [x] **BE-S03** Flyway baseline migration: `account`, `account_role`, `file_asset`, `notification`, `audit_event`, `idempotency_key`, `account_code`, `suspension_appeal`; seed role names only.
+- [x] **BE-S04** Professional account registration, password hashing, sign-in with lockout, recovery (revokes prior JWTs via `tokenVersion`), JWT bearer auth, acting-account resolution, suspension check (`423` + `suspensionReference`) and appeal.
+- [x] **BE-S05** Role/capability checks and record-level ownership checks (a professional only sees their own records; hidden records return 404).
+- [x] **BE-S06** Protected file service: upload validation (type/size/purpose + magic-byte sniffing), metadata, authorized download by parent-record access.
+- [x] **BE-S07** Notification service: durable events, deduplication by source event + recipient + channel, list, unread count, and mark-read for the professional.
+- [x] **BE-S08** Idempotency-Key handling for retry-sensitive creates; append-only audit event writer.
 
 ### Phase B - Professional module (checklist items 1-6)
-- [ ] **BE-S10** Professional profile, service areas, service categories (read), dashboard summary (checklist 1).
-- [ ] **BE-S11** Canonical skills, aliases, professional skills, portfolio records with evidence links/files (checklist 2).
-- [ ] **BE-S12** Certificate uploads and verification submissions, status, requested corrections; approval authority stays with Administration (a minimal review endpoint is provided only as a stub contract for Zaara) (checklist 3).
-- [ ] **BE-S13** Service-request read model for eligible professionals; itemised quotations create/update/withdraw with totals validation and status (checklist 4).
-- [ ] **BE-S14** Availability rules, calendar, bookings and work-order lifecycle with conflict-free reservations (DB exclusion/uniqueness + transactional recheck) (checklist 5).
-- [ ] **BE-S15** Job progress, completion evidence, correction/approval status, completed-job history (checklist 6).
-- [ ] **BE-S16** Ratings/review summaries and earnings summaries for the professional (checklist 6).
+- [x] **BE-S10** Professional profile, service areas, service categories (read), dashboard summary (checklist 1).
+- [x] **BE-S11** Canonical skills, aliases, professional skills, portfolio records with evidence links/files (checklist 2).
+- [x] **BE-S12** Certificate uploads and verification submissions, status, requested corrections; approval authority stays with Administration (a minimal review endpoint `POST /admin/verifications/{id}/review` is provided only as a stub contract for Zaara) (checklist 3).
+- [x] **BE-S13** Service-request read model for eligible professionals; itemised quotations create/revise/withdraw with totals validation and status (checklist 4).
+- [x] **BE-S14** Availability rules, calendar, bookings and work-order lifecycle with conflict-free reservations (pessimistic lock on `professional_availability` + transactional overlap recheck) (checklist 5).
+- [x] **BE-S15** Job progress, service chat, completion evidence, correction/approval status, completed-job history (checklist 6).
+- [x] **BE-S16** Ratings/review summaries and earnings summaries for the professional (checklist 6).
 
 ### Phase C - Career and support integration (checklist items 7-8)
-- [ ] **BE-S20** Vacancies (read/browse), applications (create with duplicate prevention, list own) usable even when recommendations are disabled.
-- [ ] **BE-S21** Deterministic recommendation endpoints: vacancy matches, skill gaps (canonical skill IDs, required/preferred matched/missing), training recommendations from the reviewed catalogue; explicit insufficient-data and unavailable states behind a feature flag.
-- [ ] **BE-S22** Professional support entry: ticket categories, create ticket, list own tickets, ticket detail, messages, mark read (own tickets only, no admin notes).
+- [x] **BE-S20** Vacancies (read/browse), applications (create with duplicate prevention + idempotency, list own) usable even when recommendations are disabled.
+- [x] **BE-S21** Deterministic recommendation endpoints: vacancy matches, skill gaps (canonical skill IDs, required/preferred matched/missing), training recommendations from the reviewed catalogue; explicit `INSUFFICIENT_DATA` and `503 RECOMMENDATIONS_UNAVAILABLE` states behind feature flags.
+- [x] **BE-S22** Professional support entry: ticket categories, create ticket, list own tickets (`scope=own`), ticket detail, conversation, messages, mark read, safe referrals, feedback, and Help Centre articles/feedback (own tickets only, no admin notes).
 
 ### Phase D - Verification and delivery
-- [ ] **BE-S30** Unit tests: validation, quotation totals, booking conflict rules, skill-gap/ranking determinism.
-- [ ] **BE-S31** Spring integration tests: HTTP status/error contracts, authorization and negative access (other professional, unauthenticated, suspended).
-- [ ] **BE-S32** Concurrency/idempotency tests: simultaneous overlapping bookings (one winner), duplicate quote/application retries.
-- [ ] **BE-S33** End-to-end professional journey test (register, profile, skills, certificate, quote, availability, booking, completion, history, career, support).
-- [ ] **BE-S34** OpenAPI document, local setup instructions in `backend/README.md`, and wiring notes for the Android app (`EXPO_PUBLIC_API_URL`).
+- [x] **BE-S30** Unit tests: validation, quotation totals, booking conflict rules, skill-gap/ranking determinism (`ProfessionalDomainUnitTest`).
+- [x] **BE-S31** Spring integration tests: HTTP status/error contracts, authorization and negative access (`FoundationIntegrationTest`, `ProfessionalModuleIntegrationTest`, `CareerAndSupportIntegrationTest`, `RecommendationsDisabledIntegrationTest`).
+- [x] **BE-S32** Concurrency/idempotency tests: simultaneous overlapping bookings (one winner, 200 vs 409), duplicate quote/application retries (`ConcurrencyAndIdempotencyIntegrationTest`).
+- [x] **BE-S33** End-to-end professional journey test covering all 8 Sundhoos deliverables (`ProfessionalJourneyE2EIntegrationTest`).
+- [x] **BE-S34** OpenAPI document (`backend/openapi.yaml`), local setup instructions in `backend/README.md`, `backend/docker-compose.yml`, and Android wiring notes (`EXPO_PUBLIC_API_BASE_URL`).
 
 ---
 
@@ -83,15 +83,15 @@ Only these tasks are in scope for the `sundhoos` branch. Other owners' domains (
 
 ### Professional management (Sundhoos)
 
-- [ ] Create professional profiles, service categories, canonical skills, and portfolio records.
-- [ ] Support certificate/document uploads and professional verification submissions/status; keep approval authority with Administration.
-- [ ] Create and update itemised quotations for eligible customer requests.
-- [ ] Store availability and schedule data; support bookings and work-order lifecycle while preventing conflicting reservations.
-- [ ] Record job progress, completion evidence, and completed-job history.
-- [ ] Supply ratings/review summaries and earnings data to authorized professional views.
-- [ ] Provide the authenticated professional profile and canonical skills to optional career APIs.
-- [ ] Integrate vacancy matches, skill-gap results, and training resources while allowing ordinary vacancy browsing when recommendations are disabled or unavailable.
-- [ ] Provide support-ticket entry and access to the professional's own tickets through the shared support APIs.
+- [x] Create professional profiles, service categories, canonical skills, and portfolio records.
+- [x] Support certificate/document uploads and professional verification submissions/status; keep approval authority with Administration (stub review endpoint provided for Zaara).
+- [x] Create and update itemised quotations for eligible customer requests.
+- [x] Store availability and schedule data; support bookings and work-order lifecycle while preventing conflicting reservations.
+- [x] Record job progress, completion evidence, and completed-job history.
+- [x] Supply ratings/review summaries and earnings data to authorized professional views.
+- [x] Provide the authenticated professional profile and canonical skills to optional career APIs.
+- [x] Integrate vacancy matches, skill-gap results, and training resources while allowing ordinary vacancy browsing when recommendations are disabled or unavailable.
+- [x] Provide support-ticket entry and access to the professional's own tickets through the shared support APIs.
 
 The [work distribution](Docs/workload/Work%20Distribution.md) assigns professional profile, skills, portfolio, certificate and verification submissions, quotations, availability, booking management, completed jobs, ratings, and earnings to Sundhoos. Handoffs include availability/quotations to Rasheeth's booking flow, verification to Zaara's governance workflow, and career/support integrations with Humaidh.
 
@@ -209,14 +209,15 @@ The acceptance scenarios are proposed test cases, not test evidence. The setup g
 
 | Backend area | Specification evidence | Runnable implementation in this branch |
 | --- | --- | --- |
-| Platform/API foundation | Architecture, setup, and API contract | None found |
-| Customer/professional/company domains | Baseline requirements, ownership, and handoffs | None found |
-| Support and referrals | CS-01 through CS-12, API/data model, and acceptance scenarios | None found |
-| Recommendations | REC-06/07/10/11/12 and implementation plan | None found |
-| Administration/governance | Role boundaries, requirements, and handoffs | None found |
-| Database and tests | Logical schema and proposed acceptance coverage | None found |
+| Platform/API foundation | Architecture, setup, and API contract | Implemented (`BE-S01`–`BE-S08`) & verified via `FoundationIntegrationTest` (H2 PostgreSQL mode) |
+| Professional domain (Sundhoos) | Baseline requirements, ownership, and handoffs | Implemented (`BE-S10`–`BE-S16`) & verified via `ProfessionalModuleIntegrationTest`, `ConcurrencyAndIdempotencyIntegrationTest`, `ProfessionalJourneyE2EIntegrationTest` |
+| Customer / company domains | Baseline requirements, ownership, and handoffs | Out of Sundhoos scope (not implemented in this branch) |
+| Support (professional entry & Help Centre) | CS-01–CS-12 (requester-facing slice) | Implemented (`BE-S22`) & verified via `CareerAndSupportIntegrationTest`; full Support Officer portal out of Sundhoos scope |
+| Recommendations (professional career slice) | REC-06/07/10/11/12 and implementation plan | Features 7, 10, 11 implemented (`BE-S20`–`BE-S21`) with feature flags (`503 RECOMMENDATIONS_UNAVAILABLE`) & verified |
+| Administration/governance | Role boundaries, requirements, and handoffs | Minimal `POST /admin/verifications/{id}/review` stub only; full Admin module out of Sundhoos scope |
+| Database and tests | Logical schema and proposed acceptance coverage | Flyway `V1`, `V2`, `V100`, `V200`, `docker-compose.yml`, `openapi.yaml`; 15/15 backend tests green on H2 PostgreSQL mode |
 
-No backend completion percentage is claimed: the branch provides no executable backend artifacts or project-wide completion measure. Treat every checklist item as open until code exists and verification evidence is recorded.
+Backend Sundhoos checklist: **22/22 `BE-S*` items complete** (automated verification ran against H2 in PostgreSQL compatibility mode; run against real PostgreSQL with `docker compose up -d` before team integration). Other teammates' modules remain open.
 
 ## Backend references
 

@@ -269,7 +269,7 @@ Client-side preview fallbacks remain clearly labeled when unauthenticated. Serve
 | Professional Android | Profile, skills, verification, request/quote, schedule, history/earnings, career, training, and support designs | Preview coverage now includes registration/auth forms, work-order messaging/completion evidence, vacancy application preparation, notifications and support; all live service integrations and device accessibility/responsive acceptance remain open |
 | Shared foundation | Work theme, components, interaction, responsive, and recovery-state references | Workspace shell, shared API/theme utilities, connection hook, and unit tests |
 
-The Sundhoos tracker remains **0/8 complete**. The previews do not persist data or complete the registration/profile/dashboard/category, skills/portfolio, certificate verification, request quotation, availability/booking, completed-work/ratings/earnings, vacancy recommendation/training, or support business deliverables.
+The Sundhoos tracker is now **8/8 implemented within the `sundhoos` branch** (Android professional frontend + matching Spring Boot backend under `backend/`). Live backend contract sign-off with teammates (Rasheeth/Zaara/Humaidh), real PostgreSQL smoke test (`backend/docker-compose.yml`), `npm install` + `expo export --platform android` / `oxlint` in this checkout, and physical-device/TalkBack QA remain the only external follow-ups.
 
 ### Journey verification evidence
 
