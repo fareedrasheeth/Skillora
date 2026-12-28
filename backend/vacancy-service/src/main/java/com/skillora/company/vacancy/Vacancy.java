@@ -7,34 +7,63 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
-enum Status{
-    ACTIVE,
-    CLOSED,
-    DRAFT
-}
-
 @Entity
+@Table(name = "vacancies")
 public class Vacancy {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    UUID id;
+    private UUID id;
     @NotNull
     @Column(nullable = false)
-    UUID companyId;
+    private UUID companyId;
     @NotBlank
     @Column(nullable = false)
-    String title;
+    private String title;
 
     @Enumerated(EnumType.STRING)
     @NotNull
     @Column(nullable = false)
-    Status status;
+    private VacancyStatus status;
     @CreationTimestamp
-    LocalDateTime createdAt;
+    @Column(nullable = false, updatable = false)
+    private LocalDateTime createdAt;
     @UpdateTimestamp
-    LocalDateTime updatedAt;
+    private LocalDateTime updatedAt;
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "vacancy_required_skills",
+            joinColumns = @JoinColumn(name = "vacancy_id")
+    )
+    @Column(name = "required_skill_name", nullable = false)
+    private List<String> requiredSkills = new ArrayList<>();
+
+    @ElementCollection(fetch = FetchType.LAZY)
+    @CollectionTable(
+            name = "vacancy_preferred_skills",
+            joinColumns = @JoinColumn(name = "vacancy_id")
+    )
+    @Column(name = "preferred_skill_name", nullable = false)
+    private List<String> preferredSkills = new ArrayList<>();
+
+    public List<String> getPreferredSkills() {
+        return preferredSkills;
+    }
+
+    public void setPreferredSkills(List<String> preferredSkills) {
+        this.preferredSkills = preferredSkills;
+    }
+
+    public List<String> getRequiredSkills() {
+        return requiredSkills;
+    }
+
+    public void setRequiredSkills(List<String> requiredSkills) {
+        this.requiredSkills = requiredSkills;
+    }
 
     public UUID getId() {
         return id;
@@ -60,11 +89,11 @@ public class Vacancy {
         this.title = title;
     }
 
-    public Status getStatus() {
+    public VacancyStatus getStatus() {
         return status;
     }
 
-    public void setStatus(Status status) {
+    public void setStatus(VacancyStatus status) {
         this.status = status;
     }
 
