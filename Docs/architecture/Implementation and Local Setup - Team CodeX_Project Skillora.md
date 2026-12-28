@@ -213,6 +213,18 @@ First response uses the earliest support message from an officer, including a re
 
 The notification scheduler checks assigned tickets every minute by default. Configure `support.timing.poll-delay` to change this. A missed target has a stable event ID per ticket, clock and cycle. The worker rechecks eligibility while holding the ticket lock. Unassigned tickets show warnings in the queue and become eligible for notification once assigned.
 
+#### Support reporting and the administration overview
+
+Migration V21 creates `support_reporting_access` without default grants. Administration supplies the account ID, role name (`CUSTOMER_SUPPORT_OFFICER` or `ADMINISTRATOR`) and ticket category ID. Officers must also have an active `support_queue_access` row for the same category. These grants authorise aggregates only. The ticket oversight and queue management permissions remain independent.
+
+Use the signed-in account's bearer token for `GET /api/v1/support/reporting-categories` to list permitted filters. Fetch `GET /api/v1/support/dashboard` for the overview or `GET /api/v1/support/analytics?from=2025-03-10&to=2025-03-16&priority=HIGH` for a filtered period. Both use the [same aggregate fields](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md#help-centre-templates-and-analytics). The dashboard can feed the administration portal without access to private ticket details.
+
+With no dates, the report includes all permitted tickets through now. Filters select tickets created during the inclusive UTC date range. Past reports use status, priority and category at the end of that period. Tickets must be in scope both now and at the cutoff. The server excludes later replies, ratings and referrals. Daily activity is grouped by the date of each creation, referral or rating within this cohort.
+
+Resolution rate counts each ticket that reached resolution by the cutoff once, including tickets subsequently reopened. Backlog counts currently unfinished tickets at the cutoff. First resolution excludes pauses. Referral turnaround measures submission to recorded return, independently of when the officer resumes. Satisfaction uses only support feedback.
+
+Recurring issue counts use fixed English keyword groups in ticket subjects for sign-in and recovery, uploads, notifications and reliability. A topic appears after two matching tickets. Topics can overlap and are indicative. The API never returns the matching text.
+
 #### Ticket notification delivery
 
 Migration V10 adds a private support outbox and in-app inbox. A ticket change or message queues its notification in the same database transaction. The worker processes up to 50 due items per poll, by default every five seconds. Each successful delivery inserts the inbox entry and removes the pending row in one transaction. A failed delivery stays queued. Retry delays start at five seconds and double up to five minutes.

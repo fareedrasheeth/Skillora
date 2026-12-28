@@ -68,7 +68,18 @@ Ticket history uses the version returned in the same response. Entries appear in
 | `PUT /help/articles/{id}/feedback` | User marks whether a published revision helped | `ArticleFeedback {helpful, revision?}` | 204. Replaces the user’s previous response for that revision only. A supplied revision that is no longer live returns 409 `STALE_REVISION`. |
 | `GET /support/response-templates`, `POST /support/response-templates`, `PATCH /support/response-templates/{id}` | Officers search active templates. Content Officers create, edit and deactivate. | `q?, categoryId?, active?, page, size` or `TemplateWrite {title, body, categoryId, active, expectedVersion?}` | 200 list/update or 201 create `TemplateView`. Validate category, nonblank text and version on update. Client can edit the prefilled reply. |
 | `POST /support/tickets/{id}/feedback` | Ticket creator rates a resolved interaction | `SupportFeedbackCreate {rating, comment?}` | 201 `SupportFeedbackView {ticketId, rating, comment?, submittedAt}`. Require rating 1–5 and eligible state. 409 `FEEDBACK_EXISTS` or `TICKET_NOT_ELIGIBLE`. |
-| `GET /support/dashboard`, `GET /support/analytics` | Support reporting Officer or authorised Admin | `from?, to?, categoryId?, priority?` | 200 `SupportMetrics {countsByStatus, overdue, upcoming, averages, sampleSizes, trends, recentActivity}`. Validate date range and derive support scope on the server. |
+| `GET /support/reporting-categories` | Support reporting Officer or authorised Admin | — | 200 list of `{id, name}` for categories the caller can report on. 403 without an active grant. |
+| `GET /support/dashboard`, `GET /support/analytics` | Support reporting Officer or authorised Admin | `from?, to?, categoryId?, priority?` | 200 `SupportMetrics`. Use inclusive UTC dates in YYYY-MM-DD format. Reversed ranges and future dates return 400. Out-of-scope categories return 403. |
+
+Both reporting routes return the same aggregate contract. The admin overview can use `dashboard` without requesting any ticket details.
+
+| Fields | Meaning |
+| --- | --- |
+| `from, asOf, total, backlog, resolved, resolutionRate` | Optional first creation date, UTC cutoff, creations, tickets still active, tickets ever resolved by the cutoff and percentage resolved. An empty cohort has a null rate. |
+| `countsByStatus, countsByPriority, countsByCategory, overdue, upcoming, referrals` | Distributions and number of tickets missing or approaching a target, plus referral submissions. A ticket can have several referrals. |
+| `averages, sampleSizes` | Matching keys `firstResponseSeconds, queueWaitSeconds, resolutionSeconds, referralTurnaroundSeconds, satisfaction`. Each key has its own completed-sample count. A missing measurement has a null average and count zero. |
+| `ratings, trends` | Counts by star value and daily `{day, created, referrals, ratings, satisfaction}` entries for days with activity in the creation cohort. |
+| `recurringIssues, recentActivity` | Counts of repeated fixed topics and up to five ticket events with `{occurredAt, kind, status}`. No ticket identifiers, subjects, messages, reasons or feedback comments are returned. |
 
 `ArticleView {id, title, categoryId, content, status, revision, version, publishedAt?, hasDraft?, helpful?}`. Management reads return the pending draft when one exists, along with the article's lifecycle status. Only management reads and write receipts include `hasDraft`. Only a detail read includes the caller's existing `helpful` response for that revision.
 
