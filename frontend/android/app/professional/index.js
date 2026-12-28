@@ -40,7 +40,7 @@ export default function ProfessionalTodayScreen() {
     }
 
     const controller = new AbortController();
-    refreshDashboard({ signal: controller.signal }).catch(() => {});
+    refreshDashboard({ signal: controller.signal }).catch(() => { });
     return () => controller.abort();
   }, [isAuthenticated, refreshDashboard]);
 
@@ -87,7 +87,7 @@ export default function ProfessionalTodayScreen() {
       {isAuthenticated && dashboardStatus === 'error' ? (
         <View style={styles.retryBlock}>
           <FeedbackMessage message={dashboardError} tone="danger" style={styles.feedback} />
-          <ActionButton onPress={() => refreshDashboard().catch(() => {})} secondary>
+          <ActionButton onPress={() => refreshDashboard().catch(() => { })} secondary>
             Retry dashboard sync
           </ActionButton>
         </View>
@@ -96,7 +96,7 @@ export default function ProfessionalTodayScreen() {
       <Surface style={[styles.nextVisit, { backgroundColor: theme.hero, borderColor: theme.hero }]}>
         <View style={styles.heroTop}>
           <Text style={[styles.cardEyebrow, { color: theme.heroAccent }]}>
-          {nextBooking ? `NEXT VISIT  Â·  ${nextBooking.start}â€“${nextBooking.end}` : 'NEXT VISIT'}
+            {nextBooking ? `NEXT VISIT  ·  ${nextBooking.start} - ${nextBooking.end}` : 'NEXT VISIT'}
           </Text>
           <Glyph name="tool" color={theme.heroAccent} />
         </View>
@@ -105,7 +105,7 @@ export default function ProfessionalTodayScreen() {
         </Text>
         <Text style={[styles.visitDetail, { color: theme.onHero }]}>
           {nextBooking
-            ? `${nextBooking.customer}  Â·  ${nextBooking.location}`
+            ? `${nextBooking.customer}  ·  ${nextBooking.location}`
             : 'Your schedule is clear for this day.'}
         </Text>
         {nextBooking ? (
