@@ -18,6 +18,45 @@ This document consolidates backend work described by the `sundhoos` branch's req
 
 The [system architecture](Docs/architecture/System%20Architecture%20-%20Team%20CodeX_Project%20Skillora.md), [API conventions](Docs/architecture/API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md), and [database model](Docs/architecture/Database%20Models%20and%20Entities%20-%20Team%20CodeX_Project%20Skillora.md) describe the design. Some architectural choices remain proposals and require team/supervisor approval.
 
+## Sundhoos backend task list (my scope: Professional Management)
+
+Only these tasks are in scope for the `sundhoos` branch. Other owners' domains (customer, company, support officer, administration) are listed below for reference only; Sundhoos delivers just the minimum shared foundation the professional module needs, plus the professional-facing endpoints that the Android app already calls (see `frontend/android/src/features/professional/*.js` for exact routes and DTOs). Tick a task only when code exists and its tests pass.
+
+**Stack:** Java 21, Spring Boot, Maven wrapper, PostgreSQL + Flyway (tests use an embedded database), code under `backend/`.
+
+### Phase A - Foundation (needed by every professional endpoint)
+- [ ] **BE-S01** Spring Boot project in `backend/` with Maven wrapper, package-by-module structure, `application.yml` profiles, `/api/v1/health`.
+- [ ] **BE-S02** Consistent error contract (code, message, fieldErrors, requestId), request-ID filter, UUID ids, UTC timestamps, pagination envelope.
+- [ ] **BE-S03** Flyway baseline migration: `account`, `account_role`, `file_asset`, `notification`, `audit_event`, `idempotency_key`; seed role names only.
+- [ ] **BE-S04** Professional account registration, password hashing, sign-in, recovery, JWT bearer auth, acting-account resolution, suspension check and appeal.
+- [ ] **BE-S05** Role/capability checks and record-level ownership checks (a professional only sees their own records; hidden records return 404).
+- [ ] **BE-S06** Protected file service: upload validation (type/size/purpose), metadata, authorized download by parent-record access.
+- [ ] **BE-S07** Notification service: durable events, deduplication by source event + recipient + channel, list and mark-read for the professional.
+- [ ] **BE-S08** Idempotency-Key handling for retry-sensitive creates; audit event writer.
+
+### Phase B - Professional module (checklist items 1-6)
+- [ ] **BE-S10** Professional profile, service areas, service categories (read), dashboard summary (checklist 1).
+- [ ] **BE-S11** Canonical skills, aliases, professional skills, portfolio records with evidence links/files (checklist 2).
+- [ ] **BE-S12** Certificate uploads and verification submissions, status, requested corrections; approval authority stays with Administration (a minimal review endpoint is provided only as a stub contract for Zaara) (checklist 3).
+- [ ] **BE-S13** Service-request read model for eligible professionals; itemised quotations create/update/withdraw with totals validation and status (checklist 4).
+- [ ] **BE-S14** Availability rules, calendar, bookings and work-order lifecycle with conflict-free reservations (DB exclusion/uniqueness + transactional recheck) (checklist 5).
+- [ ] **BE-S15** Job progress, completion evidence, correction/approval status, completed-job history (checklist 6).
+- [ ] **BE-S16** Ratings/review summaries and earnings summaries for the professional (checklist 6).
+
+### Phase C - Career and support integration (checklist items 7-8)
+- [ ] **BE-S20** Vacancies (read/browse), applications (create with duplicate prevention, list own) usable even when recommendations are disabled.
+- [ ] **BE-S21** Deterministic recommendation endpoints: vacancy matches, skill gaps (canonical skill IDs, required/preferred matched/missing), training recommendations from the reviewed catalogue; explicit insufficient-data and unavailable states behind a feature flag.
+- [ ] **BE-S22** Professional support entry: ticket categories, create ticket, list own tickets, ticket detail, messages, mark read (own tickets only, no admin notes).
+
+### Phase D - Verification and delivery
+- [ ] **BE-S30** Unit tests: validation, quotation totals, booking conflict rules, skill-gap/ranking determinism.
+- [ ] **BE-S31** Spring integration tests: HTTP status/error contracts, authorization and negative access (other professional, unauthenticated, suspended).
+- [ ] **BE-S32** Concurrency/idempotency tests: simultaneous overlapping bookings (one winner), duplicate quote/application retries.
+- [ ] **BE-S33** End-to-end professional journey test (register, profile, skills, certificate, quote, availability, booking, completion, history, career, support).
+- [ ] **BE-S34** OpenAPI document, local setup instructions in `backend/README.md`, and wiring notes for the Android app (`EXPO_PUBLIC_API_URL`).
+
+---
+
 ## Backend work by domain
 
 ### Platform foundation and identity

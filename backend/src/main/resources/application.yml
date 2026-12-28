@@ -1,0 +1,67 @@
+spring:
+  application:
+    name: skillora-backend
+  profiles:
+    default: dev
+  config:
+    # Optional private env file. Docs start the server from backend/, so the repository-root .env is ../.env.
+    import:
+      - "optional:file:.env[.properties]"
+      - "optional:file:../.env[.properties]"
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+    default-property-inclusion: always
+    time-zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # Version ranges: V1-V99 foundation, V100-V199 professional, V200-V299 career/support.
+    # Modules are developed in parallel, so allow a lower version to be applied after a higher one.
+    out-of-order: true
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 60MB
+
+server:
+  port: 8080
+  error:
+    include-message: never
+    include-stacktrace: never
+
+skillora:
+  api-prefix: /api/v1
+  jwt:
+    issuer: skillora
+    ttl: PT12H
+  auth:
+    code-ttl: PT15M
+    reset-ttl: PT30M
+    max-code-attempts: 5
+    max-failed-logins: 5
+    lock-duration: PT15M
+    public-registration-roles: PROFESSIONAL
+  files:
+    storage-dir: ./storage/files
+    max-size-bytes: 10485760
+    max-files-per-request: 10
+  idempotency:
+    ttl: PT24H
+    in-progress-timeout: PT5M
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:8081,http://localhost:19006
+  mail:
+    log-codes: false
+  identity:
+    minimal-professional-profile: true
