@@ -9,7 +9,7 @@ function MetricBars() {
   );
 }
 
-function SupportMetrics({ label, metrics }) {
+function SupportMetrics({ label, metrics, showBars = true }) {
   return (
     <section className="support-metrics" aria-label={label}>
       {metrics.map(({ label, value, hint, status, onClick, selected }) => {
@@ -19,7 +19,7 @@ function SupportMetrics({ label, metrics }) {
             <span>{label}</span>
             <strong>{value}</strong>
             <small>{hint}</small>
-            <MetricBars />
+            {showBars && <MetricBars />}
           </Tile>
         );
       })}

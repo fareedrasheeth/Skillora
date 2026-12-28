@@ -30,6 +30,46 @@ export function finished(ticket) {
   return ['RESOLVED', 'CLOSED'].includes(ticket.status);
 }
 
+export function durationLabel(seconds) {
+  if (seconds == null) return '—';
+  if (seconds < 60) return Math.round(seconds) + 's';
+  const minutes = Math.round(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const parts = [Math.floor(hours / 24) + 'd', hours % 24 + 'h', minutes % 60 + 'm'];
+  return parts.filter(part => !part.startsWith('0')).join(' ');
+}
+
+export function nextDeadline(timing) {
+  const { firstResponseDueAt: reply, resolutionDueAt: resolution, resolutionPaused } = timing;
+  if (!reply && !resolution) return { state: resolutionPaused ? 'Paused' : 'Complete' };
+  const responseFirst = reply && (!resolution || Date.parse(reply) <= Date.parse(resolution));
+  return {
+    state: timing.overdue ? 'Overdue' : timing.upcoming ? 'Upcoming' : 'On track',
+    target: responseFirst ? 'First response' : 'Resolution',
+    due: responseFirst ? reply : resolution,
+  };
+}
+
+export function timingRows(timing) {
+  if (!timing) return [];
+  const rows = [];
+  if (timing.queueWaitSeconds != null) rows.push(['Queue wait', durationLabel(timing.queueWaitSeconds)]);
+  if (timing.firstResponseDueAt) {
+    rows.push(['First response due', new Date(timing.firstResponseDueAt).toLocaleString()]);
+  } else if (timing.firstResponseSeconds != null) {
+    rows.push(['First response', durationLabel(timing.firstResponseSeconds)]);
+  }
+  if (timing.firstResolutionSeconds != null) {
+    rows.push(['First resolution', durationLabel(timing.firstResolutionSeconds)]);
+  }
+  if (timing.resolutionDueAt || timing.resolutionPaused || timing.resolutionCycle > 1) {
+    rows.push(['Cycle ' + timing.resolutionCycle + ' elapsed', durationLabel(timing.resolutionElapsedSeconds)]);
+  }
+  if (timing.resolutionPaused) rows.push(['Resolution timer', 'Paused']);
+  if (timing.resolutionDueAt) rows.push(['Resolution due', new Date(timing.resolutionDueAt).toLocaleString()]);
+  return rows;
+}
+
 // Requests for information and referrals belong to their own workflows.
 export function actionsFor(ticket, officer, latestReferral) {
   if (finished(ticket)) {

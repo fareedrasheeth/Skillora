@@ -59,6 +59,13 @@ export function ticketApi({ baseUrl, getAccessToken }) {
   const scopeQuery = scope => scope === 'management' ? '?scope=management' : '';
   const path = id => '/tickets/' + encodeURIComponent(id);
 
+  function report(route, { from, to, categoryId, priority } = {}, signal) {
+    const query = Object.entries({ from, to, categoryId, priority })
+      .filter(([, value]) => value)
+      .map(([key, value]) => key + '=' + encodeURIComponent(value)).join('&');
+    return request(query ? route + '?' + query : route, { signal });
+  }
+
   async function request(route, { method = 'GET', body, signal, key, form, download } = {}) {
     const token = await getAccessToken();
     if (!token) throw new TicketError(401);
@@ -89,6 +96,9 @@ export function ticketApi({ baseUrl, getAccessToken }) {
   }
 
   return {
+    reportingCategories: (_, signal) => request('/reporting-categories', { signal }),
+    dashboard: (filters, signal) => report('/dashboard', filters, signal),
+    analytics: (filters, signal) => report('/analytics', filters, signal),
     helpPermissions: (_, signal) => request('/help/permissions', { signal }),
     helpCategories: (scope, signal) => request('/help/article-categories' + scopeQuery(scope), { signal }),
     saveHelpCategory: (id, body) => id

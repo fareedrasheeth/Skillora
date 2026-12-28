@@ -10,7 +10,7 @@ Check off completed work and add a commit, pull request, or test reference when 
 - [x] Implement ticket messaging, notifications, access checks, and audited admin oversight. [Workflow and access tests](Docs/requirements/Support%20Acceptance%20and%20Traceability.md)
 - [x] Deliver the Help Centre, response templates, and support feedback. [Workflow tests for AT-09 to AT-12](Docs/requirements/Support%20Acceptance%20and%20Traceability.md#help-centre-templates-and-feedback)
 - [x] Implement referral intake and user updates for disputes, warranty and rework, verification, fraud, and suspensions. Include the dedicated form for appeals when sign-in is blocked. [Support tests and remaining admin integrations](Docs/requirements/Support%20Acceptance%20and%20Traceability.md#referrals-and-suspension-appeals)
-- [ ] Deliver response-time tracking and support analytics, and provide agreed aggregates for the admin overview.
+- [x] Deliver response-time tracking and support analytics, and provide agreed aggregates for the admin overview. [Timing and reporting tests](Docs/requirements/Support%20Acceptance%20and%20Traceability.md#ticket-timing-and-reporting)
 - [ ] Deliver simplified professional recommendations (REC-06) for customer search.
 - [ ] Deliver vacancy-to-professional and candidate matching (REC-07).
 - [ ] Deliver skill-gap analysis (REC-10).

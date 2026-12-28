@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, ScrollView, Text, View, useColorScheme } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ticketApi } from '@skillora/shared/api/support';
-import { finished, label } from '@skillora/shared/contracts/support';
+import { finished, label, timingRows } from '@skillora/shared/contracts/support';
 import { ticketHooks } from '@skillora/shared/hooks/support';
 import { helpTheme } from './helpTheme';
 import { SupportButton, SupportField, SupportHeader } from './SupportControls';
@@ -145,6 +145,9 @@ function Tickets({ role, theme, session, onExit }) {
               <Text style={{ fontSize: 20, fontWeight: '700', color: theme.ink }}>{ticket.subject}</Text>
               <Text style={{ color: theme.sub }}>{ticket.id} · {label(ticket.status)} · {label(ticket.priority)}</Text>
               <Text style={{ color: theme.ink }}>{ticket.description}</Text>
+              {timingRows(ticket.timing).map(([name, value]) => (
+                <Text key={name} style={{ color: theme.sub }}>{name} · {value}</Text>
+              ))}
               <TicketReferrals key={'referrals-' + id} ticket={ticket} api={api} theme={theme} />
               <TicketConversation key={id} api={api} ticket={ticket} theme={theme} refresh={refresh} />
               <Text style={{ color: theme.ink, fontWeight: '700' }}>Status history</Text>

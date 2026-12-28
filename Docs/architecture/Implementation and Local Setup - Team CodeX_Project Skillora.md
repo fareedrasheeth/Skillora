@@ -217,6 +217,10 @@ The notification scheduler checks assigned tickets every minute by default. Conf
 
 Migration V21 creates `support_reporting_access` without default grants. Administration supplies the account ID, role name (`CUSTOMER_SUPPORT_OFFICER` or `ADMINISTRATOR`) and ticket category ID. Officers must also have an active `support_queue_access` row for the same category. These grants authorise aggregates only. The ticket oversight and queue management permissions remain independent.
 
+Open `/support/connect` in the web app and connect as an officer. The queue shows the next running deadline in local time. Visible queues refresh every minute and when the tab regains visibility. Claim a ticket to see both clocks in its details. Requesters can see timing on their own tickets on web and Android.
+
+Officers with reporting access see **Dashboard** and **Reports**. Dashboard covers all permitted tickets. Reports starts with the last 14 UTC dates including today. Apply a date range, category or priority, then choose tickets, referrals, ratings or average rating under **Daily trends**. Expand **Daily table** for exact values. Refresh to check for new activity or updated grants.
+
 Use the signed-in account's bearer token for `GET /api/v1/support/reporting-categories` to list permitted filters. Fetch `GET /api/v1/support/dashboard` for the overview or `GET /api/v1/support/analytics?from=2025-03-10&to=2025-03-16&priority=HIGH` for a filtered period. Both use the [same aggregate fields](API%20Conventions%20and%20DTO%20-%20Team%20CodeX_Project%20Skillora.md#help-centre-templates-and-analytics). The dashboard can feed the administration portal without access to private ticket details.
 
 With no dates, the report includes all permitted tickets through now. Filters select tickets created during the inclusive UTC date range. Past reports use status, priority and category at the end of that period. Tickets must be in scope both now and at the cutoff. The server excludes later replies, ratings and referrals. Daily activity is grouped by the date of each creation, referral or rating within this cohort.

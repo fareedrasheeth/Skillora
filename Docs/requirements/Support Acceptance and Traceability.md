@@ -67,6 +67,18 @@ Run `./mvnw.cmd test "-Dtest=ReferralWorkflowTest,SuspensionAppealTest"` from `b
 
 For integration review, follow the [administrative handoff](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#administrative-referrals) and [signed-out appeal flow](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#appeals-when-sign-in-is-blocked). Live case validation, ownership verification and code delivery still need the administrative and identity integrations. Verify the connected Android screens on a device.
 
+## Ticket timing and reporting
+
+Run `./mvnw test "-Dtest=TicketTimingTest,TicketDeadlineTest,SupportReportingTest"` from `backend` (use `./mvnw.cmd` on Windows). Run `npm test` from `frontend` for the [shared client checks](../../frontend/shared/test/reporting.test.js).
+
+| Scenario | Automated coverage |
+| --- | --- |
+| AT-08 | [TicketTimingTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketTimingTest.java) checks the warning boundary, elapsed time after priority changes, pauses and reopening. [TicketDeadlineTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketDeadlineTest.java) checks which messages count and what the queue and ticket detail expose. |
+| AT-20 | [SupportReportingTest](../../backend/src/test/java/lk/skillora/support/ticket/SupportReportingTest.java) checks officer and administrator scope, revocation, historical changes, ratings, referral turnaround and weighted averages across batches. Its three-ticket example has one reopened ticket and two open tickets. The backlog is three, and one of the three tickets has reached resolution. |
+| AT-26 | [TicketDeadlineTest](../../backend/src/test/java/lk/skillora/support/ticket/TicketDeadlineTest.java) repeats deadline scans and verifies one notification per missed target and resolution cycle. |
+
+For a manual check, use the [reporting setup](../architecture/Implementation%20and%20Local%20Setup%20-%20Team%20CodeX_Project%20Skillora.md#support-reporting-and-the-administration-overview). Claim a new ticket, send its first reply and refresh Dashboard. The queue wait and first response sample sizes should each increase by one. Check that the next deadline is resolution. In Reports, select the ticket's category and creation date and compare the daily table with the same filters on the admin API.
+
 ## Help Centre, templates and feedback
 
 Run `./mvnw test "-Dtest=HelpWorkflowTest,TicketWorkflowTest,TicketFeedbackTest"` from `backend` (use `./mvnw.cmd` on Windows). The two workflow suites start Spring Boot on loopback ports with a test JWT decoder. Each HTTP call commits independently. Use a disposable database. The default is H2, and the PostgreSQL settings are the same as for the ticket tests above.

@@ -1,8 +1,9 @@
 import * as React from 'react';
 import { useMemo, useRef, useState } from 'react';
-import { BookOpen, Headphones, Inbox, ListChecks, MessageSquareText, RefreshCw, RotateCcw, Search, UserRoundCheck } from 'lucide-react';
+import { BookOpen, ChartNoAxesCombined, Headphones, Inbox, LayoutDashboard, ListChecks, MessageSquareText,
+  RefreshCw, RotateCcw, Search, UserRoundCheck } from 'lucide-react';
 import { ticketApi } from '@skillora/shared/api/support';
-import { finished, label, priorities, statuses } from '@skillora/shared/contracts/support';
+import { finished, label, nextDeadline, priorities, statuses } from '@skillora/shared/contracts/support';
 import { ticketHooks } from '@skillora/shared/hooks/support';
 import SupportLayout from './components/SupportLayout';
 import QueuePagination from './components/QueuePagination';
@@ -14,7 +15,8 @@ import TicketRating from './components/TicketRating';
 import './pages/TicketQueue.css';
 import './TicketWorkspace.css';
 
-const { useTickets, useNotifications } = ticketHooks(React);
+const Reporting = React.lazy(() => import('./pages/Reporting'));
+const { useTickets, useNotifications, useResource } = ticketHooks(React);
 const pageSize = 7;
 const help = { label: 'Help centre', icon: BookOpen, content: 'articles' };
 const officerPages = [
@@ -25,13 +27,31 @@ const officerPages = [
   { label: 'Templates', icon: MessageSquareText, content: 'templates' },
 ];
 const requesterPages = [{ label: 'My tickets', icon: Headphones, scope: 'mine' }, help];
+const reportingPages = [
+  { label: 'Dashboard', icon: LayoutDashboard, content: 'dashboard', reporting: true },
+  { label: 'Reports', icon: ChartNoAxesCombined, content: 'analytics', reporting: true },
+];
+
+function QueueDeadline({ ticket }) {
+  const { state, target, due } = nextDeadline(ticket);
+  return (
+    <td className="queue-deadline">
+      <span data-deadline={state}>{state}</span>
+      {due && <small>{target}<br /><time dateTime={due}>
+        {new Date(due).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}
+      </time></small>}
+    </td>
+  );
+}
 
 export default function TicketWorkspace({ session, onSignOut }) {
   const { accountId, companyId, officer, getAccessToken } = session;
   const api = useMemo(() => ticketApi({
     baseUrl: import.meta.env.VITE_API_BASE_URL || '/api/v1', getAccessToken,
   }), [getAccessToken]);
-  const navigation = officer ? officerPages : requesterPages;
+  const [accessRevision, setAccessRevision] = useState(0);
+  const grants = useResource(api, officer ? 'reportingCategories' : null, null, accessRevision);
+  const navigation = !officer ? requesterPages : grants.data?.length ? [...officerPages, ...reportingPages] : officerPages;
   const [page, setPage] = useState(officer ? officerPages[1] : requesterPages[0]);
   const [filters, setFilters] = useState({ page: 0 });
   const [ticketId, setTicketId] = useState(null);
@@ -42,6 +62,19 @@ export default function TicketWorkspace({ session, onSignOut }) {
   const { list, detail, categories, save, saving, submit, refresh } = useTickets(api, query, ticketId);
   const current = ticketId ? detail : list;
   const alerts = useNotifications(api);
+  // Time alone can move a ticket into the upcoming or overdue group.
+  React.useEffect(() => {
+    if (!officer || page.content || editing || saving) return;
+    const refreshVisible = () => {
+      if (!document.hidden) refresh();
+    };
+    const timer = setInterval(refreshVisible, 60000);
+    document.addEventListener('visibilitychange', refreshVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshVisible);
+    };
+  }, [officer, page, editing, saving, refresh]);
   const options = categories.data ?? [];
   const categoryName = id => options.find(category => category.id === id)?.name ?? id;
   const workspace = {
@@ -104,12 +137,20 @@ export default function TicketWorkspace({ session, onSignOut }) {
       workspace={workspace} title={page.label} notifications={alerts.items} onSignOut={onSignOut}
       alerts={alerts} onMarkRead={alerts.markRead} onOpenTicket={open}
       onNavigate={Object.fromEntries(navigation.map(item => [item.label, () => navigate(item)]))}
-      searchLabel={'Search ' + (page.content || 'tickets')} onSearch={() => {
-        if (ticketId) open(null);
+      searchLabel={'Search ' + (page.reporting ? 'tickets' : page.content || 'tickets')} onSearch={() => {
+        if (page.reporting) navigate(officerPages[1]);
+        else if (ticketId) open(null);
         requestAnimationFrame(() => search.current?.focus());
       }}
     >
-      {page.content ? <HelpWorkspace key={page.content} page={page} api={api} officer={officer}
+      {page.reporting ? (
+        <React.Suspense fallback={<p role="status">Loading reports…</p>}>
+          {grants.data ? <Reporting key={page.content} api={api} page={page} categories={grants.data}
+            onQueue={() => navigate(officerPages[1])} onCheckAccess={() => setAccessRevision(value => value + 1)} />
+            : <main className="ticket-queue"><p role="alert">Reporting unavailable. {grants.error?.message}</p>
+              <button onClick={() => navigate(officerPages[1])}>Return to ticket queue</button></main>}
+        </React.Suspense>
+      ) : page.content ? <HelpWorkspace key={page.content} page={page} api={api} officer={officer}
         ticketCategories={categories} search={search} /> : (
       <main className="ticket-queue connected-tickets">
         <header className="queue-header">
@@ -158,11 +199,13 @@ export default function TicketWorkspace({ session, onSignOut }) {
         )}
         <div className="ticket-refresh">
           <span role="status">{current.loading ? 'Loading tickets…' : notice}</span>
-          <button onClick={() => { setNotice(''); refresh(); }} disabled={current.loading || saving}>
+          <button onClick={() => { setNotice(''); setAccessRevision(value => value + 1); refresh(); }}
+            disabled={current.loading || saving}>
             <RefreshCw size={16} /> Refresh
           </button>
         </div>
         {categories.error && <p role="alert">Categories unavailable. {categories.error.message}</p>}
+        {grants.error && grants.error.status !== 403 && <p role="alert">Reporting unavailable. {grants.error.message}</p>}
         {current.error && <p role="alert">{current.error.message}</p>}
         {alerts.error && <p role="alert">Notifications unavailable. {alerts.error}</p>}
         {detail.data && <TicketDetails key={ticketId} ticket={detail.data} officer={officer} accountId={accountId}
@@ -179,7 +222,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
               <table className="ticket-table">
                 <thead><tr>
                   <th>Ticket</th><th>Category</th><th>Priority</th><th>Status</th>
-                  {officer && <th>Assignment</th>}
+                  {officer && <><th>Next deadline</th><th>Assignment</th></>}
                 </tr></thead>
                 <tbody>
                   {list.data.items.map(ticket => {
@@ -196,6 +239,7 @@ export default function TicketWorkspace({ session, onSignOut }) {
                         <td>{ticket.categoryName || categoryName(ticket.categoryId)}</td>
                         <td><span className="priority" data-priority={label(ticket.priority)}>{label(ticket.priority)}</span></td>
                         <td>{label(ticket.status)}</td>
+                        {officer && <QueueDeadline ticket={ticket} />}
                         {officer && (
                           <td className="ticket-assignment">
                             {finished(ticket) ? assignment : (

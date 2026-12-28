@@ -2,6 +2,18 @@
 .connected-tickets .queue-filters { max-width: 660px; flex: 2; }
 .connected-tickets .ticket-table th:first-child { width: 26%; }
 .connected-tickets .ticket-link { text-align: left; }
+.connected-tickets [data-deadline] { font-weight: 700; }
+.connected-tickets [data-deadline="Overdue"] { color: light-dark(#b52d24, #ff9a8a); }
+.connected-tickets [data-deadline="Upcoming"] { color: light-dark(#935300, #f7c875); }
+.connected-tickets .queue-deadline { min-width: 136px; }
+@media (min-width: 801px) {
+  .connected-tickets .ticket-table:has(.queue-deadline) { min-width: 890px; }
+  .connected-tickets .ticket-table:has(.queue-deadline) th:nth-child(2) { width: 16%; }
+}
+@media (max-width: 800px) {
+  .connected-tickets .ticket-table tbody th:first-child { width: auto; }
+  .connected-tickets .queue-deadline { grid-column: 1 / -1; }
+}
 .connected-tickets .triage-trigger { max-width: 180px; }
 .connected-tickets .assigned-panels { margin-top: 20px; }
 .connected-tickets .assigned-panels .assigned-start { margin: 14px 0 0; }
@@ -21,6 +33,9 @@
 }
 .ticket-connect button { background: var(--color-primary); color: var(--color-surface); }
 .ticket-connect a { display: inline-block; margin-top: 24px; }
+@media (max-width: 1140px) {
+  .connected-tickets .queue-filters:not([hidden]) { flex: 1 1 100%; max-width: none; }
+}
 @media (max-width: 850px) {
   .connected-tickets .queue-filters:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; }
 }

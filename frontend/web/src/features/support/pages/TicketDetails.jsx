@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useRef } from 'react';
 import { ticketHooks } from '@skillora/shared/hooks/support';
 import TicketReferrals from '../components/TicketReferrals';
-import { actionsFor, finished, label } from '@skillora/shared/contracts/support';
+import { actionsFor, finished, label, nextDeadline, timingRows } from '@skillora/shared/contracts/support';
 import ActivityDrawer from '../components/ActivityDrawer';
 import './AssignedTicket.css';
 import './Inbox.css';
@@ -13,6 +13,7 @@ export default function TicketDetails({ ticket, officer, accountId, categoryName
   const dialog = useRef(null);
   const referrals = useReferrals(api, ticket);
   const assigned = officer && ticket.assigneeId === accountId;
+  const deadline = ticket.timing && !finished(ticket) ? nextDeadline(ticket.timing).state : null;
   const events = ticket.activityHistory?.map(event => {
     const format = value => {
       if (!value) return '';
@@ -61,6 +62,10 @@ export default function TicketDetails({ ticket, officer, accountId, categoryName
           <dt>Category</dt><dd>{categoryName(ticket.categoryId)}</dd>
           <dt>Assignment</dt><dd>{assigned ? 'You' : ticket.assigneeId || 'Unassigned'}</dd>
           {ticket.companyId && <><dt>Company</dt><dd>{ticket.companyId}</dd></>}
+          {deadline && <><dt>Deadline</dt><dd data-deadline={deadline}>{deadline}</dd></>}
+          {timingRows(ticket.timing).map(([name, value]) => (
+            <React.Fragment key={name}><dt>{name}</dt><dd>{value}</dd></React.Fragment>
+          ))}
         </dl>
         {assigned && !finished(ticket) &&
           <button onClick={() => onEdit({ type: 'triage', ticket })}>Edit priority or assignment</button>}
