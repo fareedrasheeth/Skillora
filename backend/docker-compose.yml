@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: skillora-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-skillora}
+      POSTGRES_USER: ${DB_USER:-skillora}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-skillora_dev_password}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - skillora_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-skillora} -d ${DB_NAME:-skillora}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  skillora_pgdata:

@@ -12,21 +12,29 @@ public class ApiException extends RuntimeException {
     private final HttpStatus status;
     private final String code;
     private final Map<String, String> fieldErrors;
+    private final Map<String, Object> extra;
 
-    public ApiException(HttpStatus status, String code, String message, Map<String, String> fieldErrors) {
+    public ApiException(HttpStatus status, String code, String message, Map<String, String> fieldErrors,
+                        Map<String, Object> extra) {
         super(message);
         this.status = status;
         this.code = code;
         this.fieldErrors = fieldErrors == null ? Map.of() : fieldErrors;
+        this.extra = extra == null ? Map.of() : extra;
+    }
+
+    public ApiException(HttpStatus status, String code, String message, Map<String, String> fieldErrors) {
+        this(status, code, message, fieldErrors, Map.of());
     }
 
     public ApiException(HttpStatus status, String code, String message) {
-        this(status, code, message, Map.of());
+        this(status, code, message, Map.of(), Map.of());
     }
 
     public HttpStatus getStatus() { return status; }
     public String getCode() { return code; }
     public Map<String, String> getFieldErrors() { return fieldErrors; }
+    public Map<String, Object> getExtra() { return extra; }
 
     // ---- typed factories -------------------------------------------------------------------
 
@@ -62,6 +70,16 @@ public class ApiException extends RuntimeException {
     /** 409: stale version, duplicate, or invalid state transition. */
     public static ApiException conflict(String code, String message) {
         return new ApiException(HttpStatus.CONFLICT, code, message);
+    }
+
+    /** 409 with structured conflict payload (e.g. {@code conflicts: [...]}). */
+    public static ApiException conflict(String code, String message, Map<String, Object> extra) {
+        return new ApiException(HttpStatus.CONFLICT, code, message, Map.of(), extra);
+    }
+
+    /** 423: account suspended or locked by governance. */
+    public static ApiException locked(String code, String message, Map<String, Object> extra) {
+        return new ApiException(HttpStatus.LOCKED, code, message, Map.of(), extra);
     }
 
     public static ApiException tooManyRequests(String code, String message) {

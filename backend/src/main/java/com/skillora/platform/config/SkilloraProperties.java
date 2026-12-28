@@ -15,7 +15,8 @@ public record SkilloraProperties(
         Idempotency idempotency,
         Cors cors,
         Mail mail,
-        Identity identity) {
+        Identity identity,
+        Recommendations recommendations) {
 
     public record Jwt(String secret, String issuer, Duration ttl) {}
 
@@ -31,4 +32,7 @@ public record SkilloraProperties(
     public record Mail(boolean logCodes) {}
 
     public record Identity(boolean minimalProfessionalProfile) {}
+
+    public record Recommendations(boolean enabled, boolean vacancyMatchesEnabled, boolean skillGapsEnabled,
+                                  boolean trainingEnabled) {}
 }

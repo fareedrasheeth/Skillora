@@ -65,3 +65,8 @@ skillora:
     log-codes: false
   identity:
     minimal-professional-profile: true
+  recommendations:
+    enabled: true
+    vacancy-matches-enabled: true
+    skill-gaps-enabled: true
+    training-enabled: true

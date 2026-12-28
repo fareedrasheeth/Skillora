@@ -47,6 +47,10 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET, api + "/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, api + "/service-categories").permitAll()
+                        .requestMatchers(HttpMethod.GET, api + "/skills").permitAll()
+                        .requestMatchers(HttpMethod.GET, api + "/help/articles", api + "/help/articles/**",
+                                api + "/help/article-categories").permitAll()
                         .requestMatchers(api + "/auth/**").permitAll()
                         .requestMatchers(HttpMethod.POST, api + "/support/suspension-appeals").permitAll()
                         .anyRequest().authenticated())

@@ -33,7 +33,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ApiException.class)
     ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
-        return respond(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getFieldErrors());
+        return respond(ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getFieldErrors(), ex.getExtra());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -130,6 +130,11 @@ public class GlobalExceptionHandler {
     }
 
     private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String code, String message, Map<String, String> fields) {
-        return ResponseEntity.status(status).body(ErrorResponse.of(code, message, fields));
+        return respond(status, code, message, fields, Map.of());
+    }
+
+    private static ResponseEntity<ErrorResponse> respond(HttpStatus status, String code, String message,
+                                                         Map<String, String> fields, Map<String, Object> extra) {
+        return ResponseEntity.status(status).body(ErrorResponse.of(code, message, fields, extra));
     }
 }

@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    # H2 in PostgreSQL compatibility mode. Production target is PostgreSQL; migrations use portable SQL.
+    url: jdbc:h2:mem:skillora;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+
+skillora:
+  jwt:
+    secret: test-secret-test-secret-test-secret-test-secret
+  files:
+    storage-dir: target/test-storage
+  mail:
+    log-codes: false
+  auth:
+    max-failed-logins: 3

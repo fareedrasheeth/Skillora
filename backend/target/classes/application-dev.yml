@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_PORT:5432}/${DB_NAME:skillora}}
+    username: ${DB_USER:skillora}
+    password: ${DB_PASSWORD}
+
+skillora:
+  jwt:
+    # Development-only signing key. Production must supply JWT_SECRET (see application-prod.yml).
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  mail:
+    # Dev: verification and reset codes are written to the server log because no mail server exists.
+    log-codes: true

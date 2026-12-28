@@ -1,0 +1,3 @@
+com\skillora\FoundationIntegrationTest$TestMailConfig.class
+com\skillora\FoundationIntegrationTest$CapturingMailGateway.class
+com\skillora\FoundationIntegrationTest.class
