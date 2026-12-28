@@ -1,0 +1,418 @@
+openapi: 3.0.3
+info:
+  title: Skillora API — Sundhoos Professional Management Scope
+  version: 0.1.0
+  description: |
+    REST API under `/api/v1` supporting the Sundhoos (`PROFESSIONAL`) module of Project Skillora:
+    identity/auth, protected files, notifications, profile & categories, skills & portfolio,
+    verification submissions (plus minimal Admin review stub), service requests & quotations,
+    availability/schedule/bookings, work orders & completion, history & earnings, career &
+    deterministic recommendations, and professional support/Help Centre endpoints.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local Spring Boot server
+  - url: http://10.0.2.2:8080/api/v1
+    description: Android emulator loopback
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+    Page:
+      name: page
+      in: query
+      required: false
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      required: false
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message, fieldErrors]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        fieldErrors:
+          type: object
+          additionalProperties: { type: string }
+        requestId: { type: string, nullable: true }
+        suspensionReference: { type: string, description: Present on 423 ACCOUNT_SUSPENDED }
+        conflicts:
+          type: array
+          description: Present on 409 AVAILABILITY_CONFLICT
+          items: { type: object }
+security:
+  - bearerAuth: []
+paths:
+  /health:
+    get:
+      summary: Service and database health check
+      security: []
+      responses:
+        '200': { description: UP }
+        '503': { description: DOWN }
+  /auth/register:
+    post:
+      summary: Register a public professional account
+      security: []
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Account created pending email verification }
+        '403': { description: Role not enabled for public registration }
+        '409': { description: Email already registered }
+  /auth/verify-email:
+    post:
+      summary: Verify email using 6-digit code and receive JWT
+      security: []
+      responses:
+        '200': { description: Verified and authenticated }
+        '400': { description: Invalid or expired verification code }
+  /auth/login:
+    post:
+      summary: Sign in with email and password
+      security: []
+      responses:
+        '200': { description: Authenticated session with JWT }
+        '401': { description: Invalid credentials }
+        '423': { description: Account suspended (includes suspensionReference) }
+        '429': { description: Account temporarily locked after repeated failures }
+  /auth/password-reset/request:
+    post:
+      summary: Request a 6-digit password reset code
+      security: []
+      responses:
+        '200': { description: Always accepted without disclosing account existence }
+  /auth/password-reset/confirm:
+    post:
+      summary: Reset password with code and revoke existing JWTs
+      security: []
+      responses:
+        '200': { description: Password updated }
+  /support/suspension-appeals:
+    post:
+      summary: Submit a suspension appeal (public)
+      security: []
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Appeal recorded }
+  /files:
+    post:
+      summary: Upload one or more protected files (JPEG, PNG, WebP, PDF)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses:
+        '201': { description: Files stored }
+        '400': { description: Invalid file purpose or MIME content mismatch }
+  /files/{id}:
+    get:
+      summary: Protected file metadata
+      responses:
+        '200': { description: Metadata returned }
+        '404': { description: Not found or not authorized }
+  /files/{id}/content:
+    get:
+      summary: Download protected file content
+      responses:
+        '200': { description: File bytes with nosniff header }
+        '404': { description: Not found or not authorized }
+  /notifications:
+    get:
+      summary: List notifications for the acting account
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Paginated notifications } }
+  /notifications/unread-count:
+    get:
+      summary: Count unread notifications
+      responses: { '200': { description: Unread count } }
+  /notifications/{id}/read:
+    put:
+      summary: Mark a single notification as read
+      responses: { '204': { description: Updated }, '404': { description: Not found } }
+  /notifications/read-all:
+    put:
+      summary: Mark all notifications as read
+      responses: { '204': { description: Updated } }
+  /service-categories:
+    get:
+      summary: Public service category catalogue
+      security: []
+      responses: { '200': { description: Active categories } }
+  /skills:
+    get:
+      summary: Public canonical skills catalogue with aliases
+      security: []
+      responses: { '200': { description: Canonical skills } }
+  /professionals/me:
+    get:
+      summary: Get acting professional profile
+      responses: { '200': { description: Profile view } }
+    put:
+      summary: Update acting professional profile
+      responses: { '200': { description: Updated profile } }
+  /professionals/me/category:
+    put:
+      summary: Select primary service category
+      responses: { '200': { description: Selected category } }
+  /professionals/me/dashboard:
+    get:
+      summary: Today dashboard aggregate view
+      responses: { '200': { description: Profile, schedule, requests, summary } }
+  /professionals/me/portfolio:
+    get:
+      summary: Get professional skills and portfolio samples
+      responses: { '200': { description: Portfolio view } }
+    put:
+      summary: Replace skills and reconcile portfolio samples
+      responses: { '200': { description: Saved portfolio } }
+  /professionals/me/portfolio/samples:
+    post:
+      summary: Create a portfolio sample
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Created } }
+  /professionals/me/portfolio/samples/{id}:
+    put:
+      summary: Update own portfolio sample
+      responses: { '200': { description: Updated }, '404': { description: Not found } }
+    delete:
+      summary: Delete own portfolio sample
+      responses: { '204': { description: Deleted }, '404': { description: Not found } }
+  /professionals/me/verification:
+    get:
+      summary: Get own verification submission status
+      responses: { '200': { description: Verification view } }
+    post:
+      summary: Submit or resubmit verification documents
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Created }, '200': { description: Resubmitted } }
+  /admin/verifications/{id}/review:
+    post:
+      summary: Minimal Admin stub contract (Zaara) to record verification decision
+      responses: { '200': { description: Decision recorded }, '403': { description: Administrator role required } }
+  /professionals/me/service-requests:
+    get:
+      summary: Paginated visible service requests
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Paginated requests } }
+  /service-requests/{id}:
+    get:
+      summary: Service request detail
+      responses: { '200': { description: Detail }, '404': { description: Not visible } }
+  /service-requests/{id}/quotes:
+    post:
+      summary: Submit an itemised quotation
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Quote created }, '409': { description: Duplicate quote } }
+  /quotes/{id}:
+    get:
+      summary: Get own quote
+      responses: { '200': { description: Quote }, '404': { description: Not found } }
+    put:
+      summary: Revise own quote
+      responses: { '200': { description: Revised }, '409': { description: Stale or non-revisable } }
+  /quotes/{id}/withdraw:
+    post:
+      summary: Withdraw own quote
+      responses: { '200': { description: Withdrawn } }
+  /professionals/me/availability:
+    get:
+      summary: Get working availability
+      responses: { '200': { description: Availability } }
+    put:
+      summary: Save availability (409 with conflicts if active bookings fall outside)
+      responses: { '200': { description: Saved }, '409': { description: AVAILABILITY_CONFLICT } }
+  /professionals/me/schedule:
+    get:
+      summary: Get availability and schedule events
+      responses: { '200': { description: Schedule } }
+  /bookings/{id}:
+    get:
+      summary: Get own booking
+      responses: { '200': { description: Booking }, '404': { description: Not found } }
+  /bookings/{id}/confirm:
+    post:
+      summary: Confirm booking atomically (creates linked work order)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: Confirmed }, '409': { description: Schedule conflict or outside availability } }
+  /bookings/{id}/decline:
+    post:
+      summary: Decline requested booking
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: Declined } }
+  /bookings/{id}/reschedule:
+    post:
+      summary: Reschedule booking atomically
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: Rescheduled }, '409': { description: Schedule conflict } }
+  /bookings/{id}/cancel:
+    post:
+      summary: Cancel booking and release slot
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: Cancelled } }
+  /professionals/me/work-orders:
+    get:
+      summary: Paginated own work orders
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Work orders } }
+  /work-orders/{id}:
+    get:
+      summary: Work order detail
+      responses: { '200': { description: Work order }, '404': { description: Not found } }
+  /work-orders/{id}/start:
+    post:
+      summary: Start scheduled work order
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: In progress } }
+  /work-orders/{id}/completion:
+    post:
+      summary: Submit or resubmit completion evidence
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '200': { description: Awaiting review } }
+  /conversations/{conversationId}/messages:
+    get:
+      summary: List work-order service messages
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Messages } }
+    post:
+      summary: Send work-order message
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Sent } }
+  /professionals/me/completed-jobs:
+    get:
+      summary: Completed job history with ratings
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Completed jobs } }
+  /professionals/me/earnings:
+    get:
+      summary: Earnings and rating summary
+      responses: { '200': { description: Earnings summary } }
+  /vacancies:
+    get:
+      summary: Browse open published vacancies (independent of recommendation flags)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Vacancies } }
+  /vacancies/{id}:
+    get:
+      summary: Vacancy detail
+      responses: { '200': { description: Vacancy }, '404': { description: Not found } }
+  /vacancies/{id}/applications:
+    post:
+      summary: Apply to a vacancy (duplicate prevention + idempotency)
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Application submitted }, '409': { description: Already applied } }
+  /professionals/me/applications:
+    get:
+      summary: List own vacancy applications
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Applications } }
+  /training-resources:
+    get:
+      summary: Curated training catalogue
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Catalogue } }
+  /vacancy-matches:
+    get:
+      summary: Deterministic vacancy matches (feature 7)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200': { description: Ranked matches }
+        '503': { description: RECOMMENDATIONS_UNAVAILABLE }
+  /vacancies/{id}/skill-gaps:
+    get:
+      summary: Canonical skill-gap analysis (feature 10)
+      responses:
+        '200': { description: Skill comparison or INSUFFICIENT_DATA }
+        '503': { description: RECOMMENDATIONS_UNAVAILABLE }
+  /vacancies/{id}/training-recommendations:
+    get:
+      summary: Training recommendations for vacancy gaps (feature 11)
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses:
+        '200': { description: Ranked resources or INSUFFICIENT_DATA }
+        '503': { description: RECOMMENDATIONS_UNAVAILABLE }
+  /support/ticket-categories:
+    get:
+      summary: Support ticket categories
+      responses: { '200': { description: Categories } }
+  /support/tickets:
+    get:
+      summary: List own support tickets (scope=own required)
+      parameters:
+        - name: scope
+          in: query
+          required: true
+          schema: { type: string }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses: { '200': { description: Tickets }, '403': { description: Disallowed scope } }
+    post:
+      summary: Create a support ticket
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Ticket created } }
+  /support/tickets/{id}:
+    get:
+      summary: Get own support ticket
+      responses: { '200': { description: Ticket }, '404': { description: Not found } }
+  /support/tickets/{id}/conversation:
+    get:
+      summary: Get conversation read state
+      responses: { '200': { description: Conversation metadata } }
+  /support/tickets/{id}/messages:
+    get:
+      summary: List ticket messages
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Messages } }
+    post:
+      summary: Reply to own ticket
+      parameters: [{ $ref: '#/components/parameters/IdempotencyKey' }]
+      responses: { '201': { description: Reply created } }
+  /support/tickets/{id}/conversation/read:
+    put:
+      summary: Update read marker
+      responses: { '204': { description: Updated } }
+  /support/tickets/{id}/referrals:
+    get:
+      summary: List safe referral summaries for own ticket
+      parameters: [{ $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' }]
+      responses: { '200': { description: Referrals } }
+  /support/tickets/{id}/feedback:
+    post:
+      summary: Submit feedback on a resolved/closed ticket
+      responses: { '201': { description: Feedback recorded }, '409': { description: Not resolved or already submitted } }
+  /help/article-categories:
+    get:
+      summary: Public Help Centre categories
+      security: []
+      responses: { '200': { description: Categories } }
+  /help/articles:
+    get:
+      summary: Search published Help Centre articles
+      security: []
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses: { '200': { description: Published articles } }
+  /help/articles/{id}:
+    get:
+      summary: Get published Help Centre article
+      security: []
+      responses: { '200': { description: Article }, '404': { description: Not found } }
+  /help/articles/{id}/feedback:
+    put:
+      summary: Vote whether a Help Centre article was helpful
+      responses: { '200': { description: Saved } }

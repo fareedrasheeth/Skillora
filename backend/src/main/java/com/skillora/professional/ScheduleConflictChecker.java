@@ -97,11 +97,21 @@ public final class ScheduleConflictChecker {
     }
 
     public static boolean hasOverlap(Slot proposed, List<ActiveEvent> events, String excludingId) {
+        return checkOverlap(proposed, events, excludingId, false);
+    }
+
+    /** When confirming a booking, only BLOCKED slots and already-CONFIRMED bookings block confirmation. */
+    public static boolean hasBlockingOverlap(Slot proposed, List<ActiveEvent> events, String excludingId) {
+        return checkOverlap(proposed, events, excludingId, true);
+    }
+
+    private static boolean checkOverlap(Slot proposed, List<ActiveEvent> events, String excludingId,
+                                        boolean confirmedOnly) {
         if (proposed.endMinutes() <= proposed.startMinutes()) return true;
         String propDay = proposed.day() == null ? "" : proposed.day().trim().toLowerCase(Locale.ROOT);
         for (ActiveEvent ev : events) {
             if (ev.id() != null && ev.id().equals(excludingId)) continue;
-            if (!ev.isActive()) continue;
+            if (confirmedOnly ? !ev.isBlockingForConfirmation() : !ev.isActive()) continue;
             String evDay = ev.day() == null ? "" : ev.day().trim().toLowerCase(Locale.ROOT);
             boolean sameSlotDay = !proposed.date().isBlank() && !ev.date().isBlank()
                     ? proposed.date().equals(ev.date()) && propDay.equals(evDay)

@@ -141,7 +141,7 @@ public class ScheduleService {
                 .findByProfessionalAccountIdOrderByDayOfWeekAscStartMinutesAscIdAsc(current.id());
         var proposed = new ScheduleConflictChecker.Slot(booking.getDayOfWeek(), booking.getEventDate(),
                 booking.getStartMinutes(), booking.getEndMinutes());
-        if (ScheduleConflictChecker.hasOverlap(proposed, toActiveEvents(events), booking.getId())) {
+        if (ScheduleConflictChecker.hasBlockingOverlap(proposed, toActiveEvents(events), booking.getId())) {
             throw ApiException.conflict("SCHEDULE_CONFLICT",
                     "This visit conflicts with another booking or blocked time.");
         }

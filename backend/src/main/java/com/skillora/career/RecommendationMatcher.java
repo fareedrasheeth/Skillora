@@ -94,8 +94,8 @@ public final class RecommendationMatcher {
             ranked.add(new RankedMatch(v.id(), cmp, reasons));
         }
         ranked.sort(Comparator
-                .comparingInt((RankedMatch m) -> m.comparison().matchedRequiredCount()).reversed()
-                .thenComparingInt(m -> m.comparison().matchedPreferredCount()).reversed()
+                .comparing((RankedMatch m) -> m.comparison().matchedRequiredCount(), Comparator.reverseOrder())
+                .thenComparing(m -> m.comparison().matchedPreferredCount(), Comparator.reverseOrder())
                 .thenComparing(RankedMatch::vacancyId));
         return ranked;
     }
@@ -141,12 +141,12 @@ public final class RecommendationMatcher {
         }
 
         ranked.sort(Comparator
-                .comparing(RankedTraining::coversRequiredGap).reversed()
+                .comparing(RankedTraining::coversRequiredGap, Comparator.reverseOrder())
                 .thenComparing((RankedTraining t) ->
                         "Free".equalsIgnoreCase(t.resource().costCategory())
                                 && "English".equalsIgnoreCase(t.resource().language()),
                         Comparator.reverseOrder())
-                .thenComparingInt(RankedTraining::coveredGapCount).reversed()
+                .thenComparing(RankedTraining::coveredGapCount, Comparator.reverseOrder())
                 .thenComparing(t -> t.resource().id()));
         return ranked;
     }
