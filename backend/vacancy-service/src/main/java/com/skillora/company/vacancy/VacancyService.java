@@ -1,6 +1,7 @@
 package com.skillora.company.vacancy;
 
 import com.skillora.company.vacancy.dto.CreateVacancyRequest;
+import com.skillora.company.vacancy.dto.UpdateVacancyStatusRequest;
 import com.skillora.company.vacancy.dto.VacancyResponse;
 import org.springframework.stereotype.Service;
 
@@ -56,5 +57,12 @@ public class VacancyService {
             vacancyResponses.add(mapToResponse(v));
         }
         return vacancyResponses;
+    }
+
+    public VacancyResponse updateStatus(UUID id, UpdateVacancyStatusRequest updateVacancyStatusRequest){
+        Vacancy vacancy = vacancyRepository.findById(id).orElseThrow(() -> new RuntimeException("Vacancy not found"));
+        vacancy.setStatus(updateVacancyStatusRequest.getStatus());
+
+        return mapToResponse(vacancyRepository.save(vacancy));
     }
 }

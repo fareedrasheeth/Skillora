@@ -1,17 +1,13 @@
-import React, {
-  createContext,
-  useContext,
-  useState,
-} from "react";
+import React, { createContext, useContext, useState, useEffect } from "react";
+
 import { BriefcaseBusiness } from "lucide-react-native";
-import "react-native-get-random-values";
-import { nanoid } from "nanoid";
-import initialVacancies from "@/data/vacancies";
+
+import { createVacancy, getVacanciesByCompany } from "@/services/vacancyApi";
 
 const CompanyContext = createContext(null);
 
 const initialCompany = {
-  id: 1,
+  id: "11111111-1111-1111-1111-111111111111",
   name: "Serendib Services",
   location: "Colombo",
   contactName: "Maya Silva",
@@ -22,10 +18,30 @@ const initialCompany = {
 };
 
 export function CompanyProvider({ children }) {
-  const [company, setCompany] =
-    useState(initialCompany);
-  const [vacancies, setVacancies] =
-    useState(initialVacancies);
+  const [company, setCompany] = useState(initialCompany);
+  const [vacancies, setVacancies] = useState([]);
+
+  function mapVacancyFromApi(vacancy) {
+    return {
+      ...vacancy,
+      applicationCount: 0,
+      shortlistedCount: 0,
+      icon: BriefcaseBusiness,
+    };
+  }
+  useEffect(() => {
+    async function fetchVacancies() {
+      try {
+        const data = await getVacanciesByCompany(initialCompany.id);
+
+        setVacancies(data.map((vacancy) => mapVacancyFromApi(vacancy)));
+      } catch (error) {
+        console.error("Failed to fetch vacancies:", error.message);
+      }
+    }
+
+    fetchVacancies();
+  }, []);
 
   function updateCompany(updatedData) {
     setCompany((prevCompany) => ({
@@ -34,28 +50,36 @@ export function CompanyProvider({ children }) {
     }));
   }
 
-  function addVacancy(vacancyData) {
-    const newVacancy = {
-      id: `vacancy-${nanoid(6)}`,
-      title: vacancyData.title,
-      location: vacancyData.location,
-      status: "live",
-      applicationCount: 0,
-      shortlistedCount: 0,
-      icon: BriefcaseBusiness,
-      required: vacancyData.required,
-      preferred: vacancyData.preferred,
-    };
+  async function addVacancy(vacancyData) {
+    try {
+      const addVacancyData = {
+        companyId: company.id,
+        title: vacancyData.title,
+        requiredSkills: vacancyData.required,
+        preferredSkills: vacancyData.preferred,
+      };
 
-    setVacancies((prevVacancies) => [
-      ...prevVacancies,
-      newVacancy,
-    ]);
+      const createdVacancy = await createVacancy(addVacancyData);
+
+      const newVacancy = mapVacancyFromApi(createdVacancy);
+
+      setVacancies((prevVacancies) => [...prevVacancies, newVacancy]);
+
+      return newVacancy;
+    } catch (error) {
+      console.error("Failed to create vacancy:", error.message);
+      throw error;
+    }
   }
 
   return (
     <CompanyContext.Provider
-      value={{ company, updateCompany, vacancies, addVacancy }}
+      value={{
+        company,
+        updateCompany,
+        vacancies,
+        addVacancy,
+      }}
     >
       {children}
     </CompanyContext.Provider>
@@ -66,9 +90,7 @@ export function useCompany() {
   const context = useContext(CompanyContext);
 
   if (!context) {
-    throw new Error(
-      "useCompany must be used inside CompanyProvider"
-    );
+    throw new Error("useCompany must be used inside CompanyProvider");
   }
 
   return context;

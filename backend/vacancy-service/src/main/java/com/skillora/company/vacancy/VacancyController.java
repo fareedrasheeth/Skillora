@@ -1,6 +1,7 @@
 package com.skillora.company.vacancy;
 
 import com.skillora.company.vacancy.dto.CreateVacancyRequest;
+import com.skillora.company.vacancy.dto.UpdateVacancyStatusRequest;
 import com.skillora.company.vacancy.dto.VacancyResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -38,5 +39,10 @@ public class VacancyController {
     @GetMapping
     ResponseEntity<List<VacancyResponse>> getVacanciesByCompanyId(@RequestParam UUID companyId){
         return new ResponseEntity<>(vacancyService.getVacanciesByCompanyId(companyId), HttpStatus.OK);
+    }
+
+    @PatchMapping("/{id}/status")
+    ResponseEntity<VacancyResponse> updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateVacancyStatusRequest updateVacancyStatusRequest){
+        return new ResponseEntity<>(vacancyService.updateStatus(id, updateVacancyStatusRequest), HttpStatus.OK);
     }
 }
