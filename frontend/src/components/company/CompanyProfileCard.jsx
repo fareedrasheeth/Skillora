@@ -16,13 +16,13 @@ function CompanyProfileCard({ name, location, verificationStatus, onEdit }) {
       <View style={styles.info}>
         <Text style={styles.name}>{name}</Text>
         <Text style={styles.description}>
-          {verificationStatus === "verified"
+          {verificationStatus === "VERIFIED"
             ? `Verified business   ·   ${location}`
-            : verificationStatus === "pending"
+            : verificationStatus === "PENDING"
               ? `Verification pending   ·   ${location}`
-              : verificationStatus === "rejected"
+              : verificationStatus === "REJECTED"
                 ? `Verification rejected   ·   ${location}`
-                : verificationStatus === "not_submitted"
+                : verificationStatus === "NOT_SUBMITTED"
                   ? `Unverified business   ·   ${location}`
                   : null}
         </Text>

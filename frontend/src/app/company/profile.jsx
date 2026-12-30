@@ -9,7 +9,7 @@ import PrimaryButton from "@/components/ui/PrimaryButton";
 import { useCompany } from "@/context/CompanyContext";
 
 function BusinessProfileScreen() {
-  const { company, updateCompany } = useCompany();
+  const { company, updateCompany, hasCompanyError } = useCompany();
 
   const [name, setName] = React.useState(company.name);
   const [location, setLocation] = React.useState(company.location);
@@ -29,7 +29,7 @@ function BusinessProfileScreen() {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const phoneRegex = /^(?:\+94|0)[1-9]\d{8}$/;
 
-  function handleForm() {
+  async function handleForm() {
     if (name.trim()) {
       setErrorMessageBusiness("");
     } else {
@@ -70,9 +70,19 @@ function BusinessProfileScreen() {
         email: email.trim(),
         phone: phone.trim(),
       };
-      updateCompany(saveBusiness);
-      Alert.alert("Profile updated", "Your business details have been saved.");
-      router.back();
+      try {
+        await updateCompany(saveBusiness);
+        Alert.alert(
+          "Profile updated",
+          "Your business details have been saved successfully.",
+        );
+        router.back();
+      } catch (error) {
+        Alert.alert(
+          "Profile update failed",
+          "We couldn't save your changes. Please try again.",
+        );
+      }
     }
   }
   return (

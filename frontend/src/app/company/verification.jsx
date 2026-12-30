@@ -20,7 +20,7 @@ import { useCompany } from "@/context/CompanyContext";
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 function BusinessVerificationScreen() {
-  const { company, updateCompany } = useCompany();
+  const { company, submitVerification } = useCompany();
 
   const [reg, setReg] = React.useState(company.registrationNumber || "");
   const [documentFile, setDocumentFile] = React.useState(null);
@@ -80,8 +80,8 @@ function BusinessVerificationScreen() {
     setErrorState("");
   }
 
-  function handleForm() {
-    if (company.verificationStatus === "pending") {
+  async function handleForm() {
+    if (company.verificationStatus === "PENDING") {
       Alert.alert(
         "Verification pending",
         "Your documents are already awaiting review.",
@@ -99,20 +99,25 @@ function BusinessVerificationScreen() {
 
     if (!isRegValid || !isDocValid || !isRepValid) return;
 
-    updateCompany({
-      registrationNumber: reg.trim(),
-      verificationStatus: "pending",
-    });
-
-    Alert.alert(
-      "Request submitted",
-      "Your business verification request is now pending review.",
-    );
-
-    router.back();
+    try {
+      await submitVerification({
+        registrationNumber: reg.trim(),
+        verificationStatus: "PENDING",
+      });
+      Alert.alert(
+        "Verification submitted",
+        "Your business verification request is now pending review.",
+      );
+      router.back();
+    } catch (error) {
+      Alert.alert(
+        "Verification submission failed",
+        "We couldn't submit your verification request. Please try again.",
+      );
+    }
   }
 
-  const isPending = company.verificationStatus === "pending";
+  const isPending = company.verificationStatus === "PENDING";
 
   function renderFilePicker(
     label,

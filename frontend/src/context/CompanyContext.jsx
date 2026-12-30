@@ -3,23 +3,20 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 import { BriefcaseBusiness } from "lucide-react-native";
 
 import { createVacancy, getVacanciesByCompany } from "@/services/vacancyApi";
+import {
+  getCompanyById,
+  updateCompanyProfile,
+  submitCompanyVerification,
+} from "@/services/companyApi";
 
 const CompanyContext = createContext(null);
 
-const initialCompany = {
-  id: "11111111-1111-1111-1111-111111111111",
-  name: "Serendib Services",
-  location: "Colombo",
-  contactName: "Maya Silva",
-  email: "team@example.com",
-  phone: "+94 11 555 0182",
-  verificationStatus: "not_submitted",
-  registrationNumber: "BR-630",
-};
-
 export function CompanyProvider({ children }) {
-  const [company, setCompany] = useState(initialCompany);
+  const [company, setCompany] = useState();
+  const [hasCompanyError, setError] = useState(false);
   const [vacancies, setVacancies] = useState([]);
+
+  const id = "053bf445-9191-49ea-ac3e-4236b30493b1";
 
   function mapVacancyFromApi(vacancy) {
     return {
@@ -30,9 +27,22 @@ export function CompanyProvider({ children }) {
     };
   }
   useEffect(() => {
+    async function fetchCompany() {
+      try {
+        const companyData = await getCompanyById(id);
+        setCompany(companyData);
+      } catch (error) {
+        setError(true);
+        console.error("Failed to load company profile:", error.message);
+      }
+    }
+    fetchCompany();
+  }, []);
+
+  useEffect(() => {
     async function fetchVacancies() {
       try {
-        const data = await getVacanciesByCompany(initialCompany.id);
+        const data = await getVacanciesByCompany(id);
 
         setVacancies(data.map((vacancy) => mapVacancyFromApi(vacancy)));
       } catch (error) {
@@ -41,13 +51,32 @@ export function CompanyProvider({ children }) {
     }
 
     fetchVacancies();
-  }, []);
+  }, [id]);
 
-  function updateCompany(updatedData) {
-    setCompany((prevCompany) => ({
-      ...prevCompany,
-      ...updatedData,
-    }));
+  async function updateCompany(updatedData) {
+    try {
+      const data = await updateCompanyProfile(id, updatedData);
+      setCompany((prevCompany) => ({
+        ...prevCompany,
+        ...data,
+      }));
+    } catch (error) {
+      console.error("Failed to update company profile:", error.message);
+      throw error;
+    }
+  }
+
+  async function submitVerification(verificationData) {
+    try {
+      const data = await submitCompanyVerification(id, verificationData);
+      setCompany((prevCompany) => ({
+        ...prevCompany,
+        ...data,
+      }));
+    } catch (error) {
+      console.error("Failed to submit company verification:", error.message);
+      throw error;
+    }
   }
 
   async function addVacancy(vacancyData) {
@@ -79,6 +108,8 @@ export function CompanyProvider({ children }) {
         updateCompany,
         vacancies,
         addVacancy,
+        submitVerification,
+        hasCompanyError
       }}
     >
       {children}

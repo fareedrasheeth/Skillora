@@ -2,13 +2,13 @@ import CompanyBottomNav from "@/components/company/CompanyBottomNav";
 import CompanyMenu from "@/components/company/CompanyMenu";
 import CompanyProfileCard from "@/components/company/CompanyProfileCard";
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { ScrollView, StyleSheet, View, Alert } from "react-native";
+import { ScrollView, StyleSheet, View, Alert, Text, ActivityIndicator } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useCompany } from "@/context/CompanyContext";
 
 function CompanyScreen() {
-  const { company } = useCompany();
+  const { company, hasCompanyError } = useCompany();
   function onEdit() {
     handleMenuSelect("profile");
   }
@@ -46,6 +46,13 @@ function CompanyScreen() {
   const router = useRouter();
   function handleBack() {
     router.replace("/company/team");
+  }
+
+  if(hasCompanyError){
+    return <Text>Unable to load your company profile. Please try again.</Text>
+  }
+  else if(!company){
+    return <ActivityIndicator />
   }
   return (
     <SafeAreaView style={styles.container}>
