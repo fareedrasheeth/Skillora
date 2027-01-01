@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Alert,
   TouchableOpacity,
+  ActivityIndicator,
 } from "react-native";
 import FormInput from "@/components/ui/FormInput";
 import InfoBanner from "@/components/ui/InfoBanner";
@@ -20,9 +21,9 @@ import { useCompany } from "@/context/CompanyContext";
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 function BusinessVerificationScreen() {
-  const { company, submitVerification } = useCompany();
+  const { company, submitVerification, hasCompanyError } = useCompany();
 
-  const [reg, setReg] = React.useState(company.registrationNumber || "");
+  const [reg, setReg] = React.useState("");
   const [documentFile, setDocumentFile] = React.useState(null);
   const [representFile, setRepresentFile] = React.useState(null);
 
@@ -35,7 +36,6 @@ function BusinessVerificationScreen() {
   function onBack() {
     router.back();
   }
-
   async function pickFile(setFileState, setErrorState) {
     try {
       setErrorState("");
@@ -102,7 +102,6 @@ function BusinessVerificationScreen() {
     try {
       await submitVerification({
         registrationNumber: reg.trim(),
-        verificationStatus: "PENDING",
       });
       Alert.alert(
         "Verification submitted",
@@ -117,6 +116,12 @@ function BusinessVerificationScreen() {
     }
   }
 
+  if (hasCompanyError) {
+    return <Text>Unable to load your company profile. Please try again.</Text>;
+  } else if (!company) {
+    return <ActivityIndicator />;
+  }
+  
   const isPending = company.verificationStatus === "PENDING";
 
   function renderFilePicker(
@@ -163,7 +168,6 @@ function BusinessVerificationScreen() {
       </View>
     );
   }
-
   return (
     <SafeAreaView style={styles.container}>
       <ScreenHeader title="Business verification" onBack={onBack} />

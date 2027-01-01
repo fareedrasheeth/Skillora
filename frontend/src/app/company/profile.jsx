@@ -1,5 +1,12 @@
 import ScreenHeader from "@/components/ui/ScreenHeader";
-import { View, StyleSheet, ScrollView, Alert } from "react-native";
+import {
+  View,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Text,
+  ActivityIndicator,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import FormInput from "@/components/ui/FormInput";
@@ -11,11 +18,20 @@ import { useCompany } from "@/context/CompanyContext";
 function BusinessProfileScreen() {
   const { company, updateCompany, hasCompanyError } = useCompany();
 
-  const [name, setName] = React.useState(company.name);
-  const [location, setLocation] = React.useState(company.location);
-  const [email, setEmail] = React.useState(company.email);
-  const [phone, setPhone] = React.useState(company.phone);
+  const [name, setName] = React.useState("");
+  const [location, setLocation] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [phone, setPhone] = React.useState("");
 
+  React.useEffect(() => {
+    if (company) {
+       // eslint-disable-next-line react-hooks/set-state-in-effect -- Temporary MVP implementation
+      setName(company.name);
+      setLocation(company.location ? company.location : "");
+      setEmail(company.email ? company.email : "");
+      setPhone(company.phone ? company.phone : "");
+    }
+  }, [company]);
   const router = useRouter();
   function onBack() {
     router.back();
@@ -84,6 +100,12 @@ function BusinessProfileScreen() {
         );
       }
     }
+  }
+  if(hasCompanyError){
+    return <Text>Unable to load your company profile. Please try again.</Text>
+  }
+  else if(!company){
+    return <ActivityIndicator />
   }
   return (
     <SafeAreaView style={styles.container}>

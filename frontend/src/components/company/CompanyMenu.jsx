@@ -20,7 +20,7 @@ function CompanyMenu({ registrationNumber, verificationStatus, onSelect }) {
     {
       id: "verification",
       title: "Verification",
-      description: `${registrationNumber} · ${verificationStatus === "verified" ? `Verified` : verificationStatus === "pending" ? `Pending` : verificationStatus === "rejected" ? `Rejected` : verificationStatus === "not_submitted" ? `Not Submitted` : null}`,
+      description: `${registrationNumber} · ${verificationStatus === "VERIFIED" ? `Verified` : verificationStatus === "PENDING" ? `Pending` : verificationStatus === "REJECTED" ? `Rejected` : verificationStatus === "NOT_SUBMITTED" ? `Not Submitted` : null}`,
       icon: ShieldCheck,
       variant: "green",
     },
