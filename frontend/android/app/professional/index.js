@@ -197,17 +197,6 @@ const styles = StyleSheet.create({
   content: {
     paddingTop: 10,
   },
-  topline: {
-    minHeight: 40,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brand: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.4,
-  },
   syncRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -273,43 +262,8 @@ const styles = StyleSheet.create({
   emptySchedule: {
     paddingVertical: 18,
   },
-  scheduleRow: {
-    minHeight: 72,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  scheduleTime: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  scheduleMarker: {
-    width: 4,
-    height: 36,
-    borderRadius: 2,
-  },
-  scheduleCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  scheduleTitle: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
   scheduleDetail: {
     fontSize: 12,
-  },
-  requestsCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: 14,
-  },
-  requestCopy: {
-    gap: 4,
-  },
-  chevron: {
-    fontSize: 22,
   },
   actions: {
     gap: 10,

@@ -11,37 +11,80 @@ import {
   ScreenTitle,
   TextField,
 } from '../../src/features/professional/components.js';
-import { validateRecoveryDraft } from '../../src/features/professional/auth.js';
+import {
+  validatePasswordResetConfirmDraft,
+  validateRecoveryDraft,
+} from '../../src/features/professional/auth.js';
 import { useProfessionalProfile } from '../../src/features/professional/ProfessionalContext.js';
 
 export default function ProfessionalRecoveryScreen() {
-  const { requestPasswordRecovery } = useProfessionalProfile();
+  const { requestPasswordRecovery, confirmPasswordRecovery } = useProfessionalProfile();
+  const [stage, setStage] = useState('request');
   const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [errors, setErrors] = useState({});
   const [feedback, setFeedback] = useState({ message: '', tone: 'info', requestId: '' });
   const [submitting, setSubmitting] = useState(false);
+  const [resetComplete, setResetComplete] = useState(false);
 
   async function requestRecovery() {
-    const errors = validateRecoveryDraft({ email });
-    if (errors.email) {
-      setError(errors.email);
+    const validationErrors = validateRecoveryDraft({ email });
+    if (validationErrors.email) {
+      setErrors({ email: validationErrors.email });
       setFeedback({ message: '', tone: 'info', requestId: '' });
       return;
     }
 
-    setError('');
+    setErrors({});
+    setResetComplete(false);
     setSubmitting(true);
     setFeedback({ message: '', tone: 'info', requestId: '' });
     try {
       await requestPasswordRecovery({ email });
+      setStage('confirm');
       setFeedback({
-        message: 'If an account matches this email, a password reset link has been sent.',
+        message: 'If an account matches this email, a 6-digit reset code has been sent.',
         tone: 'success',
         requestId: '',
       });
     } catch (requestError) {
       const mapped = mapApiErrorToForm(requestError, ['email']);
-      setError(mapped.fieldErrors.email || '');
+      setErrors(mapped.fieldErrors.email ? { email: mapped.fieldErrors.email } : {});
+      setFeedback({
+        message: mapped.formError,
+        tone: requestError?.code === 'NETWORK_ERROR' ? 'info' : 'danger',
+        requestId: mapped.requestId || '',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function confirmRecovery() {
+    const validationErrors = validatePasswordResetConfirmDraft({ email, code, newPassword });
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors);
+      setFeedback({ message: '', tone: 'info', requestId: '' });
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+    setFeedback({ message: '', tone: 'info', requestId: '' });
+    try {
+      await confirmPasswordRecovery({ email, code, newPassword });
+      setCode('');
+      setNewPassword('');
+      setResetComplete(true);
+      setFeedback({
+        message: 'Password updated. Sign in with your new password.',
+        tone: 'success',
+        requestId: '',
+      });
+    } catch (requestError) {
+      const mapped = mapApiErrorToForm(requestError, ['email', 'code', 'newPassword']);
+      setErrors(mapped.fieldErrors);
       setFeedback({
         message: mapped.formError,
         tone: requestError?.code === 'NETWORK_ERROR' ? 'info' : 'danger',
@@ -55,10 +98,17 @@ export default function ProfessionalRecoveryScreen() {
   return (
     <Screen>
       <BackHeader href="/professional/sign-in" label="Back to Sign in">
-        <ScreenTitle title="Reset your password" subtitle="Enter your account email to request a reset link." />
+        <ScreenTitle
+          title="Reset your password"
+          subtitle={stage === 'confirm'
+            ? 'Enter your email, 6-digit reset code, and a new password.'
+            : 'Enter your account email to request a 6-digit reset code.'}
+        />
       </BackHeader>
       <PreviewNotice>
-        Submits a password reset request to the configured Skillora API without creating a session.
+        {stage === 'confirm'
+          ? 'Confirms your 6-digit reset code with the Skillora API and updates your password.'
+          : 'Submits a password reset request to the configured Skillora API without creating a session.'}
       </PreviewNotice>
       <View style={styles.form}>
         <TextField
@@ -66,45 +116,113 @@ export default function ProfessionalRecoveryScreen() {
           value={email}
           onChangeText={(value) => {
             setEmail(value);
-            setError('');
+            setErrors((prev) => ({ ...prev, email: '' }));
             setFeedback({ message: '', tone: 'info', requestId: '' });
           }}
-          error={error}
+          error={errors.email}
           disabled={submitting}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
         />
+        {stage === 'confirm' ? (
+          <>
+            <TextField
+              label="6-digit reset code"
+              value={code}
+              onChangeText={(value) => {
+                setCode(value);
+                setErrors((prev) => ({ ...prev, code: '' }));
+                setFeedback({ message: '', tone: 'info', requestId: '' });
+              }}
+              error={errors.code}
+              disabled={submitting}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+            />
+            <TextField
+              label="New password"
+              value={newPassword}
+              onChangeText={(value) => {
+                setNewPassword(value);
+                setErrors((prev) => ({ ...prev, newPassword: '' }));
+                setFeedback({ message: '', tone: 'info', requestId: '' });
+              }}
+              error={errors.newPassword}
+              disabled={submitting}
+              secureTextEntry
+              autoCapitalize="none"
+              autoComplete="new-password"
+            />
+          </>
+        ) : null}
         <FeedbackMessage
           message={feedback.requestId ? `${feedback.message} (Ref: ${feedback.requestId})` : feedback.message}
           tone={feedback.tone}
           style={styles.feedback}
         />
-        <ActionButton
-          loading={submitting}
-          loadingLabel="Sending reset link..."
-          onPress={requestRecovery}
-        >
-          Send reset link
-        </ActionButton>
+        {stage === 'request' ? (
+          <View style={styles.actions}>
+            <ActionButton
+              loading={submitting}
+              loadingLabel="Sending reset code..."
+              onPress={requestRecovery}
+            >
+              Send reset code
+            </ActionButton>
+            <ActionButton
+              disabled={submitting}
+              onPress={() => {
+                setStage('confirm');
+                setErrors({});
+                setResetComplete(false);
+                setFeedback({ message: '', tone: 'info', requestId: '' });
+              }}
+              secondary
+            >
+              I already have a reset code
+            </ActionButton>
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <ActionButton
+              loading={submitting}
+              loadingLabel="Updating password..."
+              onPress={confirmRecovery}
+            >
+              Confirm new password
+            </ActionButton>
+            {resetComplete ? (
+              <ActionButton href="/professional/sign-in" secondary>
+                Go to sign in
+              </ActionButton>
+            ) : (
+              <ActionButton
+                disabled={submitting}
+                onPress={() => {
+                  setStage('request');
+                  setErrors({});
+                  setFeedback({ message: '', tone: 'info', requestId: '' });
+                }}
+                secondary
+              >
+                Request a new code
+              </ActionButton>
+            )}
+          </View>
+        )}
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  back: {
-    minHeight: 44,
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  backText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
   form: {
     gap: 4,
     marginTop: 20,
+  },
+  actions: {
+    gap: 10,
   },
   feedback: {
     marginTop: 0,

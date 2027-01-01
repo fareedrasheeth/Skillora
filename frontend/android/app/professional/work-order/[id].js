@@ -249,8 +249,8 @@ export default function ProfessionalWorkOrderScreen() {
           ) : null}
         </Surface>
       ) : null}
-      <Surface style={[styles.submission, { backgroundColor: theme.isDark ? '#183653' : '#DCECF9' }]}>
-        <Text style={[styles.sectionTitle, { color: theme.isDark ? '#8ECDFF' : '#125DA0' }]}>Share an update</Text>
+      <Surface style={[styles.submission, { backgroundColor: theme.infoSurface }]}>
+        <Text style={[styles.sectionTitle, { color: theme.info }]}>Share an update</Text>
         <Text style={[styles.detail, { color: theme.text }]}>Changing the job status updates the customer.</Text>
       </Surface>
 

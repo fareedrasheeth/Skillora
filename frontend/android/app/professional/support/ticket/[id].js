@@ -281,7 +281,7 @@ export default function ProfessionalSupportTicketScreen() {
               key={item.id}
               style={[styles.messageCard, {
                 alignSelf: ownMessage ? 'flex-end' : 'flex-start', maxWidth: '82%', borderWidth: 0,
-                backgroundColor: ownMessage ? (theme.isDark ? '#21345D' : '#E5EBFA') : theme.surfaceMuted,
+                backgroundColor: ownMessage ? theme.primarySurface : theme.surfaceMuted,
               }]}
             >
               <Text style={[styles.messageSender, { color: ownMessage ? theme.primary : theme.text }]}>

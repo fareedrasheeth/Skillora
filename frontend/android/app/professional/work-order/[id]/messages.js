@@ -145,7 +145,7 @@ export default function ProfessionalWorkOrderMessagesScreen() {
               key={item.id}
               style={[styles.messageCard, {
                 alignSelf: own ? 'flex-end' : 'flex-start', maxWidth: '82%', borderWidth: 0,
-                backgroundColor: own ? (theme.isDark ? '#21345D' : '#E5EBFA') : theme.surfaceMuted,
+                backgroundColor: own ? theme.primarySurface : theme.surfaceMuted,
               }]}
             >
               <Text style={[styles.sender, { color: own ? theme.primary : theme.text }]}>
@@ -183,15 +183,6 @@ export default function ProfessionalWorkOrderMessagesScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: {
-    minHeight: 44,
-    justifyContent: 'center',
-    alignSelf: 'flex-start',
-  },
-  backText: {
-    fontSize: 14,
-    fontWeight: '700',
-  },
   loadingRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -216,10 +207,6 @@ const styles = StyleSheet.create({
   compose: {
     gap: 11,
     marginTop: 20,
-  },
-  inputLabel: {
-    fontSize: 13,
-    fontWeight: '700',
   },
   input: {
     minHeight: 105,

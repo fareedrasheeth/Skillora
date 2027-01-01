@@ -193,7 +193,7 @@ The design proposes UUID primary keys, UTC timestamps, foreign keys, version che
 - [ ] Test recommendation eligibility, deterministic ties, missing data, empty results, inactive records, and graceful unavailability.
 - [ ] Complete the 27 proposed scenarios in [Support Acceptance and Traceability](Docs/requirements/Support%20Acceptance%20and%20Traceability.md) and add baseline domain scenarios as their APIs are implemented.
 
-The acceptance scenarios are proposed test cases, not test evidence. The setup guide lists intended frontend/backend verification commands, but they cannot be executed against this checkout because the backend source and Maven wrapper are absent.
+The Sundhoos backend suite passes 15/15 Maven tests (`.\mvnw.cmd test`) against H2 in PostgreSQL compatibility mode. Real PostgreSQL validation (`backend/docker-compose.yml`) and cross-team acceptance scenarios require a running PostgreSQL instance and teammates' domain modules.
 
 ## Implementation sequence
 

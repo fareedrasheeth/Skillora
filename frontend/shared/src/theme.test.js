@@ -32,7 +32,7 @@ test('theme tokens provide both modes for customer and work experiences', () => 
 test('Work theme text and status colors meet WCAG AA contrast in both modes', () => {
   for (const mode of ['light', 'dark']) {
     const theme = getTheme('work', mode);
-    for (const token of ['successSurface', 'warningSurface', 'dangerSurface']) {
+    for (const token of ['primarySurface', 'infoSurface', 'successSurface', 'warningSurface', 'dangerSurface']) {
       assert.ok(theme[token], `work/${mode} is missing ${token}`);
     }
 
@@ -48,6 +48,8 @@ test('Work theme text and status colors meet WCAG AA contrast in both modes', ()
 
     assert.ok(contrastRatio(theme.onPrimary, theme.primary) >= 4.5);
     for (const [foreground, background] of [
+      ['primary', 'primarySurface'],
+      ['info', 'infoSurface'],
       ['success', 'successSurface'],
       ['warning', 'warningSurface'],
       ['danger', 'dangerSurface'],

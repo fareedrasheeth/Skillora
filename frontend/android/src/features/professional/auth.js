@@ -79,6 +79,18 @@ export function validateEmailVerificationCode(code) {
   return '';
 }
 
+export function validatePasswordResetConfirmDraft({ email, code, newPassword } = {}) {
+  const errors = { ...validateRecoveryDraft({ email }) };
+  const digits = String(code || '').replace(/\s+/g, '');
+  if (!/^\d{6}$/.test(digits)) {
+    errors.code = 'Enter the 6-digit reset code.';
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 8) {
+    errors.newPassword = 'Use a password of at least 8 characters.';
+  }
+  return errors;
+}
+
 export function validateSuspensionAppeal({ email, suspensionRef, grounds } = {}) {
   const errors = {};
   const normalizedEmail = typeof email === 'string' ? email.trim() : '';
@@ -177,6 +189,17 @@ export function createProfessionalAuthApi(apiClient) {
       return apiClient.post(
         'auth/password-reset/request',
         { email: String(email || '').trim().toLowerCase() },
+        { skipAuth: true },
+      );
+    },
+    confirmPasswordReset({ email, code, newPassword } = {}) {
+      return apiClient.post(
+        'auth/password-reset/confirm',
+        {
+          email: String(email || '').trim().toLowerCase(),
+          code: String(code || '').replace(/\s+/g, ''),
+          newPassword,
+        },
         { skipAuth: true },
       );
     },

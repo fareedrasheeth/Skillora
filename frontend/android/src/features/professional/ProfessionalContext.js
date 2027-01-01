@@ -550,6 +550,11 @@ export function ProfessionalProvider({
     [professionalApi],
   );
 
+  const confirmPasswordRecovery = useCallback(
+    ({ email, code, newPassword }) => professionalApi.auth.confirmPasswordReset({ email, code, newPassword }),
+    [professionalApi],
+  );
+
   const uploadFiles = useCallback(
     (options) => uploadProtectedFiles(api, options),
     [api],
@@ -2080,6 +2085,7 @@ export function ProfessionalProvider({
       verifyRegistrationEmail,
       signIn,
       requestPasswordRecovery,
+      confirmPasswordRecovery,
       submitSuspensionAppeal,
       signOut,
       categories,
@@ -2204,6 +2210,7 @@ export function ProfessionalProvider({
       verifyRegistrationEmail,
       signIn,
       requestPasswordRecovery,
+      confirmPasswordRecovery,
       submitSuspensionAppeal,
       signOut,
       categories,

@@ -7,6 +7,7 @@ import {
   getProfessionalAccessPresentation,
   normalizeAuthSessionResult,
   validateEmailVerificationCode,
+  validatePasswordResetConfirmDraft,
   validateRecoveryDraft,
   validateSignInDraft,
   validateSuspensionAppeal,
@@ -28,6 +29,33 @@ test('account recovery validates an email address', () => {
     email: 'Enter your email address.',
   });
   assert.deepEqual(validateRecoveryDraft({ email: 'nimal@example.com' }), {});
+});
+
+test('password reset confirmation validates email, 6-digit code, and new password', () => {
+  assert.deepEqual(
+    validatePasswordResetConfirmDraft({ email: '', code: '123', newPassword: 'short' }),
+    {
+      email: 'Enter your email address.',
+      code: 'Enter the 6-digit reset code.',
+      newPassword: 'Use a password of at least 8 characters.',
+    },
+  );
+  assert.deepEqual(
+    validatePasswordResetConfirmDraft({
+      email: 'bad-email',
+      code: '123456',
+      newPassword: 'StrongPassword1',
+    }),
+    { email: 'Enter a valid email address.' },
+  );
+  assert.deepEqual(
+    validatePasswordResetConfirmDraft({
+      email: 'nimal@example.com',
+      code: '481 296',
+      newPassword: 'StrongPassword1',
+    }),
+    {},
+  );
 });
 
 test('access-state presentation directs expired and revoked sessions to safe next steps', () => {
@@ -120,6 +148,11 @@ test('professional auth API forwards auth, profile, and appeal routes with safe 
   await authApi.verifyEmail({ email: 'Nimal@Example.com', code: '481 296' });
   await authApi.login({ email: 'Nimal@Example.com', password: 'secret-password' });
   await authApi.requestPasswordReset({ email: 'Nimal@Example.com' });
+  await authApi.confirmPasswordReset({
+    email: 'Nimal@Example.com',
+    code: '481 296',
+    newPassword: 'NewPassword123',
+  });
   await authApi.getProfile();
   await authApi.updateProfile({ location: 'Nugegoda' });
   await authApi.submitSuspensionAppeal({
@@ -156,6 +189,14 @@ test('professional auth API forwards auth, profile, and appeal routes with safe 
     {
       method: 'post',
       args: ['auth/password-reset/request', { email: 'nimal@example.com' }, { skipAuth: true }],
+    },
+    {
+      method: 'post',
+      args: [
+        'auth/password-reset/confirm',
+        { email: 'nimal@example.com', code: '481296', newPassword: 'NewPassword123' },
+        { skipAuth: true },
+      ],
     },
     { method: 'get', args: ['professionals/me', undefined] },
     { method: 'put', args: ['professionals/me', { location: 'Nugegoda' }, undefined] },
