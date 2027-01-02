@@ -2,7 +2,11 @@ import React, { createContext, useContext, useState, useEffect } from "react";
 
 import { BriefcaseBusiness } from "lucide-react-native";
 
-import { createVacancy, getVacanciesByCompany } from "@/services/vacancyApi";
+import {
+  createVacancy,
+  getVacanciesByCompany,
+  updateVacancyStatus,
+} from "@/services/vacancyApi";
 import {
   getCompanyById,
   updateCompanyProfile,
@@ -16,7 +20,7 @@ export function CompanyProvider({ children }) {
   const [hasCompanyError, setError] = useState(false);
   const [vacancies, setVacancies] = useState([]);
 
-  const id = "053bf445-9191-49ea-ac3e-4236b30493b1";
+  const id = "4d3dbcaa-0fb8-4029-9911-35d147068bcc";
 
   function mapVacancyFromApi(vacancy) {
     return {
@@ -101,6 +105,20 @@ export function CompanyProvider({ children }) {
     }
   }
 
+  async function changeVacancyStatus(vacancyId, status) {
+    try {
+      const data = await updateVacancyStatus(vacancyId, status);
+      setVacancies((prevVacancy) =>
+        prevVacancy.map((vacancy) =>
+          vacancy.id === vacancyId ? { ...vacancy, ...data } : vacancy,
+        ),
+      );
+      return data;
+    } catch (error) {
+      console.error("Failed to update status:", error.message);
+      throw error;
+    }
+  }
   return (
     <CompanyContext.Provider
       value={{
@@ -109,7 +127,8 @@ export function CompanyProvider({ children }) {
         vacancies,
         addVacancy,
         submitVerification,
-        hasCompanyError
+        hasCompanyError,
+        changeVacancyStatus,
       }}
     >
       {children}

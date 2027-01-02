@@ -1,5 +1,5 @@
 import React from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import BottomSheet from "@/components/ui/BottomSheet";
 import FormInput from "@/components/ui/FormInput";
 import PrimaryButton from "@/components/ui/PrimaryButton";
@@ -27,7 +27,7 @@ function PostVacancySheet({ visible, onClose, onPublishVacancy }) {
       .filter(Boolean);
   }
 
-  function handleForm() {
+  async function handleForm() {
     const trimmedRole = roleAndLocation.trim();
     const trimmedRequired = required.trim();
 
@@ -44,27 +44,25 @@ function PostVacancySheet({ visible, onClose, onPublishVacancy }) {
     }
 
     if (trimmedRole && trimmedRequired) {
-      const [rolePart, locationPart] = trimmedRole.split(/[·,]/).map((s) => s.trim());
-      onPublishVacancy({
-        title: rolePart || trimmedRole,
-        location: locationPart || "",
-        required: parseSkills(trimmedRequired),
-        preferred: parseSkills(preferred),
-      });
-      Alert.alert(
-        "Vacancy published",
-        `${rolePart || trimmedRole} is now live.`,
-      );
-      handleClose();
+      const [rolePart, locationPart] = trimmedRole
+        .split(/[·,]/)
+        .map((s) => s.trim());
+      try {
+        await onPublishVacancy({
+          title: rolePart || trimmedRole,
+          location: locationPart || "",
+          required: parseSkills(trimmedRequired),
+          preferred: parseSkills(preferred),
+        });
+        handleClose();
+      } catch (error) {
+        console.error(error.message);
+      }
     }
   }
 
   return (
-    <BottomSheet
-      visible={visible}
-      title="Post a vacancy"
-      onClose={handleClose}
-    >
+    <BottomSheet visible={visible} title="Post a vacancy" onClose={handleClose}>
       <View style={styles.form}>
         <FormInput
           value={roleAndLocation}

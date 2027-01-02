@@ -1,8 +1,12 @@
 package com.skillora.company.vacancy;
 
+import com.skillora.company.profile.exception.CompanyNotFoundException;
+import com.skillora.company.profile.exception.CompanyNotVerifiedException;
 import com.skillora.company.vacancy.dto.CreateVacancyRequest;
 import com.skillora.company.vacancy.dto.UpdateVacancyStatusRequest;
 import com.skillora.company.vacancy.dto.VacancyResponse;
+import com.skillora.company.vacancy.exception.VacancyNotFoundException;
+import com.skillora.company.vacancy.exception.VacancyStatusConflictException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,16 +26,22 @@ public class VacancyController {
     }
 
     @PostMapping
-    ResponseEntity<VacancyResponse> createVacancy(@Valid @RequestBody CreateVacancyRequest createVacancyRequest){
-        VacancyResponse vacancyResponse = vacancyService.createVacancy(createVacancyRequest);
-        return new ResponseEntity<>(vacancyResponse, HttpStatus.CREATED);
+    ResponseEntity<?> createVacancy(@Valid @RequestBody CreateVacancyRequest createVacancyRequest){
+        try{
+            VacancyResponse vacancyResponse = vacancyService.createVacancy(createVacancyRequest);
+            return new ResponseEntity<VacancyResponse>(vacancyResponse, HttpStatus.CREATED);
+        } catch (CompanyNotFoundException e) {
+            return new ResponseEntity<String>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (CompanyNotVerifiedException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.FORBIDDEN);
+        }
     }
 
     @GetMapping("/{id}")
     ResponseEntity<VacancyResponse> getVacancyById(@PathVariable UUID id){
         try{
             return new ResponseEntity<>(vacancyService.getVacancyById(id), HttpStatus.OK);
-        } catch (RuntimeException e) {
+        } catch (VacancyNotFoundException e) {
             return new ResponseEntity<>(HttpStatus.NOT_FOUND);
         }
     }
@@ -42,7 +52,14 @@ public class VacancyController {
     }
 
     @PatchMapping("/{id}/status")
-    ResponseEntity<VacancyResponse> updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateVacancyStatusRequest updateVacancyStatusRequest){
-        return new ResponseEntity<>(vacancyService.updateStatus(id, updateVacancyStatusRequest), HttpStatus.OK);
+    ResponseEntity<?> updateStatus(@PathVariable UUID id, @Valid @RequestBody UpdateVacancyStatusRequest updateVacancyStatusRequest){
+        try{
+            return new ResponseEntity<VacancyResponse>(vacancyService.updateStatus(id, updateVacancyStatusRequest), HttpStatus.OK);
+        } catch (VacancyNotFoundException e) {
+            return new ResponseEntity<String>(e.getMessage(), HttpStatus.NOT_FOUND);
+        } catch (VacancyStatusConflictException e) {
+            return new ResponseEntity<String>(e.getMessage(), HttpStatus.CONFLICT);
+        }
+
     }
 }

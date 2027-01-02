@@ -1,6 +1,6 @@
 import React from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { StyleSheet, ScrollView, View } from "react-native";
+import { StyleSheet, ScrollView, View, Alert } from "react-native";
 import ScreenHeader from "@/components/ui/ScreenHeader";
 import PrimaryButton from "@/components/ui/PrimaryButton";
 import CompanyBottomNav from "@/components/company/CompanyBottomNav";
@@ -13,7 +13,7 @@ import { useCompany } from "@/context/CompanyContext";
 
 function CompanyVacancyScreenOpen() {
   const router = useRouter();
-  const { vacancies, addVacancy } = useCompany();
+  const { vacancies, addVacancy, changeVacancyStatus } = useCompany();
   const [modalVisible, setModalVisible] = React.useState(false);
 
   function handleBack() {
@@ -37,8 +37,27 @@ function CompanyVacancyScreenOpen() {
     setModalVisible(false);
   }
 
-  function handlePublishVacancy(vacancy) {
-    addVacancy(vacancy);
+  async function handlePublishVacancy(vacancy) {
+    try {
+      await addVacancy(vacancy);
+    } catch (error) {
+      Alert.alert(
+        "Vacancy create failed",
+        "We couldn't create your vacancy. Please try again.",
+      );
+      throw error
+    }
+  }
+
+  async function updateVacancyStatus(vacancyId, status) {
+    try {
+      await changeVacancyStatus(vacancyId, status);
+    } catch (error) {
+      Alert.alert(
+        "Status update failed",
+        "We couldn't save your changes. Please try again.",
+      );
+    }
   }
 
   return (
@@ -55,7 +74,11 @@ function CompanyVacancyScreenOpen() {
       >
         <View>
           <VacancyNav active="open" />
-          <HiringList vacancies={vacancies} onPress={onPress} />
+          <HiringList
+            vacancies={vacancies}
+            onPress={onPress}
+            updateVacancyStatus={updateVacancyStatus}
+          />
         </View>
         <View style={styles.buttonContainer}>
           <PrimaryButton

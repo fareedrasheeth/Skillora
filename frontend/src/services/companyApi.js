@@ -1,4 +1,4 @@
-const BASE_URL = "http://10.10.105.219:8080/api/companies";
+const BASE_URL = "http://localhost:8080/api/companies";
 
 export async function getCompanyById(companyId) {
     const response = await fetch(`${BASE_URL}/${companyId}`);

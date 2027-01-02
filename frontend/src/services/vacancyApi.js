@@ -1,4 +1,4 @@
-const BASE_URL = "http://10.10.105.219:8080/api/vacancies";
+const BASE_URL = "http://localhost:8080/api/vacancies";
 
 export async function getVacanciesByCompany(companyId) {
   const response = await fetch(`${BASE_URL}?companyId=${companyId}`);
@@ -25,6 +25,25 @@ export async function createVacancy(vacancyData) {
     throw new Error("Cannot create vacancy");
   }
 
+  const data = await response.json();
+
+  return data;
+}
+
+export async function updateVacancyStatus(vacancyId, status) {
+  const statusObject = {
+      status: status
+    }
+  const response = await fetch(`${BASE_URL}/${vacancyId}/status`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(statusObject),
+  });
+  if (!response.ok) {
+    throw new Error("Cannot update status");
+  }
   const data = await response.json();
 
   return data;

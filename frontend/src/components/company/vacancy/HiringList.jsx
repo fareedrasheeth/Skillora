@@ -1,7 +1,7 @@
 import { View, StyleSheet, Text } from "react-native";
 import HiringItem from "./HiringItem";
 
-function HiringList({ vacancies, onPress }) {
+function HiringList({ vacancies, onPress, updateVacancyStatus }) {
   const vacanciesArray = vacancies.map((vacancy) => (
     <HiringItem
       key={vacancy.id}
@@ -12,6 +12,7 @@ function HiringList({ vacancies, onPress }) {
       applicationCount={vacancy.applicationCount}
       shortlistedCount={vacancy.shortlistedCount}
       onPress={onPress}
+      updateVacancyStatus={updateVacancyStatus}
     />
   ));
   return <View style={styles.container}>
